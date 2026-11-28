@@ -131,12 +131,8 @@
         let selectedFile = null;
         let pdfDocument = null;
 
-        document.addEventListener('DOMContentLoaded', async () => {
-            await PDFGlobals.loadPdfJsLib();
-            await PDFGlobals.loadStandardLib();
-
+        document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
-            const fileInput = document.getElementById('fileInput');
             const actionArea = document.getElementById('actionArea');
             const filePreview = document.getElementById('filePreview');
             const processBtn = document.getElementById('processBtn');
@@ -146,6 +142,11 @@
             const formatInput = document.getElementById('formatInput');
 
             UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
+            const libsPromise = Promise.all([
+                PDFGlobals.loadPdfJsLib(),
+                PDFGlobals.loadStandardLib(),
+                PDFGlobals.loadZipLib(),
+            ]);
 
             async function handleFile(files) {
                 if (files.length === 0) return;
@@ -156,15 +157,28 @@
                     return;
                 }
 
-                selectedFile = file;
                 try {
+                    UIManager.showLoading('Analyzing PDF...');
+                    await libsPromise;
+                    if (!window.pdfjsLib && !(await PDFGlobals.loadPdfJsLib())) {
+                        throw new Error('PDF rendering library failed to load.');
+                    }
+                    if (pdfDocument) {
+                        try { await pdfDocument.destroy(); } catch { /* ignore */ }
+                        pdfDocument = null;
+                    }
+
                     const arrayBuffer = await file.arrayBuffer();
-                    pdfDocument = await pdfjsLib.getDocument(arrayBuffer).promise;
+                    const doc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    pdfDocument = doc;
+                    selectedFile = file;
                     totalPagesSpan.textContent = pdfDocument.numPages;
                     updateUI();
                 } catch (e) {
                     console.error(e);
-                    UIManager.showToast('Error analyzing PDF.', 'error');
+                    UIManager.showToast(PDFGlobals.formatPdfError(e), 'error');
+                } finally {
+                    UIManager.hideLoading();
                 }
             }
 
@@ -177,7 +191,10 @@
                     dropZone.classList.remove('hidden');
                     actionArea.classList.add('hidden');
                     selectedFile = null;
-                    pdfDocument = null;
+                    if (pdfDocument) {
+                        pdfDocument.destroy().catch(() => {});
+                        pdfDocument = null;
+                    }
                 }
             }
 
@@ -192,16 +209,26 @@
                 const format = formatInput.value;
                 const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
                 const ext = format === 'png' ? 'png' : 'jpg';
+                const baseName = selectedFile.name.replace(/\.pdf$/i, '');
 
                 try {
                     UIManager.showLoading(`Converting pages to ${ext.toUpperCase()}...`);
 
                     const totalPages = pdfDocument.numPages;
-                    const zip = new JSZip();
+                    if (totalPages === 0) {
+                        throw new Error('This PDF has no pages to convert.');
+                    }
+
+                    if (totalPages > 1 && !window.JSZip && !(await PDFGlobals.loadZipLib())) {
+                        throw new Error('ZIP library failed to load.');
+                    }
 
                     let scale = 1.5;
                     if (qualityInput.value === 'medium') scale = 1.0;
                     if (qualityInput.value === 'low') scale = 0.75;
+
+                    const padLen = String(totalPages).length;
+                    const zip = totalPages > 1 ? new JSZip() : null;
 
                     for (let i = 1; i <= totalPages; i++) {
                         UIManager.showLoading(`Converting page ${i} of ${totalPages}...`);
@@ -214,27 +241,37 @@
                         canvas.height = viewport.height;
                         canvas.width = viewport.width;
 
+                        if (format === 'jpg') {
+                            context.fillStyle = '#ffffff';
+                            context.fillRect(0, 0, canvas.width, canvas.height);
+                        }
+
                         await page.render({ canvasContext: context, viewport }).promise;
 
                         const quality = format === 'jpg' ? 0.9 : undefined;
                         const blob = await new Promise(resolve => canvas.toBlob(resolve, mimeType, quality));
 
-                        const baseName = selectedFile.name.replace(/\.pdf$/i, '');
-                        zip.file(`${baseName}_page_${i}.${ext}`, blob);
+                        page.cleanup();
+                        canvas.width = 0;
+                        canvas.height = 0;
+
+                        if (!blob) throw new Error(`Failed to encode page ${i} as ${ext.toUpperCase()}.`);
+
+                        if (totalPages === 1) {
+                            window.BangUtils.downloadBlob(blob, `${baseName}_page_1.${ext}`, mimeType);
+                        } else {
+                            const pageLabel = String(i).padStart(padLen, '0');
+                            zip.file(`${baseName}_page_${pageLabel}.${ext}`, blob);
+                        }
                     }
 
-                    UIManager.showLoading('Compressing images...');
-                    const content = await zip.generateAsync({ type: 'blob' });
-                    const baseName = selectedFile.name.replace(/\.pdf$/i, '');
-                    saveAs(content, `${baseName}_images.zip`);
+                    if (zip) {
+                        UIManager.showLoading('Compressing images...');
+                        const content = await zip.generateAsync({ type: 'blob' });
+                        window.BangUtils.downloadBlob(content, `${baseName}_images.zip`, 'application/zip');
+                    }
 
                     UIManager.showToast('Converted successfully!', 'success');
-
-                    setTimeout(() => {
-                        selectedFile = null;
-                        updateUI();
-                    }, 2000);
-
                 } catch (error) {
                     console.error(error);
                     UIManager.showToast('Error converting PDF: ' + error.message, 'error');

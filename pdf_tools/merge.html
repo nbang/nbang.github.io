@@ -82,9 +82,14 @@
         <div id="actionArea" class="hidden w-full max-w-2xl mt-8 animate-[fadeIn_0.5s_ease-out]">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-xl font-bold text-gray-800">Selected Files</h3>
-                <button id="clearBtn" class="text-red-500 hover:text-red-700 font-medium text-sm">Clear All</button>
+                <div class="flex items-center gap-4">
+                    <button id="addMoreBtn" class="text-red-600 hover:text-red-700 font-medium text-sm flex items-center gap-1">
+                        <i class="fa-solid fa-plus"></i> Add More PDFs
+                    </button>
+                    <button id="clearBtn" class="text-gray-500 hover:text-red-700 font-medium text-sm">Clear All</button>
+                </div>
             </div>
-            <div id="filePreview" class="mb-8 text-left max-h-60 overflow-y-auto custom-scrollbar"></div>
+            <div id="filePreview" class="mb-8 text-left max-h-72 overflow-y-auto"></div>
             <button id="mergeBtn"
                 class="bg-red-600 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center justify-center">
                 <span id="btnText">Merge PDF</span>
@@ -104,22 +109,20 @@
     <script>
         let selectedFiles = [];
 
-        document.addEventListener('DOMContentLoaded', async () => {
-            await PDFGlobals.loadStandardLib();
-
+        document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
             const fileInput = document.getElementById('fileInput');
             const actionArea = document.getElementById('actionArea');
             const filePreview = document.getElementById('filePreview');
             const mergeBtn = document.getElementById('mergeBtn');
             const clearBtn = document.getElementById('clearBtn');
-            const btnText = document.getElementById('btnText');
+            const addMoreBtn = document.getElementById('addMoreBtn');
 
-            // Initialize UI
+            // Initialize UI immediately
             UIManager.setupDropZone('dropZone', 'fileInput', handleFiles);
+            PDFGlobals.loadStandardLib();
 
             function handleFiles(files) {
-                // Filter PDF only
                 const newFiles = Array.from(files).filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
 
                 if (newFiles.length === 0) {
@@ -131,16 +134,96 @@
                 updateUI();
             }
 
+            function renderMergeList() {
+                filePreview.textContent = '';
+                selectedFiles.forEach((file, index) => {
+                    const row = document.createElement('div');
+                    row.className = 'bg-white p-3 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between gap-3 mb-2';
+
+                    const left = document.createElement('div');
+                    left.className = 'flex items-center min-w-0';
+
+                    const badge = document.createElement('span');
+                    badge.className = 'w-6 h-6 rounded-full bg-red-50 text-red-600 text-xs font-bold flex items-center justify-center mr-3 shrink-0';
+                    badge.textContent = String(index + 1);
+
+                    const icon = document.createElement('i');
+                    icon.className = 'fa-solid fa-file-pdf text-red-500 mr-3 text-xl shrink-0';
+
+                    const info = document.createElement('div');
+                    info.className = 'min-w-0';
+
+                    const nameEl = document.createElement('p');
+                    nameEl.className = 'text-sm font-medium text-gray-700 truncate';
+                    nameEl.textContent = file.name;
+
+                    const sizeEl = document.createElement('p');
+                    sizeEl.className = 'text-xs text-gray-400';
+                    sizeEl.textContent = PDFGlobals.formatBytes(file.size);
+
+                    info.appendChild(nameEl);
+                    info.appendChild(sizeEl);
+                    left.appendChild(badge);
+                    left.appendChild(icon);
+                    left.appendChild(info);
+
+                    const controls = document.createElement('div');
+                    controls.className = 'flex items-center gap-1 shrink-0';
+
+                    const upBtn = document.createElement('button');
+                    upBtn.type = 'button';
+                    upBtn.className = 'p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 disabled:opacity-30';
+                    upBtn.title = 'Move up';
+                    upBtn.disabled = index === 0;
+                    upBtn.innerHTML = '<i class="fa-solid fa-arrow-up text-xs"></i>';
+                    upBtn.addEventListener('click', () => {
+                        [selectedFiles[index - 1], selectedFiles[index]] = [selectedFiles[index], selectedFiles[index - 1]];
+                        renderMergeList();
+                    });
+
+                    const downBtn = document.createElement('button');
+                    downBtn.type = 'button';
+                    downBtn.className = 'p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 disabled:opacity-30';
+                    downBtn.title = 'Move down';
+                    downBtn.disabled = index === selectedFiles.length - 1;
+                    downBtn.innerHTML = '<i class="fa-solid fa-arrow-down text-xs"></i>';
+                    downBtn.addEventListener('click', () => {
+                        [selectedFiles[index + 1], selectedFiles[index]] = [selectedFiles[index], selectedFiles[index + 1]];
+                        renderMergeList();
+                    });
+
+                    const rmBtn = document.createElement('button');
+                    rmBtn.type = 'button';
+                    rmBtn.className = 'p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50';
+                    rmBtn.title = 'Remove file';
+                    rmBtn.innerHTML = '<i class="fa-solid fa-xmark text-xs"></i>';
+                    rmBtn.addEventListener('click', () => {
+                        selectedFiles.splice(index, 1);
+                        updateUI();
+                    });
+
+                    controls.appendChild(upBtn);
+                    controls.appendChild(downBtn);
+                    controls.appendChild(rmBtn);
+                    row.appendChild(left);
+                    row.appendChild(controls);
+                    filePreview.appendChild(row);
+                });
+            }
+
             function updateUI() {
                 if (selectedFiles.length > 0) {
                     dropZone.classList.add('hidden');
                     actionArea.classList.remove('hidden');
-                    UIManager.renderFilePreview(selectedFiles, filePreview);
+                    renderMergeList();
                 } else {
                     dropZone.classList.remove('hidden');
                     actionArea.classList.add('hidden');
+                    filePreview.textContent = '';
                 }
             }
+
+            addMoreBtn.addEventListener('click', () => fileInput.click());
 
             clearBtn.addEventListener('click', () => {
                 selectedFiles = [];
@@ -156,31 +239,31 @@
 
                 try {
                     UIManager.showLoading('Merging PDFs...');
+                    if (!window.PDFLib && !(await PDFGlobals.loadStandardLib())) {
+                        throw new Error('PDF library failed to load.');
+                    }
 
                     const { PDFDocument } = PDFLib;
                     const mergedPdf = await PDFDocument.create();
 
                     for (const file of selectedFiles) {
-                        const arrayBuffer = await file.arrayBuffer();
-                        const pdf = await PDFDocument.load(arrayBuffer);
-                        const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
-                        copiedPages.forEach((page) => mergedPdf.addPage(page));
+                        try {
+                            const arrayBuffer = await file.arrayBuffer();
+                            const pdf = await PDFDocument.load(arrayBuffer);
+                            const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+                            copiedPages.forEach((page) => mergedPdf.addPage(page));
+                        } catch (fileErr) {
+                            throw new Error(PDFGlobals.formatPdfError(fileErr, file.name));
+                        }
                     }
 
                     const mergedPdfBytes = await mergedPdf.save();
-                    download(mergedPdfBytes, "merged_document.pdf", "application/pdf");
+                    window.BangUtils.downloadBlob(mergedPdfBytes, 'merged_document.pdf', 'application/pdf');
 
                     UIManager.showToast('PDFs merged successfully!', 'success');
-
-                    // Reset after short delay
-                    setTimeout(() => {
-                        selectedFiles = [];
-                        updateUI();
-                    }, 2000);
-
                 } catch (error) {
                     console.error(error);
-                    UIManager.showToast('Error merging PDFs: ' + error.message, 'error');
+                    UIManager.showToast(error.message || 'Error merging PDFs.', 'error');
                 } finally {
                     UIManager.hideLoading();
                 }

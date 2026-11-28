@@ -36,7 +36,7 @@ const MODEL_CONFIGS = {
     'HuggingFaceTB/SmolLM2-360M-Instruct':             { task: 'text-generation', dtype: 'q4f16', device: 'webgpu' },
     'onnx-community/Falcon-H1-Tiny-90M-Instruct-ONNX': { task: 'text-generation', dtype: 'q4f16', device: 'webgpu' },
     'onnx-community/Bonsai-1.7B-ONNX':                 { task: 'text-generation', dtype: 'q1',    device: 'webgpu' },
-    'Xenova/LaMini-Flan-T5-248M':                      { task: 'summarization',   dtype: 'q4f16', device: 'wasm'   },
+    'Xenova/LaMini-Flan-T5-248M':                      { task: 'text2text-generation', dtype: 'q8',    device: 'wasm'   },
 };
 
 const DEFAULT_MODEL_CONFIG = { task: 'summarization', dtype: 'q8', device: 'wasm' };
@@ -54,104 +54,7 @@ let state = {
     isProcessing: false,
     pdfText: '',
 };
-
-// ── Chunked Caching Logic (shared concept with the OCR tool) ──────────────────
-
-const DB_NAME = 'TransformersChunkedCache';
-const DB_VERSION = 1;
-const STORE_NAME = 'models';
-const CHUNK_SIZE = 10 * 1024 * 1024; // 10MB chunks
-
-function openDB() {
-    return new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, DB_VERSION);
-        request.onupgradeneeded = (e) => {
-            const db = e.target.result;
-            if (!db.objectStoreNames.contains(STORE_NAME)) {
-                db.createObjectStore(STORE_NAME);
-            }
-        };
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-    });
-}
-
-async function storeInChunks(url, blob) {
-    const db = await openDB();
-    const totalSize = blob.size;
-    const totalChunks = Math.ceil(totalSize / CHUNK_SIZE);
-
-    const meta = { url, totalSize, totalChunks, mimeType: blob.type, timestamp: Date.now() };
-
-    await new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).put(meta, url);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-    });
-
-    for (let i = 0; i < totalChunks; i++) {
-        const start = i * CHUNK_SIZE;
-        const end = Math.min(start + CHUNK_SIZE, totalSize);
-        const chunk = blob.slice(start, end);
-        await new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_NAME, 'readwrite');
-            tx.objectStore(STORE_NAME).put(chunk, `${url}_chunk_${i}`);
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-        });
-    }
-    console.log(`Stored ${url} in ${totalChunks} chunks`);
-}
-
-async function retrieveFromChunks(url) {
-    const db = await openDB();
-    const meta = await new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readonly');
-        const req = tx.objectStore(STORE_NAME).get(url);
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-    });
-
-    if (!meta) return null;
-
-    const chunks = [];
-    for (let i = 0; i < meta.totalChunks; i++) {
-        const chunk = await new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_NAME, 'readonly');
-            const req = tx.objectStore(STORE_NAME).get(`${url}_chunk_${i}`);
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => reject(req.error);
-        });
-        if (!chunk) return null;
-        chunks.push(chunk);
-    }
-    return new Blob(chunks, { type: meta.mimeType });
-}
-
-// Override fetch so model weights are served from IndexedDB on repeat visits
-const originalFetch = window.fetch;
-window.fetch = async (input, init) => {
-    const url = typeof input === 'string' ? input : input.url;
-    if (url.includes('cdn.jsdelivr.net') || (!url.includes('huggingface') && !url.includes('.onnx') && !url.includes('.bin') && !url.includes('model.safetensors'))) {
-        return originalFetch(input, init);
-    }
-    try {
-        const cachedBlob = await retrieveFromChunks(url);
-        if (cachedBlob) {
-            console.log(`[Cache Hit] Serving ${url} from IDB`);
-            return new Response(cachedBlob);
-        }
-    } catch (e) {
-        console.warn('Cache retrieval failed, fetching network:', e);
-    }
-    const response = await originalFetch(input, init);
-    if (response.ok) {
-        const clone = response.clone();
-        clone.blob().then(blob => storeInChunks(url, blob).catch(err => console.error('Cache write failed:', err)));
-    }
-    return response;
-};
+let webgpuPromise = null;
 
 // ── UI Helpers ────────────────────────────────────────────────────────────────
 
@@ -212,8 +115,14 @@ const shortName = f => f
 async function initModel() {
     if (state.summarizer && state.summarizer.modelName === state.currentModelId) return state.summarizer;
 
+    if (state.summarizer?.dispose) {
+        try { await state.summarizer.dispose(); } catch { /* ignore */ }
+    }
+    state.summarizer = null;
+
     const cfg = MODEL_CONFIGS[state.currentModelId] || DEFAULT_MODEL_CONFIG;
-    const device = cfg.device === 'webgpu' && navigator.gpu ? 'webgpu' : 'wasm';
+    const hasWebGPU = webgpuPromise ? await webgpuPromise : await checkWebGPU();
+    const device = cfg.device === 'webgpu' && hasWebGPU ? 'webgpu' : 'wasm';
 
     setStatus(`Loading model ${state.currentModelId.split('/')[1]}...`, 35);
     els.progressBar.classList.add('pulse');
@@ -225,18 +134,31 @@ async function initModel() {
         } else if (data.status === 'download') {
             setStatus(name ? `Downloading ${name}…` : 'Downloading…', 37);
         } else if (data.status === 'progress') {
-            const pct = 35 + (data.progress * 55);
-            setStatus(name ? `Downloading ${name} (${Math.round(data.progress)}%)` : `Downloading… (${Math.round(data.progress)}%)`, pct);
+            const pct = Math.min(90, 35 + ((data.progress || 0) * 0.55));
+            setStatus(name ? `Downloading ${name} (${Math.round(data.progress || 0)}%)` : `Downloading… (${Math.round(data.progress || 0)}%)`, pct);
         } else if (data.status === 'done') {
             setStatus(name ? `Loaded ${name}` : 'Loaded', 90);
         }
     };
 
-    state.summarizer = await pipeline(cfg.task, state.currentModelId, {
-        device,
-        dtype: cfg.dtype,
-        progress_callback: progressCallback,
-    });
+    try {
+        state.summarizer = await pipeline(cfg.task, state.currentModelId, {
+            device,
+            dtype: cfg.dtype,
+            progress_callback: progressCallback,
+        });
+    } catch (err) {
+        if (device === 'webgpu') {
+            console.warn('WebGPU pipeline failed, falling back to WASM:', err);
+            state.summarizer = await pipeline(cfg.task, state.currentModelId, {
+                device: 'wasm',
+                dtype: cfg.dtype,
+                progress_callback: progressCallback,
+            });
+        } else {
+            throw err;
+        }
+    }
     state.summarizer.modelName = state.currentModelId;
 
     els.progressBar.classList.remove('pulse');
@@ -249,9 +171,15 @@ async function extractTextFromPDF(file) {
     setStatus('Extracting text from PDF...', 10);
     els.progressContainer.classList.remove('hidden');
 
+    if (!window.pdfjsLib && !(await window.PDFGlobals.loadPdfJsLib())) {
+        els.status.textContent = 'Error: PDF extraction library failed to load.';
+        return;
+    }
+
+    let pdf = null;
     try {
         const arrayBuffer = await file.arrayBuffer();
-        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
 
         let fullText = '';
         const numPages = pdf.numPages;
@@ -261,6 +189,7 @@ async function extractTextFromPDF(file) {
             const page = await pdf.getPage(i);
             const textContent = await page.getTextContent();
             fullText += textContent.items.map(item => item.str).join(' ') + ' ';
+            page.cleanup();
         }
 
         state.pdfText = fullText.replace(/\s+/g, ' ').trim();
@@ -268,13 +197,16 @@ async function extractTextFromPDF(file) {
         setStatus(`Ready to summarize (${numPages} pages, ~${Math.round(state.pdfText.length / 4)} tokens)`, 30);
 
         if (state.pdfText.length === 0) {
-            alert('No text found in PDF. It might be a scanned image.');
+            window.BangUtils?.UIManager?.showToast('No text found in PDF. It might be a scanned image.', 'warning');
             els.status.textContent = 'Error: Scanned PDF detected (no text). Use OCR tool instead.';
             els.actionSection.classList.add('hidden');
         }
     } catch (error) {
         console.error(error);
-        els.status.textContent = 'Error reading PDF: ' + error.message;
+        state.pdfText = '';
+        els.status.textContent = window.PDFGlobals.formatPdfError(error);
+    } finally {
+        if (pdf) await pdf.destroy().catch(() => {});
     }
 }
 
@@ -285,20 +217,33 @@ async function summarizeChat(text, lengthSetting, maxNewTokens) {
         { role: 'system', content: 'You are a helpful assistant that summarizes text concisely.' },
         { role: 'user', content: `Summarize the following text in a ${lengthSetting} paragraph:\n\n${text}` },
     ];
-    // v4 pipeline natively handles message arrays for text-generation
-    const output = await state.summarizer(messages, { max_new_tokens: maxNewTokens, do_sample: false });
-    return output[0].generated_text.at(-1).content;
+    const output = await state.summarizer(messages, {
+        max_new_tokens: maxNewTokens,
+        do_sample: false,
+        repetition_penalty: 1.15,
+    });
+    const gen = output[0]?.generated_text;
+    return Array.isArray(gen) ? (gen.at(-1)?.content || '') : String(gen || '');
 }
 
-async function summarizeSeq2Seq(text, maxNewTokens, minNewTokens) {
-    const output = await state.summarizer(text, { max_new_tokens: maxNewTokens, min_new_tokens: minNewTokens });
-    return output[0].summary_text;
+async function summarizeSeq2Seq(text, maxNewTokens, minNewTokens, task) {
+    const inputText = task === 'text2text-generation' ? `Summarize: ${text}` : text;
+    const approxTokens = Math.max(10, Math.floor(text.length / 4));
+    const safeMin = Math.min(minNewTokens, Math.max(5, Math.floor(approxTokens * 0.4)));
+    const output = await state.summarizer(inputText, {
+        max_new_tokens: maxNewTokens,
+        min_new_tokens: safeMin,
+        truncation: true,
+        repetition_penalty: 1.15,
+    });
+    return output[0]?.summary_text ?? output[0]?.generated_text ?? '';
 }
 
 async function runSummarization() {
     if (!state.pdfText || state.isProcessing) return;
     state.isProcessing = true;
     els.summarizeBtn.disabled = true;
+    els.modelSelect.disabled = true;
     els.result.value = '';
 
     const lengthSetting = els.lengthSelect.value;
@@ -313,17 +258,16 @@ async function runSummarization() {
         setStatus('Generating summary...', 90);
         els.progressBar.classList.add('pulse');
 
-        // Chat models can often handle more context, but let's be safe
-        const MAX_CHARS = isChatModel ? 12000 : 4000;
+        const MAX_CHARS = isChatModel ? 12000 : 3500;
         const truncated = state.pdfText.length > MAX_CHARS;
         const textToProcess = truncated ? state.pdfText.substring(0, MAX_CHARS) : state.pdfText;
 
         let summary = isChatModel
             ? await summarizeChat(textToProcess, lengthSetting, maxNewTokens)
-            : await summarizeSeq2Seq(textToProcess, maxNewTokens, minNewTokens);
+            : await summarizeSeq2Seq(textToProcess, maxNewTokens, minNewTokens, cfg.task);
 
         if (truncated) {
-            summary += `\n\n(Note: The document was too long, so this summary is based on the first ~${Math.round(MAX_CHARS / 4)} words.)`;
+            summary += `\n\n(Note: The document was too long, so this summary is based on the first ~${Math.round(MAX_CHARS / 4)} tokens.)`;
         }
 
         els.result.value = summary;
@@ -335,6 +279,7 @@ async function runSummarization() {
     } finally {
         state.isProcessing = false;
         els.summarizeBtn.disabled = false;
+        els.modelSelect.disabled = false;
         els.progressBar.classList.remove('pulse');
     }
 }
@@ -343,11 +288,12 @@ async function runSummarization() {
 
 async function handleFile(file) {
     if (!file) return;
-    if (file.type !== 'application/pdf') {
-        alert('Please upload a PDF file.');
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        window.BangUtils?.UIManager?.showToast('Please upload a PDF file.', 'error');
         return;
     }
 
+    state.pdfText = '';
     els.uploadContent.classList.add('hidden');
     els.fileInfo.classList.remove('hidden');
     els.fileInfo.classList.add('flex');
@@ -361,9 +307,13 @@ async function handleFile(file) {
 }
 
 // Event Listeners
-els.modelSelect.addEventListener('change', (e) => {
+els.modelSelect.addEventListener('change', async (e) => {
+    if (state.isProcessing) return;
     state.currentModelId = e.target.value;
-    state.summarizer = null; // Reset pipeline to force reload
+    if (state.summarizer?.dispose) {
+        try { await state.summarizer.dispose(); } catch { /* ignore */ }
+    }
+    state.summarizer = null;
     setStatus(`Model switched to ${e.target.options[e.target.selectedIndex].text.split('(')[0]}`);
 });
 
@@ -389,7 +339,11 @@ els.dropZone.addEventListener('drop', (e) => {
     handleFile(e.dataTransfer.files[0]);
 });
 
-els.fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+els.fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    els.fileInput.value = '';
+    handleFile(file);
+});
 
 els.removeFileBtn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -398,29 +352,35 @@ els.removeFileBtn.addEventListener('click', (e) => {
     resetUI();
 });
 
-els.copyBtn.addEventListener('click', () => {
+let copyTimer = null;
+const copyIconHTML = '<i class="fa-regular fa-copy"></i>';
+els.copyBtn.addEventListener('click', async () => {
     if (!els.result.value) return;
-    navigator.clipboard.writeText(els.result.value);
-    const originalHTML = els.copyBtn.innerHTML;
-    els.copyBtn.innerHTML = '<i class="fa-solid fa-check text-green-500 text-lg"></i>';
-    setTimeout(() => els.copyBtn.innerHTML = originalHTML, 2000);
+    try {
+        await navigator.clipboard.writeText(els.result.value);
+        els.copyBtn.innerHTML = '<i class="fa-solid fa-check text-green-500 text-lg"></i>';
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => { els.copyBtn.innerHTML = copyIconHTML; }, 2000);
+    } catch (err) {
+        console.error('Clipboard copy failed:', err);
+    }
 });
 
 els.downloadBtn.addEventListener('click', () => {
     if (!els.result.value) return;
-    const blob = new Blob([els.result.value], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'summary.txt' });
-    a.click();
-    URL.revokeObjectURL(url);
+    window.BangUtils.downloadBlob(els.result.value, 'summary.txt', 'text/plain;charset=utf-8');
 });
 
 els.clearCacheBtn.addEventListener('click', async () => {
     if (!confirm('Clear AI model cache? You will need to download models again.')) return;
     try {
         const keys = await caches.keys();
-        await Promise.all(keys.map(k => caches.delete(k)));
-        alert('Cache cleared. Reloading...');
+        const modelKeys = keys.filter(k =>
+            k.includes('transformers') || k.includes('models') || k.includes('huggingface')
+        );
+        await Promise.all(modelKeys.map(k => caches.delete(k)));
+        indexedDB.deleteDatabase('TransformersChunkedCache');
+        alert('Model cache cleared. Reloading...');
         location.reload();
     } catch (e) { alert('Error clearing cache: ' + e.message); }
 });
@@ -446,7 +406,7 @@ async function waitForServiceWorker() {
 window.addEventListener('load', async () => {
     try {
         state.currentModelId = els.modelSelect.value;
-        checkWebGPU();
+        webgpuPromise = checkWebGPU();
         await waitForServiceWorker();
         await window.PDFGlobals.loadPdfJsLib();
         console.log('Summarizer Initialized');

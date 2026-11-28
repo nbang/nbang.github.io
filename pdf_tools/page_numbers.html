@@ -136,12 +136,8 @@
     <script>
         let selectedFile = null;
 
-        document.addEventListener('DOMContentLoaded', async () => {
-            // pdf-lib's StandardFonts are needed
-            await PDFGlobals.loadStandardLib();
-
+        document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
-            const fileInput = document.getElementById('fileInput');
             const actionArea = document.getElementById('actionArea');
             const filePreview = document.getElementById('filePreview');
             const processBtn = document.getElementById('processBtn');
@@ -150,8 +146,9 @@
             const styleInput = document.getElementById('styleInput');
             const startNumberInput = document.getElementById('startNumberInput');
 
-            // UI Init
+            // UI Init immediately
             UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
+            PDFGlobals.loadStandardLib();
 
             function handleFile(files) {
                 if (files.length === 0) return;
@@ -188,83 +185,97 @@
 
                 try {
                     UIManager.showLoading('Adding page numbers...');
+                    if (!window.PDFLib && !(await PDFGlobals.loadStandardLib())) {
+                        throw new Error('PDF library failed to load.');
+                    }
 
-                    const { PDFDocument, StandardFonts, rgb } = PDFLib;
+                    const { PDFDocument, StandardFonts, rgb, degrees } = PDFLib;
                     const arrayBuffer = await selectedFile.arrayBuffer();
                     const pdfDoc = await PDFDocument.load(arrayBuffer);
 
                     const courierFont = await pdfDoc.embedFont(StandardFonts.Courier);
                     const pages = pdfDoc.getPages();
-                    const startNum = parseInt(startNumberInput.value) || 1;
+                    const startNum = Math.max(1, parseInt(startNumberInput.value, 10) || 1);
                     const totalPages = pages.length;
+                    const endNum = startNum + totalPages - 1;
                     const position = positionInput.value;
                     const style = styleInput.value;
                     const fontSize = 12;
+                    const margin = 20;
 
                     for (let i = 0; i < totalPages; i++) {
                         const page = pages[i];
-                        const { width, height } = page.getSize();
+                        const { x: boxX, y: boxY, width, height, rotation } = PDFGlobals.getVisibleBox(page);
+                        const visW = rotation === 90 || rotation === 270 ? height : width;
+                        const visH = rotation === 90 || rotation === 270 ? width : height;
 
                         const number = startNum + i;
-                        let text = style === 'n-of-m' ? `Page ${number} of ${totalPages}` : `Page ${number}`;
-
+                        const text = style === 'n-of-m' ? `Page ${number} of ${endNum}` : `Page ${number}`;
                         const textWidth = courierFont.widthOfTextAtSize(text, fontSize);
-                        const margin = 20;
-                        let x, y;
 
-                        // Calculate Position
+                        let vx, vy;
                         switch (position) {
                             case 'bottom-center':
-                                x = width / 2 - textWidth / 2;
-                                y = margin;
+                                vx = visW / 2 - textWidth / 2;
+                                vy = margin;
                                 break;
                             case 'bottom-right':
-                                x = width - textWidth - margin;
-                                y = margin;
+                                vx = visW - textWidth - margin;
+                                vy = margin;
                                 break;
                             case 'bottom-left':
-                                x = margin;
-                                y = margin;
+                                vx = margin;
+                                vy = margin;
                                 break;
                             case 'top-center':
-                                x = width / 2 - textWidth / 2;
-                                y = height - margin - fontSize;
+                                vx = visW / 2 - textWidth / 2;
+                                vy = visH - margin - fontSize;
                                 break;
                             case 'top-right':
-                                x = width - textWidth - margin;
-                                y = height - margin - fontSize;
+                                vx = visW - textWidth - margin;
+                                vy = visH - margin - fontSize;
                                 break;
                             case 'top-left':
-                                x = margin;
-                                y = height - margin - fontSize;
+                                vx = margin;
+                                vy = visH - margin - fontSize;
                                 break;
                             default:
-                                x = width / 2 - textWidth / 2;
-                                y = margin;
+                                vx = visW / 2 - textWidth / 2;
+                                vy = margin;
+                        }
+
+                        let x, y;
+                        if (rotation === 90) {
+                            x = boxX + (width - vy);
+                            y = boxY + vx;
+                        } else if (rotation === 180) {
+                            x = boxX + (width - vx);
+                            y = boxY + (height - vy);
+                        } else if (rotation === 270) {
+                            x = boxX + vy;
+                            y = boxY + (height - vx);
+                        } else {
+                            x = boxX + vx;
+                            y = boxY + vy;
                         }
 
                         page.drawText(text, {
-                            x: x,
-                            y: y,
+                            x,
+                            y,
                             size: fontSize,
                             font: courierFont,
                             color: rgb(0, 0, 0),
+                            rotate: degrees(rotation),
                         });
                     }
 
                     const pdfBytes = await pdfDoc.save();
-                    download(pdfBytes, `numbered_${selectedFile.name}`, "application/pdf");
+                    window.BangUtils.downloadBlob(pdfBytes, `numbered_${selectedFile.name}`, 'application/pdf');
 
                     UIManager.showToast('Page numbers added successfully!', 'success');
-
-                    setTimeout(() => {
-                        selectedFile = null;
-                        updateUI();
-                    }, 2000);
-
                 } catch (error) {
                     console.error(error);
-                    UIManager.showToast('Error adding numbers: ' + error.message, 'error');
+                    UIManager.showToast(PDFGlobals.formatPdfError(error), 'error');
                 } finally {
                     UIManager.hideLoading();
                 }

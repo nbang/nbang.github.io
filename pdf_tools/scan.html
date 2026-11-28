@@ -138,8 +138,8 @@
     <script src="utils/pdf-libs.js"></script>
     <script src="utils/ui-manager.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', async () => {
-            await PDFGlobals.loadStandardLib();
+        document.addEventListener('DOMContentLoaded', () => {
+            PDFGlobals.loadStandardLib();
 
             const startCameraBtn = document.getElementById('startCameraBtn');
             const cameraContainer = document.getElementById('cameraContainer');
@@ -158,10 +158,10 @@
             const generatePdfBtn = document.getElementById('generatePdfBtn');
 
             let stream = null;
-            let capturedImages = []; // Stores Data URLs
+            let capturedImages = []; // Stores { blob, url }
             let useFrontCamera = false;
+            let isStartingCamera = false;
 
-            // Check for camera support
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 UIManager.showToast('Camera not supported on this browser.', 'error');
                 startCameraBtn.disabled = true;
@@ -169,16 +169,32 @@
                 return;
             }
 
-            // Check for multiple cameras (to show switch button)
-            navigator.mediaDevices.enumerateDevices().then(devices => {
-                const videoDevices = devices.filter(device => device.kind === 'videoinput');
-                if (videoDevices.length > 1) {
-                    switchCameraBtn.classList.remove('hidden');
+            async function refreshCameraList() {
+                try {
+                    const devices = await navigator.mediaDevices.enumerateDevices();
+                    const videoDevices = devices.filter(device => device.kind === 'videoinput');
+                    if (videoDevices.length > 1) {
+                        switchCameraBtn.classList.remove('hidden');
+                    }
+                } catch {
+                    // Ignore enumerateDevices failures on restricted browsers
                 }
-            });
+            }
+            refreshCameraList();
+
+            function releaseStreamTracks() {
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                    stream = null;
+                }
+                cameraFeed.srcObject = null;
+            }
 
             async function startCamera() {
+                if (isStartingCamera) return false;
+                isStartingCamera = true;
                 try {
+                    releaseStreamTracks();
                     const constraints = {
                         video: {
                             facingMode: useFrontCamera ? 'user' : 'environment',
@@ -187,56 +203,73 @@
                         }
                     };
 
-                    stream = await navigator.mediaDevices.getUserMedia(constraints);
+                    const nextStream = await navigator.mediaDevices.getUserMedia(constraints);
+                    stream = nextStream;
                     cameraFeed.srcObject = stream;
 
                     cameraContainer.classList.remove('hidden');
                     galleryContainer.classList.add('hidden');
+                    refreshCameraList();
+                    return true;
                 } catch (err) {
                     console.error(err);
                     UIManager.showToast('Error accessing camera: ' + err.message, 'error');
+                    return false;
+                } finally {
+                    isStartingCamera = false;
                 }
             }
 
             function stopCamera() {
-                if (stream) {
-                    stream.getTracks().forEach(track => track.stop());
-                    stream = null;
-                }
-                cameraFeed.srcObject = null;
+                releaseStreamTracks();
                 cameraContainer.classList.add('hidden');
                 galleryContainer.classList.remove('hidden');
             }
 
+            window.addEventListener('pagehide', () => {
+                releaseStreamTracks();
+                capturedImages.forEach(item => URL.revokeObjectURL(item.url));
+            });
+
             startCameraBtn.addEventListener('click', startCamera);
             closeCameraBtn.addEventListener('click', stopCamera);
 
-            switchCameraBtn.addEventListener('click', () => {
-                stopCamera();
+            switchCameraBtn.addEventListener('click', async () => {
+                const prev = useFrontCamera;
                 useFrontCamera = !useFrontCamera;
-                startCamera();
+                const ok = await startCamera();
+                if (!ok) useFrontCamera = prev;
             });
 
             captureBtn.addEventListener('click', () => {
-                // Flash effect
+                if (!cameraFeed.videoWidth || !cameraFeed.videoHeight) {
+                    UIManager.showToast('Camera is still initializing...', 'info');
+                    return;
+                }
+
                 cameraFeed.classList.add('opacity-50');
                 setTimeout(() => cameraFeed.classList.remove('opacity-50'), 100);
 
-                // Capture
                 captureCanvas.width = cameraFeed.videoWidth;
                 captureCanvas.height = cameraFeed.videoHeight;
                 const context = captureCanvas.getContext('2d');
                 context.drawImage(cameraFeed, 0, 0, captureCanvas.width, captureCanvas.height);
 
-                const dataUrl = captureCanvas.toDataURL('image/jpeg', 0.85);
-                capturedImages.push(dataUrl);
-
-                updateGallery();
-                UIManager.showToast('Page captured!', 'success');
+                captureCanvas.toBlob((blob) => {
+                    captureCanvas.width = 0;
+                    captureCanvas.height = 0;
+                    if (!blob) {
+                        UIManager.showToast('Failed to capture image.', 'error');
+                        return;
+                    }
+                    const url = URL.createObjectURL(blob);
+                    capturedImages.push({ blob, url });
+                    updateGallery();
+                    UIManager.showToast('Page captured!', 'success');
+                }, 'image/jpeg', 0.85);
             });
 
             function updateGallery() {
-                // Update UI state based on images
                 if (capturedImages.length > 0) {
                     emptyState.classList.add('hidden');
                     imageGrid.classList.remove('hidden');
@@ -247,18 +280,16 @@
                     actionButtons.classList.add('hidden');
                 }
 
-                // Clear current grid (except add button)
                 const items = imageGrid.querySelectorAll('.image-item');
                 items.forEach(i => i.remove());
 
-                // Add images
-                capturedImages.forEach((src, index) => {
+                capturedImages.forEach((item, index) => {
                     const div = document.createElement('div');
                     div.className = 'image-item relative group bg-gray-100 rounded-xl overflow-hidden aspect-[3/4] border border-gray-200';
                     div.innerHTML = `
-                        <img src="${src}" class="w-full h-full object-cover">
+                        <img src="${item.url}" class="w-full h-full object-cover">
                         <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all flex items-start justify-end p-2">
-                             <button class="bg-white text-red-500 rounded-full w-8 h-8 flex items-center justify-center shadow-sm opacity-0 group-hover:opacity-100 transition-opacity" onclick="removeImage(${index})">
+                            <button class="bg-white text-red-500 rounded-full w-8 h-8 flex items-center justify-center shadow-sm opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity" onclick="removeImage(${index})" aria-label="Remove page">
                                 <i class="fa-solid fa-times"></i>
                             </button>
                         </div>
@@ -270,14 +301,15 @@
                 pageCountLabel.textContent = capturedImages.length;
             }
 
-            // Expose remove function globally
             window.removeImage = function (index) {
-                capturedImages.splice(index, 1);
+                const removed = capturedImages.splice(index, 1)[0];
+                if (removed?.url) URL.revokeObjectURL(removed.url);
                 updateGallery();
             };
 
             clearBtn.addEventListener('click', () => {
                 if (confirm('Are you sure you want to clear all scans?')) {
+                    capturedImages.forEach(item => URL.revokeObjectURL(item.url));
                     capturedImages = [];
                     updateGallery();
                 }
@@ -288,30 +320,43 @@
 
                 try {
                     UIManager.showLoading('Generating PDF...');
+                    if (!window.PDFLib && !(await PDFGlobals.loadStandardLib())) {
+                        throw new Error('PDF library failed to load.');
+                    }
+
                     const { PDFDocument } = PDFLib;
                     const pdfDoc = await PDFDocument.create();
 
-                    for (const dataUrl of capturedImages) {
-                        const jpgImageBytes = await fetch(dataUrl).then(res => res.arrayBuffer());
+                    // A4 dimensions in points (72 DPI)
+                    const A4_SHORT = 595.28;
+                    const A4_LONG = 841.89;
+
+                    for (const item of capturedImages) {
+                        const jpgImageBytes = await item.blob.arrayBuffer();
                         const jpgImage = await pdfDoc.embedJpg(jpgImageBytes);
+                        const { width: imgW, height: imgH } = jpgImage.scale(1);
 
-                        const { width, height } = jpgImage.scale(1);
+                        const isLandscape = imgW > imgH;
+                        const pageW = isLandscape ? A4_LONG : A4_SHORT;
+                        const pageH = isLandscape ? A4_SHORT : A4_LONG;
+                        const margin = 16;
+                        const scale = Math.min((pageW - margin * 2) / imgW, (pageH - margin * 2) / imgH);
+                        const drawW = imgW * scale;
+                        const drawH = imgH * scale;
 
-                        // A4 size logic or Fit to Image? Let's fit page to image for 'scan' feel
-                        const page = pdfDoc.addPage([width, height]);
+                        const page = pdfDoc.addPage([pageW, pageH]);
                         page.drawImage(jpgImage, {
-                            x: 0,
-                            y: 0,
-                            width: width,
-                            height: height,
+                            x: (pageW - drawW) / 2,
+                            y: (pageH - drawH) / 2,
+                            width: drawW,
+                            height: drawH,
                         });
                     }
 
                     const pdfBytes = await pdfDoc.save();
-                    download(pdfBytes, `scanned_document_${Date.now()}.pdf`, "application/pdf");
+                    window.BangUtils.downloadBlob(pdfBytes, `scanned_document_${Date.now()}.pdf`, 'application/pdf');
 
                     UIManager.showToast('Document saved successfully!', 'success');
-
                 } catch (error) {
                     console.error(error);
                     UIManager.showToast('Error generating PDF: ' + error.message, 'error');

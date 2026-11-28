@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <script src="/js/utils/common.js"></script>
+    <script src="../js/utils/common.js"></script>
     <script src="utils/image-libs.js"></script>
     <style>
         body { font-family: "Inter", sans-serif; }
@@ -280,6 +280,11 @@
             textControls.classList.add("hidden");
         });
 
+        function markDirty() {
+            downloadLink.classList.add("hidden");
+            btnSave.classList.remove("hidden");
+        }
+
         opacityRange.addEventListener("input", (e) => {
             const val = e.target.value;
             opacityValue.textContent = Math.round(val * 100) + "%";
@@ -287,21 +292,42 @@
             if (active) {
                 active.set("opacity", parseFloat(val));
                 canvas.requestRenderAll();
+                markDirty();
             }
         });
 
         watermarkImageInput.addEventListener("change", (e) => {
             const file = e.target.files[0];
             if (!file) return;
+            watermarkImageInput.value = "";
+            if (!canvas) {
+                window.BangUtils?.UIManager?.showToast("Please select a base image first.", "error");
+                return;
+            }
             const reader = new FileReader();
+            reader.onerror = () => {
+                window.BangUtils?.UIManager?.showToast("Failed to read watermark logo.", "error");
+            };
             reader.onload = async (f) => {
-                const img = await fabric.FabricImage.fromURL(f.target.result);
-                img.scaleToWidth(canvas.width * 0.3);
-                canvas.add(img);
-                canvas.setActiveObject(img);
+                try {
+                    const img = await fabric.FabricImage.fromURL(f.target.result);
+                    img.scaleToWidth(Math.max(40, canvas.width * 0.3));
+                    img.set({
+                        left: canvas.width / 2,
+                        top: canvas.height / 2,
+                        originX: "center",
+                        originY: "center",
+                    });
+                    canvas.add(img);
+                    canvas.setActiveObject(img);
+                    canvas.requestRenderAll();
+                    markDirty();
+                } catch (err) {
+                    console.error(err);
+                    window.BangUtils?.UIManager?.showToast("Failed to load watermark image.", "error");
+                }
             };
             reader.readAsDataURL(file);
-            watermarkImageInput.value = "";
         });
 
         btnSave.addEventListener("click", saveImage);
@@ -323,36 +349,69 @@
             const file = e.target.files[0];
             if (!file) return;
             originalFile = file;
-            await ImageGlobals.loadFabric();
+            addFileInput.value = "";
+            const ok = await ImageGlobals.loadFabric();
+            if (!ok) return;
 
             const reader = new FileReader();
+            reader.onerror = () => {
+                window.BangUtils?.UIManager?.showToast("Failed to read image file.", "error");
+            };
             reader.onload = async (f) => {
-                const img = await fabric.FabricImage.fromURL(f.target.result);
-                addUploadView.classList.add("hidden");
-                addWorkspaceView.classList.remove("hidden");
+                try {
+                    const img = await fabric.FabricImage.fromURL(f.target.result);
+                    addUploadView.classList.add("hidden");
+                    addWorkspaceView.classList.remove("hidden");
 
-                const container = document.getElementById("canvasContainer");
-                const maxWidth = container.clientWidth - 64;
-                const maxHeight = window.innerHeight * 0.6;
+                    const container = document.getElementById("canvasContainer");
+                    const maxWidth = Math.max(200, container.clientWidth - 64);
+                    const maxHeight = Math.max(200, window.innerHeight * 0.6);
 
-                let scale = 1;
-                if (img.width > maxWidth || img.height > maxHeight) {
-                    scale = Math.min(maxWidth / img.width, maxHeight / img.height);
+                    let scale = 1;
+                    if (img.width > maxWidth || img.height > maxHeight) {
+                        scale = Math.min(maxWidth / img.width, maxHeight / img.height);
+                    }
+
+                    if (canvas) canvas.dispose();
+                    canvas = new fabric.Canvas("canvas");
+                    canvas.setDimensions({
+                        width: Math.max(1, Math.round(img.width * scale)),
+                        height: Math.max(1, Math.round(img.height * scale)),
+                    });
+                    img.set({
+                        left: 0,
+                        top: 0,
+                        originX: "left",
+                        originY: "top",
+                        scaleX: scale,
+                        scaleY: scale,
+                    });
+                    canvas.backgroundImage = img;
+                    canvas.requestRenderAll();
+
+                    canvas.on("selection:created", updateControlFromSelection);
+                    canvas.on("selection:updated", updateControlFromSelection);
+                    canvas.on("selection:cleared", () => {
+                        opacityRange.value = 1;
+                        opacityValue.textContent = "100%";
+                    });
+                    canvas.on("object:added", markDirty);
+                    canvas.on("object:modified", markDirty);
+                    canvas.on("object:removed", markDirty);
+                    markDirty();
+                } catch (err) {
+                    console.error(err);
+                    window.BangUtils?.UIManager?.showToast("Failed to decode image.", "error");
                 }
-
-                canvas = new fabric.Canvas("canvas");
-                canvas.setDimensions({ width: img.width * scale, height: img.height * scale });
-                img.scale(scale);
-                canvas.backgroundImage = img;
-                canvas.requestRenderAll();
-
-                canvas.on("selection:created", updateControlFromSelection);
-                canvas.on("selection:updated", updateControlFromSelection);
             };
             reader.readAsDataURL(file);
         }
 
         function addText() {
+            if (!canvas) {
+                window.BangUtils?.UIManager?.showToast("Please select a base image first.", "error");
+                return;
+            }
             const text = document.getElementById("watermarkText").value || "Watermark";
             const itext = new fabric.IText(text, {
                 left: canvas.width / 2,
@@ -364,33 +423,58 @@
             });
             canvas.add(itext);
             canvas.setActiveObject(itext);
+            markDirty();
         }
 
         function deleteActiveObject() {
-            const active = canvas && canvas.getActiveObject();
-            if (active) canvas.remove(active);
+            if (!canvas) return;
+            const active = canvas.getActiveObjects();
+            if (!active.length) return;
+            active.forEach((obj) => canvas.remove(obj));
+            canvas.discardActiveObject();
+            canvas.requestRenderAll();
+            markDirty();
         }
 
         function updateControlFromSelection(e) {
-            const obj = e.selected[0];
+            const obj = e.selected?.[0];
             if (obj) {
-                opacityRange.value = obj.opacity;
-                opacityValue.textContent = Math.round(obj.opacity * 100) + "%";
+                opacityRange.value = obj.opacity ?? 1;
+                opacityValue.textContent = Math.round((obj.opacity ?? 1) * 100) + "%";
             }
         }
 
         function saveImage() {
+            if (!canvas || !canvas.backgroundImage) return;
             btnSave.disabled = true;
             btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
+
             const bg = canvas.backgroundImage;
-            const multiplier = 1 / bg.scaleX;
-            const dataURL = canvas.toDataURL({ format: "jpeg", quality: 0.9, multiplier });
+            const multiplier = bg.scaleX ? 1 / bg.scaleX : 1;
+            const isPngLike = originalFile && (originalFile.type === "image/png" || originalFile.type === "image/webp" || originalFile.type === "image/gif");
+            const format = isPngLike ? "png" : "jpeg";
+            const ext = isPngLike ? ".png" : ".jpg";
+            const prevBg = canvas.backgroundColor;
+
+            if (format === "jpeg") {
+                canvas.backgroundColor = "#ffffff";
+                canvas.renderAll();
+            }
+
+            const dataURL = canvas.toDataURL({ format, quality: 0.9, multiplier });
+
+            if (format === "jpeg") {
+                canvas.backgroundColor = prevBg || "";
+                canvas.renderAll();
+            }
+
+            const base = (originalFile?.name || "image").replace(/\.[^.]+$/, "");
             downloadLink.href = dataURL;
-            downloadLink.download = `watermarked_${originalFile.name}`;
+            downloadLink.download = `watermarked_${base}${ext}`;
             btnSave.classList.add("hidden");
             downloadLink.classList.remove("hidden");
             btnSave.disabled = false;
-            btnSave.innerHTML = 'Watermark Image <i class="fa-solid fa-stamp"></i>';
+            btnSave.innerHTML = '<span id="btnText">Watermark Image</span> <i class="fa-solid fa-stamp"></i>';
         }
 
         // ===== REMOVE WATERMARK =====
@@ -436,10 +520,12 @@
         rmResetBtn.addEventListener("click", resetRmUI);
 
         async function handleRmFile(file) {
-            if (!file.type.match("image.*")) {
-                alert("Please upload an image file (PNG, JPG, WebP).");
+            const allowedTypes = ["image/png", "image/jpeg", "image/webp"];
+            if (!allowedTypes.includes(file.type)) {
+                window.BangUtils?.UIManager?.showToast("Please upload a PNG, JPG, or WebP image.", "error");
                 return;
             }
+            rmFileInput.value = "";
             showRmProcessing();
             try {
                 const img = await loadRmImage(file);
@@ -448,6 +534,7 @@
                 const blob = processedCanvas.convertToBlob
                     ? await processedCanvas.convertToBlob({ type: "image/png" })
                     : await new Promise((resolve) => processedCanvas.toBlob(resolve, "image/png"));
+                if (!blob) throw new Error("Failed to export processed image.");
                 const url = URL.createObjectURL(blob);
                 rmProcessedPreview.src = url;
                 rmDownloadBtn.href = url;
@@ -458,7 +545,7 @@
                 showRmResult();
             } catch (err) {
                 console.error(err);
-                alert("Error processing image: " + err.message);
+                window.BangUtils?.UIManager?.showToast("Error processing image: " + (err?.message || "Unknown error"), "error");
                 resetRmUI();
             }
         }
@@ -466,9 +553,13 @@
         function loadRmImage(file) {
             return new Promise((resolve, reject) => {
                 const img = new Image();
+                const objectUrl = URL.createObjectURL(file);
                 img.onload = () => resolve(img);
-                img.onerror = reject;
-                img.src = URL.createObjectURL(file);
+                img.onerror = () => {
+                    URL.revokeObjectURL(objectUrl);
+                    reject(new Error("Failed to decode image file."));
+                };
+                img.src = objectUrl;
             });
         }
 
@@ -494,10 +585,10 @@
             rmResultContainer.classList.remove("hidden");
         }
         function resetRmUI() {
-            [rmOriginalPreview.src, rmProcessedPreview.src].forEach((u) => u.startsWith("blob:") && URL.revokeObjectURL(u));
+            [rmOriginalPreview.src, rmProcessedPreview.src].forEach((u) => u && u.startsWith("blob:") && URL.revokeObjectURL(u));
             rmFileInput.value = "";
-            rmOriginalPreview.src = "";
-            rmProcessedPreview.src = "";
+            rmOriginalPreview.removeAttribute("src");
+            rmProcessedPreview.removeAttribute("src");
             rmResultContainer.classList.add("hidden");
             rmProcessingState.classList.add("hidden");
             rmUploadContainer.classList.remove("hidden");

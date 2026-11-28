@@ -3,49 +3,155 @@
  * Consolidates duplicated helpers from pdf-libs.js and image-libs.js.
  */
 
+(function () {
 // ─── Script / Stylesheet loader ──────────────────────────────────────────────
 
+const _scriptPromises = new Map();
+const _stylePromises = new Map();
+
 function loadScript(src, type = 'text/javascript') {
-    return new Promise((resolve, reject) => {
-        if (document.querySelector(`script[src="${src}"]`)) {
-            resolve();
-            return;
-        }
+    if (_scriptPromises.has(src)) {
+        return _scriptPromises.get(src);
+    }
+    if (Array.from(document.scripts).some(s => s.getAttribute('src') === src)) {
+        return Promise.resolve();
+    }
+    const promise = new Promise((resolve, reject) => {
         const script = document.createElement('script');
         script.src = src;
         if (type !== 'text/javascript') {
             script.type = type;
         }
-        script.onload = resolve;
-        script.onerror = reject;
+        script.onload = () => resolve();
+        script.onerror = () => {
+            script.remove();
+            _scriptPromises.delete(src);
+            reject(new Error(`Failed to load script: ${src}`));
+        };
         document.head.appendChild(script);
     });
+    _scriptPromises.set(src, promise);
+    return promise;
 }
 
 function loadStylesheet(href) {
-    return new Promise((resolve, reject) => {
-        if (document.querySelector(`link[href="${href}"]`)) {
-            resolve();
-            return;
-        }
+    if (_stylePromises.has(href)) {
+        return _stylePromises.get(href);
+    }
+    if (Array.from(document.querySelectorAll('link[rel="stylesheet"]')).some(l => l.getAttribute('href') === href)) {
+        return Promise.resolve();
+    }
+    const promise = new Promise((resolve, reject) => {
         const link = document.createElement('link');
         link.rel = 'stylesheet';
         link.href = href;
-        link.onload = resolve;
-        link.onerror = reject;
+        link.onload = () => resolve();
+        link.onerror = () => {
+            link.remove();
+            _stylePromises.delete(href);
+            reject(new Error(`Failed to load stylesheet: ${href}`));
+        };
         document.head.appendChild(link);
     });
+    _stylePromises.set(href, promise);
+    return promise;
 }
 
-// ─── Formatting helpers ───────────────────────────────────────────────────────
+// ─── Formatting & Security helpers ────────────────────────────────────────────
 
 function formatBytes(bytes, decimals = 2) {
-    if (!+bytes) return '0 Bytes';
+    const num = Number(bytes);
+    if (!Number.isFinite(num) || num <= 0) return '0 Bytes';
     const k = 1024;
     const dm = decimals < 0 ? 0 : decimals;
     const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+    const i = Math.min(Math.max(0, Math.floor(Math.log(num) / Math.log(k))), sizes.length - 1);
+    return `${parseFloat((num / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+}
+
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function isSafeUrl(value) {
+    const cleaned = Array.from(String(value ?? ''))
+        .filter(ch => {
+            const code = ch.charCodeAt(0);
+            return code > 0x20 && code !== 0x7F;
+        })
+        .join('');
+    if (/^(javascript|vbscript):/i.test(cleaned)) return false;
+    if (/^data:text\/html/i.test(cleaned)) return false;
+    return true;
+}
+
+function stripDangerousAttrs(el) {
+    const urlAttrs = new Set(['href', 'xlink:href', 'src', 'action', 'formaction', 'poster', 'background']);
+    for (const attr of Array.from(el.attributes)) {
+        const name = attr.name.toLowerCase();
+        if (name.startsWith('on') || name === 'srcdoc') {
+            el.removeAttribute(attr.name);
+        } else if (urlAttrs.has(name) && !isSafeUrl(attr.value)) {
+            el.removeAttribute(attr.name);
+        }
+    }
+}
+
+function sanitizeHtml(html, options = {}) {
+    const allowStyle = options.allowStyle === true;
+    const doc = new DOMParser().parseFromString(String(html ?? ''), 'text/html');
+    const blockedTags = ['script', 'iframe', 'object', 'embed', 'applet', 'base', 'meta', 'link'];
+    if (!allowStyle) blockedTags.push('style');
+
+    const sanitizeStyleEl = styleEl => {
+        styleEl.textContent = styleEl.textContent
+            .replace(/@import\b[^;]*(;|$)/gi, '')
+            .replace(/expression\s*\(/gi, 'blocked(');
+        stripDangerousAttrs(styleEl);
+    };
+
+    const headStyles = [];
+    if (allowStyle) {
+        doc.head.querySelectorAll('style').forEach(styleEl => {
+            sanitizeStyleEl(styleEl);
+            headStyles.push(styleEl.outerHTML);
+        });
+    }
+
+    doc.body.querySelectorAll(blockedTags.join(',')).forEach(el => el.remove());
+    doc.body.querySelectorAll('*').forEach(el => {
+        if (allowStyle && el.tagName.toLowerCase() === 'style') {
+            sanitizeStyleEl(el);
+        } else {
+            stripDangerousAttrs(el);
+        }
+    });
+
+    return headStyles.join('') + doc.body.innerHTML;
+}
+
+function sanitizeSvg(svgEl) {
+    if (!svgEl || typeof svgEl.querySelectorAll !== 'function') return svgEl;
+    svgEl.querySelectorAll('script, iframe, object, embed, applet, link, meta, base').forEach(el => el.remove());
+    [svgEl, ...svgEl.querySelectorAll('*')].forEach(stripDangerousAttrs);
+    return svgEl;
+}
+
+function downloadBlob(data, filename, mimeType = 'application/octet-stream') {
+    const blob = data instanceof Blob ? data : new Blob([data], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ─── UI Manager ───────────────────────────────────────────────────────────────
@@ -59,6 +165,7 @@ const UIManager = {
         if (!dropZone || !fileInput) return;
 
         dropZone.addEventListener('click', e => {
+            if (e.target === fileInput) return;
             if (e.target.tagName !== 'BUTTON' && !e.target.closest('button')) {
                 fileInput.click();
             }
@@ -77,7 +184,8 @@ const UIManager = {
             dropZone.classList.add(`border-${accentColor}-500`, `bg-${accentColor}-50/50`);
         });
 
-        dropZone.addEventListener('dragleave', () => {
+        dropZone.addEventListener('dragleave', e => {
+            if (e.relatedTarget && dropZone.contains(e.relatedTarget)) return;
             dropZone.classList.remove(`border-${accentColor}-500`, `bg-${accentColor}-50/50`);
         });
 
@@ -88,7 +196,11 @@ const UIManager = {
         });
 
         fileInput.addEventListener('change', () => {
-            if (fileInput.files.length) onFileSelect(fileInput.files);
+            if (fileInput.files.length) {
+                const files = Array.from(fileInput.files);
+                fileInput.value = '';
+                onFileSelect(files);
+            }
         });
     },
 
@@ -101,13 +213,13 @@ const UIManager = {
             loader.className = 'fixed inset-0 z-50 bg-white/90 backdrop-blur-sm flex flex-col items-center justify-center';
             loader.innerHTML = `
                 <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-${accentColor}-600 mb-4"></div>
-                <p class="text-xl font-semibold text-gray-700" id="tool-loader-text">${message}</p>
+                <p class="text-xl font-semibold text-gray-700" id="tool-loader-text"></p>
             `;
             document.body.appendChild(loader);
         } else {
-            document.getElementById('tool-loader-text').textContent = message;
             loader.classList.remove('hidden');
         }
+        document.getElementById('tool-loader-text').textContent = message;
     },
 
     hideLoading() {
@@ -138,19 +250,32 @@ const UIManager = {
     // Renders a list of file pills below a drop zone.
     // iconClass: FA icon class (e.g. 'fa-solid fa-file-pdf'), iconColor: Tailwind text color class.
     renderFilePreview(files, container, iconClass = 'fa-solid fa-file', iconColor = 'text-indigo-500') {
-        container.innerHTML = '';
+        container.textContent = '';
         Array.from(files).forEach(file => {
             const item = document.createElement('div');
             item.className = 'bg-white p-3 rounded-lg shadow border border-gray-100 flex items-center justify-between mb-2';
-            item.innerHTML = `
-                <div class="flex items-center">
-                    <i class="${iconClass} ${iconColor} mr-3 text-xl"></i>
-                    <div>
-                        <p class="text-sm font-medium text-gray-700 truncate max-w-[200px]">${file.name}</p>
-                        <p class="text-xs text-gray-400">${formatBytes(file.size)}</p>
-                    </div>
-                </div>
-            `;
+
+            const row = document.createElement('div');
+            row.className = 'flex items-center';
+
+            const icon = document.createElement('i');
+            icon.className = `${iconClass} ${iconColor} mr-3 text-xl`;
+
+            const info = document.createElement('div');
+
+            const nameEl = document.createElement('p');
+            nameEl.className = 'text-sm font-medium text-gray-700 truncate max-w-[200px]';
+            nameEl.textContent = file.name;
+
+            const sizeEl = document.createElement('p');
+            sizeEl.className = 'text-xs text-gray-400';
+            sizeEl.textContent = formatBytes(file.size);
+
+            info.appendChild(nameEl);
+            info.appendChild(sizeEl);
+            row.appendChild(icon);
+            row.appendChild(info);
+            item.appendChild(row);
             container.appendChild(item);
         });
     },
@@ -277,4 +402,15 @@ async function fetchJSONWithCache(url, options = {}) {
 
 // ─── Exports (global) ────────────────────────────────────────────────────────
 
-window.BangUtils = { loadScript, loadStylesheet, formatBytes, UIManager, fetchJSONWithCache };
+window.BangUtils = {
+    loadScript,
+    loadStylesheet,
+    formatBytes,
+    escapeHtml,
+    sanitizeHtml,
+    sanitizeSvg,
+    downloadBlob,
+    UIManager,
+    fetchJSONWithCache,
+};
+})();

@@ -14,13 +14,13 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Convert and compress images online for free. Support for JPG, PNG, WEBP, and GIF." />
+    <meta name="description" content="Convert and compress images online for free. Support for JPG, PNG, and WEBP." />
     <title>Image Processor - Bang's Tools</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+    <script src="../js/utils/common.js"></script>
     <style>
         body {
             font-family: "Inter", sans-serif;
@@ -91,11 +91,10 @@
                                     <option value="image/jpeg">JPG / JPEG</option>
                                     <option value="image/png">PNG</option>
                                     <option value="image/webp">WEBP</option>
-                                    <option value="image/gif">GIF</option>
                                 </select>
                             </div>
 
-                            <div>
+                            <div id="qualityContainer">
                                 <div class="flex justify-between text-sm mb-1.5">
                                     <span class="text-gray-600 font-medium">Quality</span>
                                     <span id="qualityValue" class="text-blue-600 font-bold">85%</span>
@@ -108,7 +107,7 @@
                                     <span class="text-gray-600 font-medium">Max Width</span>
                                     <span class="text-xs text-gray-400">(Optional)</span>
                                 </div>
-                                <input type="number" id="maxWidthInput" placeholder="Auto" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all" />
+                                <input type="number" id="maxWidthInput" min="1" placeholder="Auto" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all" />
                             </div>
 
                             <div class="flex items-center gap-2 pt-2" id="fillBgContainer">
@@ -153,6 +152,7 @@
         const compressedSizeDisplay = document.getElementById("compressedSize");
         const compressionRatioDisplay = document.getElementById("compressionRatio");
         const resultStats = document.getElementById("resultStats");
+        const qualityContainer = document.getElementById("qualityContainer");
         const qualityRange = document.getElementById("qualityRange");
         const qualityValue = document.getElementById("qualityValue");
         const maxWidthInput = document.getElementById("maxWidthInput");
@@ -167,19 +167,35 @@
         let originalImageObj = new Image();
         let finalOutputBlob = null;
         let finalExtension = ".jpg";
+        let lastDownloadUrl = null;
+
+        function invalidateResult() {
+            downloadLink.classList.add("hidden");
+            btnProcess.classList.remove("hidden");
+        }
 
         // Listeners
         fileInput.addEventListener("change", handleFileSelect);
-        qualityRange.addEventListener("input", (e) => (qualityValue.textContent = Math.round(e.target.value * 100) + "%"));
+        qualityRange.addEventListener("input", (e) => {
+            qualityValue.textContent = Math.round(e.target.value * 100) + "%";
+            invalidateResult();
+        });
+        maxWidthInput.addEventListener("input", invalidateResult);
+        fillBg.addEventListener("change", invalidateResult);
         btnProcess.addEventListener("click", processImage);
         btnReset.addEventListener("click", resetUI);
-        
+
         formatSelect.addEventListener("change", () => {
-            if (formatSelect.value === 'image/jpeg') {
-                fillBgContainer.classList.remove('opacity-50', 'pointer-events-none');
+            if (formatSelect.value === "image/jpeg") {
+                fillBgContainer.classList.remove("opacity-50", "pointer-events-none");
             } else {
-                fillBgContainer.classList.add('opacity-50', 'pointer-events-none');
+                fillBgContainer.classList.add("opacity-50", "pointer-events-none");
             }
+            const isPng = formatSelect.value === "image/png";
+            qualityRange.disabled = isPng;
+            qualityContainer.classList.toggle("opacity-50", isPng);
+            qualityContainer.classList.toggle("pointer-events-none", isPng);
+            invalidateResult();
         });
 
         // Drag Drop
@@ -194,19 +210,29 @@
         function handleFileSelect(e) {
             const file = e.target.files[0];
             if (!file) return;
+            fileInput.value = "";
             originalFile = file;
+            resultStats.classList.add("hidden");
+            invalidateResult();
 
             // Guess optimal default format based on input
-            if (file.type === 'image/png') formatSelect.value = 'image/jpeg';
-            else if (file.type === 'image/jpeg') formatSelect.value = 'image/png';
-            else formatSelect.value = (file.type === 'image/webp' || file.type === 'image/gif') ? 'image/jpeg' : file.type;
-            formatSelect.dispatchEvent(new Event('change'));
+            if (file.type === "image/png") formatSelect.value = "image/jpeg";
+            else if (file.type === "image/jpeg") formatSelect.value = "image/png";
+            else formatSelect.value = "image/jpeg";
+            formatSelect.dispatchEvent(new Event("change"));
 
             const reader = new FileReader();
+            reader.onerror = () => {
+                window.BangUtils.UIManager.showToast("Failed to read image file.", "error");
+            };
             reader.onload = (ev) => {
+                originalImageObj = new Image();
+                originalImageObj.onerror = () => {
+                    window.BangUtils.UIManager.showToast("Unsupported or corrupt image format.", "error");
+                };
                 originalImageObj.onload = () => {
                     previewImage.src = originalImageObj.src;
-                    originalSizeDisplay.textContent = formatBytes(file.size);
+                    originalSizeDisplay.textContent = window.BangUtils.formatBytes(file.size);
                     uploadView.classList.add("hidden");
                     workspaceView.classList.remove("hidden");
                 };
@@ -216,69 +242,58 @@
         }
 
         async function processImage() {
+            if (!originalFile || !originalImageObj.width || !originalImageObj.height) return;
             btnProcess.disabled = true;
             btnProcess.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
-            
-            const format = formatSelect.value;
-            finalExtension = format === "image/png" ? ".png" : format === "image/gif" ? ".gif" : format === "image/webp" ? ".webp" : ".jpg";
+
+            const format = formatSelect.value || "image/jpeg";
+            finalExtension = format === "image/png" ? ".png" : format === "image/webp" ? ".webp" : ".jpg";
             const quality = parseFloat(qualityRange.value);
-            
+
+            const canvas = document.createElement("canvas");
             try {
-                // 1. Convert via Canvas to handle resizing / fill backgrounds
-                const canvas = document.createElement("canvas");
-                // Optional: apply max width if requested natively on canvas instead of via compression tool for gif support
                 let targetWidth = originalImageObj.width;
                 let targetHeight = originalImageObj.height;
-                const reqMaxWidth = maxWidthInput.value ? parseInt(maxWidthInput.value) : 0;
-                
+                const reqMaxWidth = parseInt(maxWidthInput.value, 10) || 0;
+
                 if (reqMaxWidth > 0 && targetWidth > reqMaxWidth) {
                     const ratio = reqMaxWidth / targetWidth;
                     targetWidth = reqMaxWidth;
-                    targetHeight = targetHeight * ratio;
+                    targetHeight = Math.max(1, Math.round(targetHeight * ratio));
                 }
-                
+
                 canvas.width = targetWidth;
                 canvas.height = targetHeight;
                 const ctx = canvas.getContext("2d");
 
-                if (format === 'image/jpeg' && fillBg.checked) {
+                if (format === "image/jpeg" && fillBg.checked) {
                     ctx.fillStyle = "#FFFFFF";
                     ctx.fillRect(0, 0, canvas.width, canvas.height);
                 }
 
                 ctx.drawImage(originalImageObj, 0, 0, targetWidth, targetHeight);
 
-                const blob = await new Promise(resolve => canvas.toBlob(resolve, format, quality));
-                
-                // 2. Compress via browser-image-compression if applicable
-                // browser-image-compression doesn't natively handle GIF well, so skip if GIF
-                if (format !== 'image/gif') {
-                    const tempFile = new File([blob], "temp" + finalExtension, { type: format });
-                    const options = {
-                        maxSizeMB: Math.max(0.1, blob.size / 1024 / 1024), // rely on initialQuality
-                        useWebWorker: true,
-                        initialQuality: quality,
-                        fileType: format
-                    };
-                    const compressedBlob = await imageCompression(tempFile, options);
-                    finalOutputBlob = compressedBlob;
-                } else {
-                    finalOutputBlob = blob;
-                }
+                const blob = await new Promise((resolve) =>
+                    canvas.toBlob(resolve, format, format === "image/png" ? undefined : quality)
+                );
+                if (!blob) throw new Error("Browser failed to encode this image.");
 
+                finalOutputBlob = blob;
                 showResult(finalOutputBlob);
-
             } catch (error) {
                 console.error("Processing failed:", error);
-                alert("Processing failed. Please try again.");
+                window.BangUtils.UIManager.showToast(error.message || "Processing failed. Please try again.", "error");
                 btnProcess.disabled = false;
-                btnProcess.innerHTML = 'Process Image <i class="fa-solid fa-bolt"></i>';
+                btnProcess.innerHTML = '<span id="btnText">Process Image</span> <i class="fa-solid fa-bolt"></i>';
+            } finally {
+                canvas.width = 0;
+                canvas.height = 0;
             }
         }
 
         function showResult(blob) {
             resultStats.classList.remove("hidden");
-            compressedSizeDisplay.textContent = formatBytes(blob.size);
+            compressedSizeDisplay.textContent = window.BangUtils.formatBytes(blob.size);
             const diff = originalFile.size - blob.size;
             if (diff > 0) {
                 const ratio = Math.round((diff / originalFile.size) * 100);
@@ -293,20 +308,26 @@
                 compressionRatioDisplay.className = "text-sm font-medium text-gray-500 mb-1";
             }
 
-            const downloadUrl = URL.createObjectURL(blob);
-            downloadLink.href = downloadUrl;
-            
-            const originalName = originalFile.name.substring(0, originalFile.name.lastIndexOf('.')) || originalFile.name;
+            if (lastDownloadUrl) URL.revokeObjectURL(lastDownloadUrl);
+            lastDownloadUrl = URL.createObjectURL(blob);
+            downloadLink.href = lastDownloadUrl;
+
+            const originalName = originalFile.name.substring(0, originalFile.name.lastIndexOf(".")) || originalFile.name;
             downloadLink.download = `${originalName}_processed${finalExtension}`;
 
             btnProcess.classList.add("hidden");
             downloadLink.classList.remove("hidden");
             btnProcess.disabled = false;
-            btnProcess.innerHTML = 'Process Image <i class="fa-solid fa-bolt"></i>';
+            btnProcess.innerHTML = '<span id="btnText">Process Image</span> <i class="fa-solid fa-bolt"></i>';
         }
 
         function resetUI() {
+            if (lastDownloadUrl) {
+                URL.revokeObjectURL(lastDownloadUrl);
+                lastDownloadUrl = null;
+            }
             fileInput.value = "";
+            previewImage.removeAttribute("src");
             originalFile = null;
             finalOutputBlob = null;
             uploadView.classList.remove("hidden");
@@ -314,13 +335,6 @@
             downloadLink.classList.add("hidden");
             btnProcess.classList.remove("hidden");
             resultStats.classList.add("hidden");
-        }
-
-        function formatBytes(bytes, decimals = 2) {
-            if (!+bytes) return "0 Bytes";
-            const k = 1024, dm = decimals < 0 ? 0 : decimals, sizes = ["Bytes", "KB", "MB", "GB"];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
         }
     </script>
     <footer class="text-center py-8 text-gray-500 text-sm relative z-10">

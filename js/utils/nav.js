@@ -81,6 +81,14 @@
     // Inject a <style> that maps dark: Tailwind classes to common overrides.
     // Individual pages can add their own dark: classes via Tailwind as usual.
     function injectDarkStyles() {
+        if (!document.getElementById('bang-tw-dark-variant')) {
+            const twStyle = document.createElement('style');
+            twStyle.id = 'bang-tw-dark-variant';
+            twStyle.setAttribute('type', 'text/tailwindcss');
+            twStyle.textContent = '@custom-variant dark (&:where(.dark, .dark *));';
+            document.head.appendChild(twStyle);
+        }
+
         const style = document.createElement('style');
         style.textContent = `
             .dark body {

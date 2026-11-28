@@ -5,8 +5,8 @@
 
 const IMAGE_LIBS = {
     fabric:     'https://cdn.jsdelivr.net/npm/fabric@7.2.0/dist/index.min.js',
-    cropperJs:  'https://cdn.jsdelivr.net/npm/cropperjs@2.1.0/dist/cropper.min.js',
-    cropperCss: 'https://cdn.jsdelivr.net/npm/cropperjs@2.1.0/dist/cropper.min.css',
+    cropperJs:  'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js',
+    cropperCss: 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css',
 };
 
 const ImageGlobals = {
@@ -16,26 +16,28 @@ const ImageGlobals = {
     loadFabric: async () => {
         try {
             await ImageGlobals.loadScript(IMAGE_LIBS.fabric);
+            return true;
         } catch (error) {
             console.error('Failed to load Fabric.js:', error);
-            alert('Failed to load canvas library. Please check your internet connection.');
+            window.BangUtils?.UIManager?.showToast('Failed to load canvas library. Please check your internet connection.', 'error');
+            return false;
         }
     },
 
     loadCropper: async () => {
         try {
             await ImageGlobals.loadScript(IMAGE_LIBS.cropperJs);
-            // CSS load is best-effort; v2 may bundle styles
             ImageGlobals.loadStylesheet(IMAGE_LIBS.cropperCss).catch(() => {
-                console.warn('Cropper.js CSS failed to load (may be bundled in JS).');
+                console.warn('Cropper.js CSS failed to load.');
             });
-            // Cropper.js v2 CDN exports constructor at Cropper.default
             if (typeof Cropper !== 'undefined' && Cropper.default) {
                 window.Cropper = Cropper.default;
             }
+            return true;
         } catch (error) {
             console.error('Failed to load Cropper.js:', error);
-            alert('Failed to load cropping library. Please check your internet connection.');
+            window.BangUtils?.UIManager?.showToast('Failed to load cropping library. Please check your internet connection.', 'error');
+            return false;
         }
     },
 

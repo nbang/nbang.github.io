@@ -123,11 +123,8 @@
     <script>
         let selectedFile = null;
 
-        document.addEventListener('DOMContentLoaded', async () => {
-            await PDFGlobals.loadStandardLib();
-
+        document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
-            const fileInput = document.getElementById('fileInput');
             const actionArea = document.getElementById('actionArea');
             const filePreview = document.getElementById('filePreview');
             const protectBtn = document.getElementById('protectBtn');
@@ -135,8 +132,9 @@
             const passwordInput = document.getElementById('passwordInput');
             const confirmPasswordInput = document.getElementById('confirmPasswordInput');
 
-            // Initialize UI
+            // Initialize UI immediately so file drops never navigate away
             UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
+            PDFGlobals.loadStandardLib();
 
             function handleFile(files) {
                 if (files.length === 0) return;
@@ -188,13 +186,16 @@
 
                 try {
                     UIManager.showLoading('Encrypting PDF...');
+                    if (!window.PDFLib && !(await PDFGlobals.loadStandardLib())) {
+                        throw new Error('PDF library failed to load.');
+                    }
 
                     const { PDFDocument } = PDFLib;
                     const arrayBuffer = await selectedFile.arrayBuffer();
                     const pdfDoc = await PDFDocument.load(arrayBuffer);
 
-                    // Encrypt the PDF
-                    pdfDoc.encrypt({
+                    // Encrypt the PDF (@cantoo/pdf-lib supports native encryption)
+                    await pdfDoc.encrypt({
                         userPassword: password,
                         ownerPassword: password,
                         permissions: {
@@ -209,18 +210,12 @@
                     });
 
                     const pdfBytes = await pdfDoc.save();
-                    download(pdfBytes, `protected_${selectedFile.name}`, "application/pdf");
+                    window.BangUtils.downloadBlob(pdfBytes, `protected_${selectedFile.name}`, 'application/pdf');
 
                     UIManager.showToast('PDF protected successfully!', 'success');
-
-                    setTimeout(() => {
-                        selectedFile = null;
-                        updateUI();
-                    }, 2000);
-
                 } catch (error) {
                     console.error(error);
-                    UIManager.showToast('Error protecting PDF: ' + error.message, 'error');
+                    UIManager.showToast(PDFGlobals.formatPdfError(error), 'error');
                 } finally {
                     UIManager.hideLoading();
                 }

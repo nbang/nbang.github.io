@@ -131,7 +131,7 @@
     <!-- Libraries -->
     <script src="/js/utils/common.js"></script>
     <script src="utils/pdf-libs.js"></script>
-    <script src="https://unpkg.com/docx@8.5.0/build/index.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
     <script src="utils/ui-manager.js"></script>
 
     <script>
@@ -139,13 +139,15 @@
         let pdfDoc = null;
         let extractedText = [];
 
-        document.addEventListener('DOMContentLoaded', async () => {
-            // Load pdf.js (v5.5.207 ES module) + standard libs
-            await PDFGlobals.loadPdfJsLib();
-            await PDFGlobals.loadStandardLib();
+        function stripInvalidXmlChars(str) {
+            return Array.from(String(str ?? '')).filter((ch) => {
+                const c = ch.charCodeAt(0);
+                return c === 0x09 || c === 0x0A || c === 0x0D || (c >= 0x20 && c !== 0xFFFE && c !== 0xFFFF);
+            }).join('');
+        }
 
+        document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
-            const fileInput = document.getElementById('fileInput');
             const actionArea = document.getElementById('actionArea');
             const textPreview = document.getElementById('textPreview');
             const fileNameDisplay = document.getElementById('fileName');
@@ -153,59 +155,78 @@
             const clearBtn = document.getElementById('clearBtn');
             const convertBtn = document.getElementById('convertBtn');
 
-            // Initialize UI
+            // Initialize UI immediately
             UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
+            const libsPromise = Promise.all([
+                PDFGlobals.loadPdfJsLib(),
+                PDFGlobals.loadStandardLib(),
+            ]);
 
             function handleFile(files) {
                 if (files.length === 0) return;
 
                 const file = files[0];
-                if (file.type !== 'application/pdf') {
+                if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
                     UIManager.showToast('Please select a PDF file.', 'error');
                     return;
                 }
 
-                selectedFile = file;
-                fileNameDisplay.textContent = file.name;
                 processDocument(file);
             }
 
             async function processDocument(file) {
                 try {
                     UIManager.showLoading('Extracting text from PDF...');
-                    const arrayBuffer = await file.arrayBuffer();
+                    await libsPromise;
+                    if (!window.pdfjsLib && !(await PDFGlobals.loadPdfJsLib())) {
+                        throw new Error('PDF extraction library failed to load.');
+                    }
+                    if (pdfDoc) {
+                        try { await pdfDoc.destroy(); } catch { /* ignore */ }
+                        pdfDoc = null;
+                    }
 
-                    pdfDoc = await pdfjsLib.getDocument(arrayBuffer).promise;
+                    const arrayBuffer = await file.arrayBuffer();
+                    pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    selectedFile = file;
+                    fileNameDisplay.textContent = file.name;
                     pageCountDisplay.textContent = pdfDoc.numPages;
 
                     extractedText = [];
-                    let fullPreviewHtml = '';
+                    textPreview.textContent = '';
 
                     for (let i = 1; i <= pdfDoc.numPages; i++) {
                         const page = await pdfDoc.getPage(i);
                         const textContent = await page.getTextContent();
 
-                        // Simple text extraction logic
-                        // We join items with same Y to form lines, and separate items to text chunks
-                        // This is a naive extraction.
+                        let pageText = '';
+                        for (const item of textContent.items) {
+                            pageText += item.str + (item.hasEOL ? '\n' : ' ');
+                        }
+                        pageText = stripInvalidXmlChars(pageText).trim();
+                        page.cleanup();
 
-                        const textItems = textContent.items.map(item => item.str).join(' ');
+                        if (i > 1) {
+                            const hr = document.createElement('hr');
+                            hr.className = 'my-4 border-gray-200';
+                            textPreview.appendChild(hr);
+                        }
+                        const lines = pageText ? pageText.split(/\n+/) : [''];
+                        for (const line of lines) {
+                            const p = document.createElement('p');
+                            p.className = 'mb-2';
+                            p.textContent = line;
+                            textPreview.appendChild(p);
+                        }
 
-                        // Add page break marker for preview
-                        if (i > 1) fullPreviewHtml += '<hr class="my-4 border-gray-200">';
-                        fullPreviewHtml += `<p class="mb-2">${textItems}</p>`;
-
-                        extractedText.push(textItems);
+                        extractedText.push(pageText);
                     }
-
-                    textPreview.innerHTML = fullPreviewHtml;
 
                     dropZone.classList.add('hidden');
                     actionArea.classList.remove('hidden');
-
                 } catch (error) {
                     console.error(error);
-                    UIManager.showToast('Error reading PDF: ' + error.message, 'error');
+                    UIManager.showToast(PDFGlobals.formatPdfError(error), 'error');
                 } finally {
                     UIManager.hideLoading();
                 }
@@ -220,7 +241,10 @@
                     actionArea.classList.add('hidden');
                     textPreview.innerHTML = '<div class="flex flex-col items-center justify-center h-full text-gray-400"><i class="fa-solid fa-file-pdf text-4xl mb-4 opacity-50"></i><p>Extracted text will appear here</p></div>';
                     selectedFile = null;
-                    pdfDoc = null;
+                    if (pdfDoc) {
+                        pdfDoc.destroy().catch(() => {});
+                        pdfDoc = null;
+                    }
                     extractedText = [];
                 }
             }
@@ -230,30 +254,30 @@
                 updateUI();
             });
 
-            convertBtn.addEventListener('click', () => {
-                if (!extractedText.length) return;
+            convertBtn.addEventListener('click', async () => {
+                if (!extractedText.length || !selectedFile) return;
 
                 try {
+                    if (typeof docx === 'undefined') {
+                        throw new Error('Word export library failed to load.');
+                    }
                     UIManager.showLoading('Generating Word Document...');
 
-                    // Create docx paragraphs from text
-                    // Split by newlines or just take page dumps
                     const children = [];
 
                     extractedText.forEach((pageText, index) => {
-                        // Add Page Break before pages (except first)
                         if (index > 0) {
                             children.push(new docx.Paragraph({
                                 children: [new docx.PageBreak()],
                             }));
                         }
 
-                        // Add Paragraph
-                        children.push(new docx.Paragraph({
-                            children: [
-                                new docx.TextRun(pageText),
-                            ],
-                        }));
+                        const lines = pageText ? pageText.split(/\n+/) : [''];
+                        for (const line of lines) {
+                            children.push(new docx.Paragraph({
+                                children: [new docx.TextRun(line)],
+                            }));
+                        }
                     });
 
                     const doc = new docx.Document({
@@ -263,15 +287,17 @@
                         }],
                     });
 
-                    docx.Packer.toBlob(doc).then(blob => {
-                        saveAs(blob, selectedFile.name.replace('.pdf', '.docx'));
-                        UIManager.hideLoading();
-                        UIManager.showToast('Word document created!', 'success');
-                    });
-
+                    const blob = await docx.Packer.toBlob(doc);
+                    window.BangUtils.downloadBlob(
+                        blob,
+                        selectedFile.name.replace(/\.pdf$/i, '.docx'),
+                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                    );
+                    UIManager.showToast('Word document created!', 'success');
                 } catch (error) {
                     console.error(error);
                     UIManager.showToast('Conversion failed: ' + error.message, 'error');
+                } finally {
                     UIManager.hideLoading();
                 }
             });

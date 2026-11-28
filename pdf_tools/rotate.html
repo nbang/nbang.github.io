@@ -126,9 +126,7 @@
         let selectedFile = null;
         let rotationAngle = 0;
 
-        document.addEventListener('DOMContentLoaded', async () => {
-            await PDFGlobals.loadStandardLib();
-
+        document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
             const fileInput = document.getElementById('fileInput');
             const actionArea = document.getElementById('actionArea');
@@ -139,8 +137,9 @@
             const rotateRightBtn = document.getElementById('rotateRightBtn');
             const rotationDisplay = document.getElementById('rotationDisplay');
 
-            // Initialize UI
+            // Initialize UI immediately
             UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
+            PDFGlobals.loadStandardLib();
 
             function handleFile(files) {
                 if (files.length === 0) return;
@@ -152,6 +151,7 @@
                 }
 
                 selectedFile = file;
+                rotationAngle = 0;
                 updateUI();
             }
 
@@ -160,6 +160,7 @@
                     dropZone.classList.add('hidden');
                     actionArea.classList.remove('hidden');
                     UIManager.renderFilePreview([selectedFile], filePreview);
+                    updateRotationDisplay();
                 } else {
                     dropZone.classList.remove('hidden');
                     actionArea.classList.add('hidden');
@@ -169,10 +170,7 @@
             }
 
             function updateRotationDisplay() {
-                rotationDisplay.textContent = `${rotationAngle}°`;
-                // Keep angle between 0 and 360 for display
-                if (rotationAngle < 0) rotationAngle += 360;
-                if (rotationAngle >= 360) rotationAngle -= 360;
+                rotationAngle = ((rotationAngle % 360) + 360) % 360;
                 rotationDisplay.textContent = `${rotationAngle}°`;
             }
 
@@ -195,11 +193,16 @@
             processBtn.addEventListener('click', async () => {
                 if (!selectedFile) return;
 
-                // Don't process if no rotation (optional, but let's allow "0 degree save" as a "repair" side effect?)
-                // Actually user expects action.
+                if (rotationAngle === 0) {
+                    UIManager.showToast('Select a rotation angle (90°, 180°, or 270°) first.', 'info');
+                    return;
+                }
 
                 try {
                     UIManager.showLoading('Rotating PDF...');
+                    if (!window.PDFLib && !(await PDFGlobals.loadStandardLib())) {
+                        throw new Error('PDF library failed to load.');
+                    }
 
                     const { PDFDocument, degrees } = PDFLib;
                     const arrayBuffer = await selectedFile.arrayBuffer();
@@ -208,22 +211,17 @@
                     const pages = pdfDoc.getPages();
                     pages.forEach(page => {
                         const currentRotation = page.getRotation().angle;
-                        page.setRotation(degrees(currentRotation + rotationAngle));
+                        const nextRot = ((currentRotation + rotationAngle) % 360 + 360) % 360;
+                        page.setRotation(degrees(nextRot));
                     });
 
                     const pdfBytes = await pdfDoc.save();
-                    download(pdfBytes, `rotated_${selectedFile.name}`, "application/pdf");
+                    window.BangUtils.downloadBlob(pdfBytes, `rotated_${selectedFile.name}`, 'application/pdf');
 
                     UIManager.showToast('PDF rotated successfully!', 'success');
-
-                    setTimeout(() => {
-                        selectedFile = null;
-                        updateUI();
-                    }, 2000);
-
                 } catch (error) {
                     console.error(error);
-                    UIManager.showToast('Error rotating PDF: ' + error.message, 'error');
+                    UIManager.showToast(PDFGlobals.formatPdfError(error), 'error');
                 } finally {
                     UIManager.hideLoading();
                 }

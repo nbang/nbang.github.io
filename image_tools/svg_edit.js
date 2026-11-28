@@ -95,6 +95,7 @@ function loadSVG(text, name) {
   }
   const svg = doc.querySelector('svg');
   if (!svg) { showToast('No <svg> element found', 'error'); return; }
+  window.BangUtils?.sanitizeSvg?.(svg);
 
   $wrapper.innerHTML = '';
   $wrapper.appendChild(svg);
@@ -127,7 +128,7 @@ function loadSVG(text, name) {
   updateUndoBtns();
 
   initCM(fmtXML(new XMLSerializer().serializeToString(svg)));
-  setTimeout(fitToView, 60);
+  setTimeout(window.fitToView, 60);
 }
 
 // ─── Transform / Zoom / Pan ───────────────────────────────────────────────────
@@ -139,13 +140,27 @@ function applyTransform() {
 }
 
 window.setZoom = z => { S.zoom = Math.max(0.08, Math.min(4, z)); applyTransform(); };
-window.zoomBy  = d => setZoom(S.zoom + d);
+window.zoomBy  = d => window.setZoom(S.zoom + d);
+
+function getSvgDimensions() {
+  if (!S.svgEl) return { w: 400, h: 300 };
+  const parsePx = val => {
+    if (!val) return 0;
+    const m = String(val).trim().match(/^(\d+(?:\.\d+)?)(px)?$/i);
+    if (!m) return 0;
+    const n = parseFloat(m[1]);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  };
+  const vb = S.svgEl.viewBox?.baseVal;
+  const w = parsePx(S.svgEl.getAttribute('width')) || (vb && vb.width > 0 ? vb.width : 400);
+  const h = parsePx(S.svgEl.getAttribute('height')) || (vb && vb.height > 0 ? vb.height : 300);
+  return { w, h };
+}
 
 window.fitToView = function() {
   if (!S.svgEl) return;
   const cr  = $canvas.getBoundingClientRect();
-  const w   = parseFloat(S.svgEl.getAttribute('width')  || S.svgEl.viewBox?.baseVal?.width  || 400);
-  const h   = parseFloat(S.svgEl.getAttribute('height') || S.svgEl.viewBox?.baseVal?.height || 300);
+  const { w, h } = getSvgDimensions();
   const pad = 40;
   S.zoom = Math.min((cr.width - pad * 2) / w, (cr.height - pad * 2) / h, 4);
   S.panX = (cr.width  - w * S.zoom) / 2;
@@ -181,8 +196,28 @@ window.addEventListener('mousemove', onMouseMove);
 window.addEventListener('mouseup',   onMouseUp);
 
 function clientToSVG(cx, cy) {
+  if (S.svgEl && typeof S.svgEl.createSVGPoint === 'function') {
+    const ctm = S.svgEl.getScreenCTM();
+    if (ctm) {
+      const pt = S.svgEl.createSVGPoint();
+      pt.x = cx;
+      pt.y = cy;
+      const mapped = pt.matrixTransform(ctm.inverse());
+      return { x: mapped.x, y: mapped.y };
+    }
+  }
   const r = $wrapper.getBoundingClientRect();
   return { x: (cx - r.left) / S.zoom, y: (cy - r.top) / S.zoom };
+}
+
+function parseTranslate(transformStr) {
+  const m = String(transformStr || '').match(/translate\(\s*([+-]?[\d.]+)(?:[\s,]+([+-]?[\d.]+))?\s*\)/);
+  if (!m) return { tx: 0, ty: 0, hasTranslate: false };
+  return {
+    tx: parseFloat(m[1]) || 0,
+    ty: parseFloat(m[2] ?? '0') || 0,
+    hasTranslate: true,
+  };
 }
 
 function onCanvasDown(e) {
@@ -193,6 +228,8 @@ function onCanvasDown(e) {
     const el = pickElement(e.target);
     if (el) {
       selectEl(el);
+      const origTransform = el.getAttribute('transform') || '';
+      const { tx: origTx, ty: origTy, hasTranslate } = parseTranslate(origTransform);
       S.dragging = {
         el,
         sx: p.x, sy: p.y,
@@ -200,9 +237,11 @@ function onCanvasDown(e) {
         oy:  parseAttr(el, 'y')  ?? parseAttr(el, 'cy') ?? 0,
         ox1: parseAttr(el, 'x1') ?? 0, oy1: parseAttr(el, 'y1') ?? 0,
         ox2: parseAttr(el, 'x2') ?? 0, oy2: parseAttr(el, 'y2') ?? 0,
-        origTx: parseAttr(el, '_tx') ?? 0,
-        origTy: parseAttr(el, '_ty') ?? 0,
-        origTransform: el.getAttribute('transform') || '',
+        origTx,
+        origTy,
+        hasTranslate,
+        origTransform,
+        moved: false,
       };
     } else {
       selectEl(null);
@@ -219,16 +258,27 @@ function onMouseMove(e) {
     applyTransform(); return;
   }
   const p = clientToSVG(e.clientX, e.clientY);
-  if (S.dragging)  { applyMove(S.dragging, p.x - S.dragging.sx, p.y - S.dragging.sy); refreshOverlay(); scheduleCMSync(); }
-  else if (S.drawing)  { updateDraw(p); }
-  else if (S.resizing) { applyResize(p); }
+  if (S.dragging) {
+    const dx = p.x - S.dragging.sx;
+    const dy = p.y - S.dragging.sy;
+    if (dx !== 0 || dy !== 0) {
+      S.dragging.moved = true;
+      applyMove(S.dragging, dx, dy);
+      refreshOverlay();
+      scheduleCMSync();
+    }
+  } else if (S.drawing) {
+    updateDraw(p);
+  } else if (S.resizing) {
+    applyResize(p);
+  }
 }
 
 function onMouseUp(e) {
   if (S.panning && (e.button === 1 || e.button === 0)) { S.panning = null; return; }
-  if (S.dragging)  { saveSnap(); S.dragging = null; }
+  if (S.dragging)  { if (S.dragging.moved) saveSnap(); S.dragging = null; }
   if (S.drawing)   { endDraw(); }
-  if (S.resizing)  { saveSnap(); S.resizing = null; }
+  if (S.resizing)  { if (S.resizing.moved) saveSnap(); S.resizing = null; }
 }
 
 function pickElement(target) {
@@ -250,10 +300,13 @@ function applyMove(d, dx, dy) {
   } else if (['rect','text','image','use','foreignobject'].includes(tag)) {
     el.setAttribute('x', f(d.ox + dx)); el.setAttribute('y', f(d.oy + dy));
   } else {
-    // path, polygon, polyline, g — use transform translate
-    const base = d.origTransform.replace(/translate\([^)]+\)/g, '').trim();
+    // path, polygon, polyline, g — preserve transform order when updating translate
     const tx = d.origTx + dx, ty = d.origTy + dy;
-    el.setAttribute('transform', `${base} translate(${f(tx)},${f(ty)})`.trim());
+    const trStr = `translate(${f(tx)},${f(ty)})`;
+    const nextTransform = d.hasTranslate
+      ? d.origTransform.replace(/translate\([^)]*\)/, trStr)
+      : `${d.origTransform} ${trStr}`.trim();
+    el.setAttribute('transform', nextTransform);
   }
   refreshProps();
 }
@@ -328,8 +381,9 @@ function refreshOverlay() {
 function startResize(e, handle) {
   e.preventDefault(); e.stopPropagation();
   if (!S.selectedEl) return;
-  const bb = S.selectedEl.getBBox();
-  S.resizing = { handle, el: S.selectedEl, oBBox: { ...bb }, sp: clientToSVG(e.clientX, e.clientY) };
+  let bb;
+  try { bb = S.selectedEl.getBBox(); } catch { return; }
+  S.resizing = { handle, el: S.selectedEl, oBBox: { ...bb }, sp: clientToSVG(e.clientX, e.clientY), moved: false };
 }
 
 function applyResize(p) {
@@ -339,10 +393,19 @@ function applyResize(p) {
   let { x, y, width: w, height: h } = o;
 
   if (handle.includes('e')) w = Math.max(1, w + dx);
-  if (handle.includes('w')) { x += dx; w = Math.max(1, w - dx); }
+  if (handle.includes('w')) {
+    const cdx = Math.min(dx, o.width - 1);
+    x = o.x + cdx;
+    w = o.width - cdx;
+  }
   if (handle.includes('s')) h = Math.max(1, h + dy);
-  if (handle.includes('n')) { y += dy; h = Math.max(1, h - dy); }
+  if (handle.includes('n')) {
+    const cdy = Math.min(dy, o.height - 1);
+    y = o.y + cdy;
+    h = o.height - cdy;
+  }
 
+  S.resizing.moved = true;
   if (tag === 'rect') {
     setAttrs(el, { x: f(x), y: f(y), width: f(w), height: f(h) });
   } else if (tag === 'circle') {
@@ -353,14 +416,15 @@ function applyResize(p) {
   } else if (['image','use','foreignobject'].includes(tag)) {
     setAttrs(el, { x: f(x), y: f(y), width: f(w), height: f(h) });
   }
-  refreshOverlay(); refreshProps();
+  refreshOverlay(); refreshProps(); scheduleCMSync();
 }
 
 // ─── Rotate ───────────────────────────────────────────────────────────────────
 function startRotate(e) {
   e.preventDefault(); e.stopPropagation();
   if (!S.selectedEl) return;
-  const bb  = S.selectedEl.getBBox();
+  let bb;
+  try { bb = S.selectedEl.getBBox(); } catch { return; }
   const cx  = bb.x + bb.width / 2;
   const cy  = bb.y + bb.height / 2;
   const el  = S.selectedEl;
@@ -402,7 +466,7 @@ function beginDraw(e, p) {
     setAttrs(el, { x: p.x, y: p.y, fill: '#1e293b', 'font-size': 16, 'font-family': 'sans-serif' });
     el.textContent = txt;
     S.svgEl.appendChild(el);
-    saveSnap(); selectEl(el); refreshLayers(); setTool('select'); scheduleCMSync();
+    saveSnap(); selectEl(el); refreshLayers(); window.setTool('select'); scheduleCMSync();
     return;
   }
   S.svgEl.appendChild(el);
@@ -430,7 +494,7 @@ function endDraw() {
                                 Math.abs(parseAttr(el,'y2') - parseAttr(el,'y1')) < 2);
   if (tooSmall) { el.remove(); } else { saveSnap(); selectEl(el); refreshLayers(); scheduleCMSync(); }
   S.drawing = null;
-  setTool('select');
+  window.setTool('select');
 }
 
 // ─── Properties panel ─────────────────────────────────────────────────────────
@@ -449,14 +513,23 @@ function renderProps(el) {
   const tag    = el.tagName.toLowerCase();
   const ga     = a => el.getAttribute(a) ?? '';
   const gn     = a => parseFloat(ga(a)) || 0;
-  const col    = a => { const v = ga(a); return (!v || v==='none') ? '#000000' : (v.startsWith('rgb') ? rgb2hex(v) : (v.startsWith('#') ? v : '#000000')); };
+  const col    = a => {
+    const v = ga(a).trim();
+    if (!v || v === 'none') return '#000000';
+    const hex = v.startsWith('rgb') ? rgb2hex(v) : v;
+    if (/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+    if (/^#[0-9a-f]{3}$/i.test(hex)) {
+      return '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3];
+    }
+    return '#000000';
+  };
   const isNone = a => !ga(a) || ga(a) === 'none';
 
   let html = '';
 
   html += `<div class="flex items-center gap-2">
-    <span class="text-xs font-mono bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full">&lt;${tag}&gt;</span>
-    ${ga('id') ? `<span class="text-xs text-gray-400">#${ga('id')}</span>` : ''}
+    <span class="text-xs font-mono bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full">&lt;${htmlEsc(tag)}&gt;</span>
+    ${ga('id') ? `<span class="text-xs text-gray-400">#${htmlEsc(ga('id'))}</span>` : ''}
   </div>`;
 
   if (tag !== 'line') {
@@ -487,7 +560,8 @@ function renderProps(el) {
   const opac = parseFloat(ga('opacity') || '1');
   html += prow('Opacity', `<div class="flex items-center gap-2">
     <input type="range" min="0" max="1" step="0.01" value="${opac}"
-      oninput="doSetProp('opacity',this.value);this.nextElementSibling.textContent=Math.round(this.value*100)+'%'"
+      oninput="doPreviewProp('opacity',this.value);this.nextElementSibling.textContent=Math.round(this.value*100)+'%'"
+      onchange="doSetProp('opacity',this.value)"
       class="flex-1 accent-orange-500" />
     <span class="text-xs text-gray-400 w-8 text-right">${Math.round(opac*100)}%</span>
   </div>`);
@@ -503,7 +577,7 @@ function renderProps(el) {
   } else if (tag === 'text') {
     html += pair('X','x','Y','y',el);
     html += prow('Content', `<input class="prop-input" type="text"
-      value="${el.textContent.replace(/"/g,'&quot;')}"
+      value="${htmlEsc(el.textContent)}"
       onchange="doSetTextContent(this.value)" />`);
     html += prow('Font size', nin('font-size', gn('font-size') || 16));
     html += prow('Font family', `<select class="prop-input" onchange="doSetProp('font-family',this.value)">
@@ -519,7 +593,7 @@ function renderProps(el) {
   }
 
   if (ga('transform')) {
-    html += prow('Transform', `<span class="text-xs font-mono text-gray-400 break-all">${ga('transform').slice(0,60)}</span>`);
+    html += prow('Transform', `<span class="text-xs font-mono text-gray-400 break-all">${htmlEsc(ga('transform').slice(0,60))}</span>`);
   }
 
   html += `<button onclick="doDeleteSelected()"
@@ -549,6 +623,12 @@ function nin(attr, val) {
 }
 
 // ─── Prop actions ─────────────────────────────────────────────────────────────
+window.doPreviewProp = (attr, val) => {
+  if (!S.selectedEl) return;
+  S.selectedEl.setAttribute(attr, val);
+  refreshOverlay(); scheduleCMSync();
+};
+
 window.doSetProp = (attr, val) => {
   if (!S.selectedEl) return;
   S.selectedEl.setAttribute(attr, val);
@@ -558,7 +638,7 @@ window.doSetProp = (attr, val) => {
 window.doSetAttr = (attr, val) => {
   if (!S.selectedEl) return;
   S.selectedEl.setAttribute(attr, val);
-  refreshOverlay(); scheduleCMSync();
+  refreshOverlay(); scheduleCMSync(); saveSnap();
 };
 
 window.doToggleNone = (attr, checked) => {
@@ -570,7 +650,7 @@ window.doToggleNone = (attr, checked) => {
 window.doSetTextContent = val => {
   if (!S.selectedEl) return;
   S.selectedEl.textContent = val;
-  scheduleCMSync();
+  scheduleCMSync(); saveSnap();
 };
 
 window.doDeleteSelected = () => {
@@ -685,7 +765,7 @@ $layList.addEventListener('change', e => {
   const input = e.target.closest('.attr-val-input');
   if (!input || !S.selectedEl) return;
   S.selectedEl.setAttribute(input.dataset.attr, input.value);
-  refreshOverlay(); saveSnap(); scheduleCMSync();
+  refreshOverlay(); refreshProps(); saveSnap(); scheduleCMSync();
   // Do NOT call refreshLayers() — would destroy the focused input
 });
 
@@ -693,7 +773,7 @@ $layList.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   if (e.target.closest('.attr-val-input')) { e.target.blur(); return; } // triggers change
   if (e.target.id === 'new-attr-name')     { document.getElementById('new-attr-val')?.focus(); return; }
-  if (e.target.id === 'new-attr-val')      { doAddAttr(); return; }
+  if (e.target.id === 'new-attr-val')      { window.doAddAttr(); return; }
 });
 
 $layList.addEventListener('click', e => {
@@ -701,7 +781,7 @@ $layList.addEventListener('click', e => {
   if (!btn || !S.selectedEl) return;
   e.stopPropagation();
   S.selectedEl.removeAttribute(btn.dataset.attr);
-  refreshLayers(); refreshOverlay(); saveSnap(); scheduleCMSync();
+  refreshLayers(); refreshOverlay(); refreshProps(); saveSnap(); scheduleCMSync();
 });
 
 window.doAddAttr = () => {
@@ -710,9 +790,15 @@ window.doAddAttr = () => {
   const valInput  = document.getElementById('new-attr-val');
   const name = nameInput?.value.trim();
   if (!name) { nameInput?.focus(); showToast('Attribute name is required', 'error'); return; }
-  S.selectedEl.setAttribute(name, valInput?.value ?? '');
+  try {
+    S.selectedEl.setAttribute(name, valInput?.value ?? '');
+  } catch {
+    showToast('Invalid XML attribute name', 'error');
+    nameInput?.focus();
+    return;
+  }
   nameInput.value = ''; if (valInput) valInput.value = '';
-  refreshLayers(); refreshOverlay(); saveSnap(); scheduleCMSync();
+  refreshLayers(); refreshOverlay(); refreshProps(); saveSnap(); scheduleCMSync();
 };
 
 function layIcon(tag) {
@@ -780,6 +866,7 @@ function restoreSnap(xml) {
   const doc = new DOMParser().parseFromString(xml, 'image/svg+xml');
   const svg = doc.querySelector('svg');
   if (!svg) return;
+  window.BangUtils?.sanitizeSvg?.(svg);
   $wrapper.innerHTML = ''; $wrapper.appendChild(svg);
   S.svgEl = svg; S.selectedEl = null;
   collapsedEls  = new WeakSet();
@@ -822,6 +909,7 @@ window.doApplyCode = () => {
   $codeError.classList.add('hidden');
   const svg = doc.querySelector('svg');
   if (!svg) return;
+  window.BangUtils?.sanitizeSvg?.(svg);
   $wrapper.innerHTML = ''; $wrapper.appendChild(svg);
   S.svgEl = svg; S.selectedEl = null;
   refreshOverlay(); refreshProps(); refreshLayers(); refreshElemCount(); saveSnap();
@@ -854,9 +942,11 @@ window.doCleanSVG = () => {
   // 1. Remove editor-specific elements (metadata, sodipodi:*, inkscape:*, etc.)
   const editorEls = [];
   walkAll(S.svgEl, el => {
-    const tag = el.tagName;
-    // Any element in a non-SVG/non-xlink namespace or named 'metadata'
-    if (tag === 'metadata' || tag.includes(':')) editorEls.push(el);
+    if (el === S.svgEl) return;
+    if (el.localName === 'metadata' ||
+        (el.namespaceURI && el.namespaceURI !== NS && el.namespaceURI !== 'http://www.w3.org/1999/xhtml')) {
+      editorEls.push(el);
+    }
   });
   if (editorEls.length) {
     editorEls.forEach(el => el.remove());
@@ -930,12 +1020,10 @@ window.doCleanSVG = () => {
   if (emptyGroups) report.push(`Removed ${emptyGroups} empty <g> group${emptyGroups > 1 ? 's' : ''}`);
 
   // 7. Remove elements explicitly hidden via presentation attributes
-  const hiddenEls = [
-    ...S.svgEl.querySelectorAll('[display="none"]'),
-    ...S.svgEl.querySelectorAll('[visibility="hidden"]'),
-  ];
-  // Deduplicate (element could match both)
-  const hiddenSet = new Set(hiddenEls);
+  const hiddenSet = new Set(S.svgEl.querySelectorAll('[display="none"]'));
+  S.svgEl.querySelectorAll('[visibility="hidden"]').forEach(el => {
+    if (!el.querySelector('[visibility="visible"]')) hiddenSet.add(el);
+  });
   hiddenSet.forEach(el => el.remove());
   if (hiddenSet.size) report.push(`Removed ${hiddenSet.size} hidden element${hiddenSet.size > 1 ? 's' : ''} (display:none / visibility:hidden)`);
 
@@ -954,10 +1042,10 @@ window.doCleanSVG = () => {
   });
   if (zeroCount) report.push(`Removed ${zeroCount} zero-dimension shape${zeroCount > 1 ? 's' : ''}`);
 
-  // 9. Strip redundant xmlns="..." on child elements (serializer adds them sometimes)
+  // 9. Strip redundant SVG xmlns="..." on child elements (preserve XHTML xmlns inside foreignObject)
   let redundantXmlns = 0;
   S.svgEl.querySelectorAll('*').forEach(el => {
-    if (el.hasAttribute('xmlns')) { el.removeAttribute('xmlns'); redundantXmlns++; }
+    if (el.getAttribute('xmlns') === NS) { el.removeAttribute('xmlns'); redundantXmlns++; }
   });
   if (redundantXmlns) report.push(`Removed ${redundantXmlns} redundant xmlns declaration${redundantXmlns > 1 ? 's' : ''} on child elements`);
 
@@ -1009,12 +1097,12 @@ window.doExportSVG = () => {
   if (!S.svgEl) return;
   const src  = new XMLSerializer().serializeToString(S.svgEl);
   dl(URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' })), S.filename.replace(/\.svg$/i,'') + '.svg');
-  toggleExportMenu();
+  window.toggleExportMenu();
 };
 
 window.showPNGModal = () => {
   document.getElementById('png-modal').classList.remove('hidden');
-  toggleExportMenu();
+  window.toggleExportMenu();
 };
 
 window.closePNGModal = () => document.getElementById('png-modal').classList.add('hidden');
@@ -1029,27 +1117,42 @@ window.setPNGScale = scale => {
 
 window.doExportPNG = () => {
   if (!S.svgEl) return;
-  const src = new XMLSerializer().serializeToString(S.svgEl);
+  const clone = S.svgEl.cloneNode(true);
+  if (!clone.getAttribute('xmlns')) clone.setAttribute('xmlns', NS);
+  const src = new XMLSerializer().serializeToString(clone);
   const url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml;charset=utf-8' }));
   const img = new Image();
-  const w   = parseFloat(S.svgEl.getAttribute('width')  || '400');
-  const h   = parseFloat(S.svgEl.getAttribute('height') || '300');
+  const { w, h } = getSvgDimensions();
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    showToast('Failed to render SVG to PNG', 'error');
+  };
   img.onload = () => {
     const c = document.createElement('canvas');
-    c.width  = w * S.pngScale;
-    c.height = h * S.pngScale;
+    c.width  = Math.max(1, Math.round(w * S.pngScale));
+    c.height = Math.max(1, Math.round(h * S.pngScale));
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    c.toBlob(blob => { dl(URL.createObjectURL(blob), S.filename.replace(/\.svg$/i,'') + '.png'); URL.revokeObjectURL(url); }, 'image/png');
+    try {
+      c.toBlob(blob => {
+        URL.revokeObjectURL(url);
+        if (!blob) { showToast('Failed to encode PNG', 'error'); return; }
+        dl(URL.createObjectURL(blob), S.filename.replace(/\.svg$/i,'') + '.png');
+      }, 'image/png');
+    } catch {
+      URL.revokeObjectURL(url);
+      showToast('PNG export blocked by external image/CORS content', 'error');
+    }
   };
   img.src = url;
-  closePNGModal();
+  window.closePNGModal();
 };
 
 window.doCopyCode = () => {
   if (!S.svgEl) return;
   navigator.clipboard.writeText(fmtXML(new XMLSerializer().serializeToString(S.svgEl)))
-    .then(() => showToast('SVG code copied!'));
-  toggleExportMenu();
+    .then(() => showToast('SVG code copied!'))
+    .catch(() => showToast('Failed to copy SVG code', 'error'));
+  window.toggleExportMenu();
 };
 
 window.toggleExportMenu = () => document.getElementById('export-menu').classList.toggle('hidden');
@@ -1067,10 +1170,16 @@ window.loadFromPaste = () => {
 };
 
 window.closeFile = () => {
+  clearTimeout(cmSyncTimer);
   $workspace.classList.add('hidden');
   $upload.classList.remove('hidden');
   S.svgEl = null; S.selectedEl = null;
+  S.undoStack = []; S.redoStack = [];
   $wrapper.innerHTML = '';
+  $overlay.innerHTML = '';
+  const fi = document.getElementById('file-input');
+  if (fi) fi.value = '';
+  updateUndoBtns();
 };
 
 const dropZone = document.getElementById('drop-zone');
@@ -1080,7 +1189,11 @@ dropZone.addEventListener('drop', e => {
   e.preventDefault(); dropZone.classList.remove('border-orange-400','bg-orange-50/40');
   if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
 });
-document.getElementById('file-input').addEventListener('change', e => { if (e.target.files[0]) readFile(e.target.files[0]); });
+document.getElementById('file-input').addEventListener('change', e => {
+  const f0 = e.target.files[0];
+  e.target.value = '';
+  if (f0) readFile(f0);
+});
 
 function readFile(file) {
   const r = new FileReader();
@@ -1093,21 +1206,25 @@ document.addEventListener('keydown', e => {
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   if (document.activeElement?.closest('.cm-editor')) return;
-  if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
-  if ((e.ctrlKey || e.metaKey) && (e.key === 'Z' || (e.key === 'z' && e.shiftKey))) { e.preventDefault(); redo(); return; }
-  if ((e.ctrlKey || e.metaKey) && e.key === 'y') { e.preventDefault(); redo(); return; }
-  if (e.key === 'v' || e.key === 'V') setTool('select');
-  if (e.key === 'r' || e.key === 'R') setTool('rect');
-  if (e.key === 'c' || e.key === 'C') setTool('circle');
-  if (e.key === 'l' || e.key === 'L') setTool('line');
-  if (e.key === 't' || e.key === 'T') setTool('text');
-  if (e.key === 'Delete' || e.key === 'Backspace') doDeleteSelected();
-  if (e.key === 'Escape') { selectEl(null); setTool('select'); }
+  const key = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && key === 'z' && !e.shiftKey) { e.preventDefault(); window.undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && key === 'z' && e.shiftKey) { e.preventDefault(); window.redo(); return; }
+  if ((e.ctrlKey || e.metaKey) && key === 'y') { e.preventDefault(); window.redo(); return; }
+  if (key === 'v') window.setTool('select');
+  if (key === 'r') window.setTool('rect');
+  if (key === 'c') window.setTool('circle');
+  if (key === 'l') window.setTool('line');
+  if (key === 't') window.setTool('text');
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    if (S.selectedEl) e.preventDefault();
+    window.doDeleteSelected();
+  }
+  if (e.key === 'Escape') { selectEl(null); window.setTool('select'); }
 });
 
 // Ctrl+Enter in CodeMirror applies changes to canvas
 document.getElementById('cm-host').addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); doApplyCode(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); window.doApplyCode(); }
 });
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -1145,7 +1262,7 @@ function fmtXML(xml) {
       if (line.startsWith('</')) depth = Math.max(0, depth - 1);
       const out = '  '.repeat(depth) + line;
       if (line.startsWith('<') && !line.startsWith('</') && !line.endsWith('/>') &&
-          !line.startsWith('<?') && !line.startsWith('<!--')) depth++;
+          !line.includes('</') && !line.startsWith('<?') && !line.startsWith('<!--')) depth++;
       return out;
     })
     .filter(Boolean)
@@ -1155,10 +1272,13 @@ function fmtXML(xml) {
 function dl(href, name) {
   const a = document.createElement('a');
   a.href = href; a.download = name; a.click();
+  if (typeof href === 'string' && href.startsWith('blob:')) {
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }
 }
 
 function showToast(msg, type = 'success') {
-  if (window.BangUtils?.UIManager?.showToast) { BangUtils.UIManager.showToast(msg); return; }
+  if (window.BangUtils?.UIManager?.showToast) { window.BangUtils.UIManager.showToast(msg, type); return; }
   const t = document.createElement('div');
   t.className = `fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl shadow-lg text-sm font-medium text-white z-50 transition-opacity ${type === 'error' ? 'bg-red-500' : 'bg-orange-500'}`;
   t.textContent = msg;

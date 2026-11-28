@@ -15,7 +15,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Convert to PDF - Bang's Tools</title>
-    <meta name="description" content="Convert Word, Excel, PowerPoint, HTML, and Images to PDF." />
+    <meta name="description" content="Convert Word (.docx), Excel, HTML, and Images to PDF." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -32,20 +32,10 @@
     <!-- Font Awesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
-    <!-- Libraries (Lazy loaded or allowed to block if essential for universal tool) -->
     <!-- Mammoth (Word) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
     <!-- SheetJS (Excel) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <!-- PPTXjs dependencies (PowerPoint) -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/meshesha/PPTXjs@latest/dist/css/pptxjs.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/meshesha/PPTXjs@latest/dist/css/nv.d3.min.css" />
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/gh/meshesha/PPTXjs@latest/dist/js/d3.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/gh/meshesha/PPTXjs@latest/dist/js/nv.d3.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/gh/meshesha/PPTXjs@latest/dist/js/pptxjs.js"></script>
-    <script src="https://cdn.jsdelivr.net/gh/meshesha/PPTXjs@latest/dist/js/divs2slides.js"></script>
 
 </head>
 
@@ -84,9 +74,8 @@
                 <h3 class="text-2xl font-bold text-gray-900 mb-2">Select any document</h3>
                 <p class="text-gray-500 mb-4">Supported formats:</p>
                 <div class="flex gap-2 mb-8 text-2xl text-gray-400 justify-center flex-wrap">
-                    <i class="fa-solid fa-file-word hover:text-blue-600" title="Word"></i>
-                    <i class="fa-solid fa-file-excel hover:text-green-600" title="Excel"></i>
-                    <i class="fa-solid fa-file-powerpoint hover:text-orange-600" title="PowerPoint"></i>
+                    <i class="fa-solid fa-file-word hover:text-blue-600" title="Word (.docx)"></i>
+                    <i class="fa-solid fa-file-excel hover:text-green-600" title="Excel (.xlsx, .xls, .csv)"></i>
                     <i class="fa-brands fa-html5 hover:text-orange-500" title="HTML"></i>
                     <i class="fa-solid fa-image hover:text-purple-600" title="Images"></i>
                 </div>
@@ -97,7 +86,7 @@
                     Select File
                 </button>
             </div>
-            <input type="file" class="hidden" accept=".doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.html,.htm,.jpg,.jpeg,.png,.webp" id="fileInput" />
+            <input type="file" class="hidden" accept=".docx,.xls,.xlsx,.csv,.html,.htm,.jpg,.jpeg,.png,.webp" id="fileInput" />
         </div>
 
         <!-- Action Area (Hidden by default) -->
@@ -128,7 +117,7 @@
                         <!-- Dynamic Controls based on type -->
                         <div id="controls-excel" class="hidden">
                             <label class="block text-sm font-medium text-gray-700 mb-2">Select Sheet</label>
-                            <select id="sheetSelect" class="w-full p-2 border border-gray-300 rounded-lg outline-non focus:border-red-500">
+                            <select id="sheetSelect" class="w-full p-2 border border-gray-300 rounded-lg outline-none focus:border-red-500">
                                 <!-- Options populated by JS -->
                             </select>
                         </div>
@@ -166,11 +155,9 @@
 
     <script>
         let selectedFile = null;
-        let pPTXjsInstance = null; // Track if we need cleanup?
+        let imageObjectUrl = null;
 
-        document.addEventListener('DOMContentLoaded', async () => {
-            await PDFGlobals.loadStandardLib();
-
+        document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
             const fileInput = document.getElementById('fileInput');
             const actionArea = document.getElementById('actionArea');
@@ -185,7 +172,6 @@
             const clearBtn = document.getElementById('clearBtn');
             const printBtn = document.getElementById('printBtn');
 
-            // Initialize UI
             UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
 
             function handleFile(files) {
@@ -194,31 +180,25 @@
                 const file = files[0];
                 const ext = file.name.split('.').pop().toLowerCase();
 
-                selectedFile = file;
-                fileNameDisplay.textContent = file.name;
-                fileTypeDisplay.textContent = ext;
-
-                // Hide specific controls initially
                 controlsExcel.classList.add('hidden');
-
-                dropZone.classList.add('hidden');
-                actionArea.classList.remove('hidden');
-
                 processDocument(file, ext);
             }
 
             async function processDocument(file, ext) {
                 UIManager.showLoading('Rendering preview...');
+                if (imageObjectUrl) {
+                    URL.revokeObjectURL(imageObjectUrl);
+                    imageObjectUrl = null;
+                }
                 previewContainer.innerHTML = '';
 
                 try {
-                    // Logic Switch based on Extension
-                    if (['doc', 'docx'].includes(ext)) {
+                    if (ext === 'docx') {
                         await processWord(file);
+                    } else if (['doc', 'ppt', 'pptx'].includes(ext)) {
+                        throw new Error(`.${ext.toUpperCase()} files are not supported in-browser. Please convert to .docx or PDF first.`);
                     } else if (['xls', 'xlsx', 'csv'].includes(ext)) {
                         await processExcel(file);
-                    } else if (['ppt', 'pptx'].includes(ext)) {
-                        await processPowerPoint(file);
                     } else if (['html', 'htm'].includes(ext)) {
                         await processHtml(file);
                     } else if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
@@ -226,31 +206,41 @@
                     } else {
                         throw new Error('Unsupported file type');
                     }
+
+                    selectedFile = file;
+                    fileNameDisplay.textContent = file.name;
+                    fileTypeDisplay.textContent = ext;
+                    dropZone.classList.add('hidden');
+                    actionArea.classList.remove('hidden');
                 } catch (error) {
                     console.error(error);
                     UIManager.showToast('Error processing file: ' + error.message, 'error');
-                    previewContainer.innerHTML = '<div class="text-red-500 text-center p-4">Error loading preview.</div>';
+                    updateUI();
                 } finally {
                     UIManager.hideLoading();
                 }
             }
 
-            // --- Processors ---
-
             async function processWord(file) {
+                if (typeof mammoth === 'undefined') throw new Error('Word converter library failed to load.');
                 const arrayBuffer = await file.arrayBuffer();
                 const result = await mammoth.convertToHtml({ arrayBuffer: arrayBuffer });
 
                 const previewDiv = document.createElement('div');
                 previewDiv.className = 'prose max-w-none bg-white p-8 shadow rounded-lg';
-                previewDiv.innerHTML = result.value;
+                previewDiv.innerHTML = window.BangUtils.sanitizeHtml(result.value, { allowStyle: true });
                 previewContainer.innerHTML = '';
                 previewContainer.appendChild(previewDiv);
             }
 
             async function processExcel(file) {
+                if (typeof XLSX === 'undefined') throw new Error('Excel converter library failed to load.');
                 const arrayBuffer = await file.arrayBuffer();
                 const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+
+                if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+                    throw new Error('Spreadsheet contains no sheets.');
+                }
 
                 controlsExcel.classList.remove('hidden');
                 sheetSelect.innerHTML = '';
@@ -274,111 +264,90 @@
                 const html = XLSX.utils.sheet_to_html(worksheet);
 
                 const previewDiv = document.createElement('div');
-                previewDiv.className = 'overflow-auto bg-white p-4';
-                // Basic styling for the table
+                previewDiv.className = 'excel-sheet-preview overflow-auto bg-white p-4';
                 previewDiv.innerHTML = `
                     <style>
-                        table { border-collapse: collapse; width: 100%; }
-                        td, th { border: 1px solid #ddd; padding: 8px; }
-                        tr:nth-child(even){background-color: #f2f2f2;}
-                        th { padding-top: 12px; padding-bottom: 12px; text-align: left; background-color: #4CAF50; color: white; }
+                        .excel-sheet-preview table { border-collapse: collapse; width: 100%; }
+                        .excel-sheet-preview td, .excel-sheet-preview th { border: 1px solid #ddd; padding: 8px; }
+                        .excel-sheet-preview tr:nth-child(even){background-color: #f2f2f2;}
+                        .excel-sheet-preview th { padding-top: 12px; padding-bottom: 12px; text-align: left; background-color: #4CAF50; color: white; }
                     </style>
-                    ${html}
+                    ${window.BangUtils.sanitizeHtml(html)}
                 `;
                 previewContainer.innerHTML = '';
                 previewContainer.appendChild(previewDiv);
             }
 
-            async function processPowerPoint(file) {
-                // Wrapper for PPTXjs
-                const wrapper = document.createElement('div');
-                wrapper.id = 'pptx-div';
-                previewContainer.innerHTML = '';
-                previewContainer.appendChild(wrapper);
-
-                const fileReader = new FileReader();
-                fileReader.onload = function () {
-                    $("#pptx-div").pptxToHtml({
-                        pptxFileUrl: fileReader.result,
-                        slidesScale: "50%",
-                        slideMode: false,
-                        keyBoardShortCut: false
-                    });
-                };
-                fileReader.readAsDataURL(file);
-                // Need to wait for reader, but UI handles async loading mostly via events inside library
-            }
-
             async function processHtml(file) {
                 const text = await file.text();
-                // Create iframe or shadow DOM to isolate styles? 
-                // Simple div for now as requested for "preview"
                 const previewDiv = document.createElement('div');
                 previewDiv.className = 'bg-white p-4 w-full';
-                previewDiv.innerHTML = text;
+                previewDiv.innerHTML = window.BangUtils.sanitizeHtml(text, { allowStyle: true });
                 previewContainer.innerHTML = '';
                 previewContainer.appendChild(previewDiv);
             }
 
             async function processImage(file) {
                 const img = document.createElement('img');
-                img.src = URL.createObjectURL(file);
+                imageObjectUrl = URL.createObjectURL(file);
+                await new Promise((resolve, reject) => {
+                    img.onload = resolve;
+                    img.onerror = () => reject(new Error('Failed to decode image file.'));
+                    img.src = imageObjectUrl;
+                });
                 img.className = 'max-w-full h-auto shadow-lg mx-auto';
                 previewContainer.innerHTML = '';
                 previewContainer.appendChild(img);
             }
 
             function updateUI() {
+                if (imageObjectUrl) {
+                    URL.revokeObjectURL(imageObjectUrl);
+                    imageObjectUrl = null;
+                }
                 dropZone.classList.remove('hidden');
                 actionArea.classList.add('hidden');
                 previewContainer.innerHTML = '';
                 controlsExcel.classList.add('hidden');
                 selectedFile = null;
-                // Cleanup inputs
                 fileInput.value = '';
             }
 
             clearBtn.addEventListener('click', updateUI);
 
-            // Universal Print Handler
             printBtn.addEventListener('click', () => {
                 if (!previewContainer.firstChild) return;
 
                 const iframe = document.createElement('iframe');
-                iframe.style.display = 'none';
+                iframe.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden;';
                 document.body.appendChild(iframe);
 
-                const content = previewContainer.innerHTML;
+                const content = window.BangUtils.sanitizeHtml(previewContainer.innerHTML, { allowStyle: true });
 
-                // Styles need to be injected into iframe
-                let style = `
+                const style = `
                     <style>
                         body { font-family: sans-serif; margin: 20px; }
                         img { max-width: 100%; page-break-inside: avoid; }
                         table { width: 100%; border-collapse: collapse; }
                         td, th { border: 1px solid #ccc; padding: 4px; }
-                        .slide { page-break-after: always; border: 1px solid #eee; margin-bottom: 20px; }
                     </style>
                 `;
 
-                // If special CSS needed (e.g. PPTX)
-                let extraHead = '';
-                if (selectedFile.name.match(/\.(ppt|pptx)$/i)) {
-                    extraHead = '<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/meshesha/PPTXjs@latest/dist/css/pptxjs.css">';
-                }
-
-                iframe.contentDocument.write(`<html><head>${style}${extraHead}</head><body>${content}</body></html>`);
+                iframe.contentDocument.write(`<html><head>${style}</head><body>${content}</body></html>`);
                 iframe.contentDocument.close();
+
+                const cleanupIframe = () => {
+                    if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+                };
+                if (iframe.contentWindow) {
+                    iframe.contentWindow.onafterprint = cleanupIframe;
+                }
 
                 setTimeout(() => {
                     iframe.contentWindow.focus();
                     iframe.contentWindow.print();
-
-                    // Cleanup
-                    setTimeout(() => {
-                        document.body.removeChild(iframe);
-                    }, 2000);
-                }, 1000);
+                    setTimeout(cleanupIframe, 10000);
+                }, 400);
             });
         });
     </script>

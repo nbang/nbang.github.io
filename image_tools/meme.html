@@ -18,10 +18,10 @@
     <title>Meme Generator - Bang's Tools</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&family=Impact&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&family=Anton&display=swap"
         rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <script src="/js/utils/common.js"></script>
+    <script src="../js/utils/common.js"></script>
     <script src="utils/image-libs.js"></script>
     <style>
         body {
@@ -186,67 +186,113 @@
             }
         });
 
+        function markDirty() {
+            downloadLink.classList.add("hidden");
+            btnSave.classList.remove("hidden");
+        }
+
         async function initCanvas(e) {
             const file = e.target.files[0];
             if (!file) return;
             originalFile = file;
-            await ImageGlobals.loadFabric();
+            fileInput.value = "";
+            const ok = await ImageGlobals.loadFabric();
+            if (!ok) return;
 
             const reader = new FileReader();
+            reader.onerror = () => {
+                window.BangUtils?.UIManager?.showToast("Failed to read image file.", "error");
+            };
             reader.onload = async (f) => {
-                const img = await fabric.FabricImage.fromURL(f.target.result);
-                uploadView.classList.add("hidden");
-                workspaceView.classList.remove("hidden");
+                try {
+                    const img = await fabric.FabricImage.fromURL(f.target.result);
+                    uploadView.classList.add("hidden");
+                    workspaceView.classList.remove("hidden");
 
-                const container = document.getElementById("canvasContainer");
-                const maxWidth = container.clientWidth - 64;
-                const maxHeight = window.innerHeight * 0.6;
+                    const container = document.getElementById("canvasContainer");
+                    const maxWidth = Math.max(200, container.clientWidth - 64);
+                    const maxHeight = Math.max(200, window.innerHeight * 0.6);
 
-                let scale = 1;
-                if (img.width > maxWidth || img.height > maxHeight) {
-                    scale = Math.min(maxWidth / img.width, maxHeight / img.height);
+                    let scale = 1;
+                    if (img.width > maxWidth || img.height > maxHeight) {
+                        scale = Math.min(maxWidth / img.width, maxHeight / img.height);
+                    }
+
+                    if (canvas) canvas.dispose();
+                    canvas = new fabric.Canvas("canvas");
+                    canvas.setDimensions({
+                        width: Math.max(1, Math.round(img.width * scale)),
+                        height: Math.max(1, Math.round(img.height * scale)),
+                    });
+
+                    img.set({
+                        left: 0,
+                        top: 0,
+                        originX: "left",
+                        originY: "top",
+                        scaleX: scale,
+                        scaleY: scale,
+                    });
+                    canvas.backgroundImage = img;
+                    canvas.requestRenderAll();
+
+                    await document.fonts?.ready;
+
+                    const common = {
+                        fontFamily: "Impact, Anton, sans-serif",
+                        fontWeight: "bold",
+                        fill: textColor.value,
+                        stroke: borderColor.value,
+                        strokeWidth: 2,
+                        paintFirst: "stroke",
+                        textAlign: "center",
+                        originX: "center",
+                        editable: true,
+                        fontSize: parseInt(fontSizeRange.value, 10) || 40,
+                        width: Math.max(100, canvas.width - 20),
+                    };
+
+                    topObj = new fabric.Textbox(topTextInput.value ? topTextInput.value.toUpperCase() : "TOP TEXT", {
+                        ...common,
+                        top: 10,
+                        left: canvas.width / 2,
+                        originY: "top",
+                    });
+                    bottomObj = new fabric.Textbox(bottomTextInput.value ? bottomTextInput.value.toUpperCase() : "BOTTOM TEXT", {
+                        ...common,
+                        top: canvas.height - 10,
+                        left: canvas.width / 2,
+                        originY: "bottom",
+                    });
+
+                    canvas.add(topObj, bottomObj);
+                    canvas.on("text:changed", (ev) => {
+                        if (ev.target === topObj) topTextInput.value = topObj.text || "";
+                        if (ev.target === bottomObj) bottomTextInput.value = bottomObj.text || "";
+                        markDirty();
+                    });
+                    canvas.on("object:modified", markDirty);
+                    canvas.requestRenderAll();
+                    markDirty();
+                } catch (err) {
+                    console.error(err);
+                    window.BangUtils?.UIManager?.showToast("Failed to load meme image.", "error");
                 }
-
-                // Create canvas
-                canvas = new fabric.Canvas("canvas");
-                canvas.setDimensions({ width: img.width * scale, height: img.height * scale });
-
-                img.scale(scale);
-                canvas.backgroundImage = img;
-                canvas.requestRenderAll();
-
-                // Add Placeholder Text
-                const common = {
-                    fontFamily: "Impact",
-                    fontWeight: "bold",
-                    fill: "#FFFFFF",
-                    stroke: "#000000",
-                    strokeWidth: 2,
-                    textAlign: "center",
-                    originX: "center",
-                    editable: true,
-                    fontSize: 40,
-                };
-
-                topObj = new fabric.IText("TOP TEXT", { ...common, top: 10, left: canvas.width / 2 });
-                bottomObj = new fabric.IText("BOTTOM TEXT", { ...common, top: canvas.height - 50, left: canvas.width / 2, originY: "bottom" });
-
-                canvas.add(topObj, bottomObj);
-                canvas.renderAll();
             };
             reader.readAsDataURL(file);
         }
 
         function updateText() {
-            if (!topObj) return;
-            topObj.set("text", topTextInput.value.toUpperCase() || "TOP TEXT");
-            bottomObj.set("text", bottomTextInput.value.toUpperCase() || "BOTTOM TEXT");
+            if (!topObj || !bottomObj) return;
+            topObj.set("text", topTextInput.value.toUpperCase());
+            bottomObj.set("text", bottomTextInput.value.toUpperCase());
             canvas.requestRenderAll();
+            markDirty();
         }
 
         function updateStyle() {
-            if (!topObj) return;
-            const size = parseInt(fontSizeRange.value);
+            if (!topObj || !bottomObj) return;
+            const size = parseInt(fontSizeRange.value, 10) || 40;
             fontSizeValue.textContent = size + "px";
 
             [topObj, bottomObj].forEach((obj) => {
@@ -255,15 +301,19 @@
                 obj.set("fontSize", size);
             });
             canvas.requestRenderAll();
+            markDirty();
         }
 
         function saveImage() {
+            if (!canvas || !canvas.backgroundImage) return;
             btnSave.disabled = true;
             btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
 
-            // Generate full res export
             const bg = canvas.backgroundImage;
-            const multiplier = 1 / bg.scaleX;
+            const multiplier = bg.scaleX ? 1 / bg.scaleX : 1;
+            const prevBg = canvas.backgroundColor;
+            canvas.backgroundColor = "#ffffff";
+            canvas.renderAll();
 
             const dataURL = canvas.toDataURL({
                 format: "jpeg",
@@ -271,13 +321,17 @@
                 multiplier: multiplier,
             });
 
+            canvas.backgroundColor = prevBg || "";
+            canvas.renderAll();
+
+            const base = (originalFile?.name || "image").replace(/\.[^.]+$/, "");
             downloadLink.href = dataURL;
-            downloadLink.download = `meme_${originalFile.name}`;
+            downloadLink.download = `meme_${base}.jpg`;
 
             btnSave.classList.add("hidden");
             downloadLink.classList.remove("hidden");
             btnSave.disabled = false;
-            btnSave.innerHTML = 'Generate Meme <i class="fa-regular fa-image"></i>';
+            btnSave.innerHTML = '<span id="btnText">Generate Meme</span> <i class="fa-regular fa-image"></i>';
         }
     </script>
     <footer class="text-center py-8 text-gray-500 text-sm relative z-10">

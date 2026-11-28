@@ -69,14 +69,19 @@ let state = {
     tesseractWorker: null,
     currentLang: 'eng'
 };
+let loadToken = 0;
 
 // UI Helpers
-function setStatus(message, isReady = false) {
-    els.status.innerHTML = message;
-    els.status.classList.remove('hidden');
-    if (isReady) {
-        // can style if needed
+function setStatus(message, iconClass = '') {
+    els.status.textContent = '';
+    if (iconClass) {
+        const icon = document.createElement('i');
+        icon.className = iconClass;
+        els.status.appendChild(icon);
+        els.status.appendChild(document.createTextNode(' '));
     }
+    els.status.appendChild(document.createTextNode(String(message ?? '')));
+    els.status.classList.remove('hidden');
 }
 
 function showLoading(show, title = "Loading...", message = "") {
@@ -139,22 +144,24 @@ function initLanguageSelect() {
 
 // Init Model
 async function initModel(device = 'webgpu') {
-    try {
-        if (state.model) {
-            // In a real app we might dispose, but JS GC handles it somewhat
-        }
+    const myToken = ++loadToken;
+    els.modelSelect.disabled = true;
+    els.languageSelect.disabled = true;
+    els.fileInput.disabled = true;
 
-        // Clean up previous tesseract worker if exists and language changed
-        if (state.tesseractWorker && state.currentModelId === 'tesseract') {
-            // For simplicity, we'll terminate and re-create if it exists to ensure language switch
-            await state.tesseractWorker.terminate();
+    try {
+        if (state.tesseractWorker) {
+            try { await state.tesseractWorker.terminate(); } catch { /* ignore */ }
             state.tesseractWorker = null;
+        }
+        if (state.model?.dispose) {
+            try { await state.model.dispose(); } catch { /* ignore */ }
         }
 
         state.model = null;
         state.processor = null;
         state.tokenizer = null;
-        els.fileInput.disabled = true;
+        state.currentDevice = null;
 
         // Toggle Language Dropdown
         if (state.currentModelId === 'tesseract') {
@@ -243,7 +250,7 @@ async function initModel(device = 'webgpu') {
             showLoading(true, `Initializing Tesseract (${lang})`, "Loading WASM worker...");
             updateProgress(0);
 
-            state.tesseractWorker = await Tesseract.createWorker(lang, 1, {
+            const worker = await Tesseract.createWorker(lang, 1, {
                 logger: m => {
                     if (m.status === 'recognizing text') {
                         updateProgress((m.progress * 100).toFixed(1));
@@ -252,38 +259,52 @@ async function initModel(device = 'webgpu') {
                 }
             });
 
+            if (myToken !== loadToken) {
+                try { await worker.terminate(); } catch { /* ignore */ }
+                return false;
+            }
+            state.tesseractWorker = worker;
             state.currentDevice = 'wasm';
             showLoading(false);
-            setStatus(`<i class="fa-solid fa-check text-green-500"></i> Ready (WASM)`, true);
+            setStatus('Ready (WASM)', 'fa-solid fa-check text-green-500');
             els.fileInput.disabled = false;
             return true;
         }
 
         showLoading(true, "Loading Model Weights", "This is the heavy part...");
 
+        let loadedModel;
         if (state.currentModelId === 'lfm2vl') {
-            state.model = await AutoModelForImageTextToText.from_pretrained(selectedModelId, {
+            loadedModel = await AutoModelForImageTextToText.from_pretrained(selectedModelId, {
                 device,
                 dtype: { vision_encoder: 'fp16', embed_tokens: 'fp16', decoder_model_merged: 'q4f16' },
                 progress_callback: progressCallback,
             });
         } else if (state.currentModelId === 'smolvlm' || state.currentModelId === 'granite') {
-            state.model = await AutoModelForVision2Seq.from_pretrained(selectedModelId, {
+            loadedModel = await AutoModelForVision2Seq.from_pretrained(selectedModelId, {
                 ...options,
                 progress_callback: progressCallback
             });
         } else {
             // Florence-2: q4f16 export has an ONNX subgraph graph bug; fp16 is clean
-            state.model = await AutoModel.from_pretrained(selectedModelId, {
+            loadedModel = await AutoModel.from_pretrained(selectedModelId, {
                 device,
                 dtype: 'fp16',
                 progress_callback: progressCallback
             });
         }
 
+        if (myToken !== loadToken) {
+            if (loadedModel?.dispose) {
+                try { await loadedModel.dispose(); } catch { /* ignore */ }
+            }
+            return false;
+        }
+
+        state.model = loadedModel;
         state.currentDevice = device;
         showLoading(false);
-        setStatus(`<i class="fa-solid fa-check text-green-500"></i> Ready (${device.toUpperCase()})`, true);
+        setStatus(`Ready (${device.toUpperCase()})`, 'fa-solid fa-check text-green-500');
         els.fileInput.disabled = false;
 
         return true;
@@ -292,16 +313,23 @@ async function initModel(device = 'webgpu') {
         const errorMessage = error.message || String(error);
         console.error("Init Error:", error);
 
-        if (device === 'webgpu' && (errorMessage.includes('No available adapters') || errorMessage.includes('WebGPU'))) {
-            console.warn('WebGPU not available, switching to WASM...');
+        if (myToken === loadToken && device === 'webgpu' && state.currentModelId !== 'tesseract') {
+            console.warn('WebGPU failed, switching to WASM...', errorMessage);
             showLoading(true, "WebGPU Failed", "Switching to CPU/WASM fallback...");
             return await initModel('wasm');
         }
 
-        showLoading(false);
-        setStatus(`<i class="fa-solid fa-triangle-exclamation text-red-500"></i> Error: ${errorMessage}`);
-        els.result.value = `Error initializing model: ${errorMessage}`;
+        if (myToken === loadToken) {
+            showLoading(false);
+            setStatus(`Error: ${errorMessage}`, 'fa-solid fa-triangle-exclamation text-red-500');
+            els.result.value = `Error initializing model: ${errorMessage}`;
+        }
         return false;
+    } finally {
+        if (myToken === loadToken) {
+            els.modelSelect.disabled = false;
+            els.languageSelect.disabled = false;
+        }
     }
 }
 
@@ -369,12 +397,19 @@ const OCR_HANDLERS = {
 };
 
 async function performOCR(imageUrl) {
+    if (state.isProcessing) return;
     const isReady = state.currentModelId === 'tesseract'
         ? !!state.tesseractWorker
         : state.model && state.processor && (state.tokenizer || state.currentModelId === 'lfm2vl');
-    if (!isReady) { alert('Model not ready!'); return; }
+    if (!isReady) {
+        setStatus('Model not ready yet', 'fa-solid fa-triangle-exclamation text-amber-500');
+        return;
+    }
 
     state.isProcessing = true;
+    els.fileInput.disabled = true;
+    els.modelSelect.disabled = true;
+    els.languageSelect.disabled = true;
     showLoading(true, 'Processing Image', 'Extracting text...');
     els.result.value = '';
     updateProgress(0);
@@ -384,22 +419,27 @@ async function performOCR(imageUrl) {
         const handler = OCR_HANDLERS[state.currentModelId];
         els.result.value = await handler(imageUrl, image);
         showLoading(false);
-        setStatus(`<i class="fa-solid fa-check text-green-500"></i> Completed (${state.currentDevice.toUpperCase()})`, true);
+        setStatus(`Completed (${state.currentDevice.toUpperCase()})`, 'fa-solid fa-check text-green-500');
     } catch (error) {
         console.error('OCR Error:', error);
         showLoading(false);
-        if (error instanceof DOMException) {
+        if (error instanceof DOMException && state.currentDevice === 'webgpu') {
             // WebGPU device lost — reset and reload
             Object.assign(state, { model: null, processor: null, tokenizer: null, currentDevice: null });
             els.fileInput.disabled = true;
-            setStatus(`<i class="fa-solid fa-rotate-right text-amber-500"></i> GPU context lost, reloading model…`);
+            setStatus('GPU context lost, reloading model…', 'fa-solid fa-rotate-right text-amber-500');
             await initModel();
         } else {
-            setStatus(`<i class="fa-solid fa-triangle-exclamation text-red-500"></i> Processing Error`);
+            setStatus('Processing Error', 'fa-solid fa-triangle-exclamation text-red-500');
             els.result.value = `Error: ${error.message}`;
         }
     } finally {
         state.isProcessing = false;
+        els.modelSelect.disabled = false;
+        els.languageSelect.disabled = false;
+        els.fileInput.disabled = !(state.currentModelId === 'tesseract'
+            ? state.tesseractWorker
+            : state.model && state.processor);
     }
 }
 
@@ -413,7 +453,7 @@ els.modelSelect.addEventListener('change', async (e) => {
     els.preview.classList.add('hidden');
     els.preview.src = "";
     document.querySelector('.upload-content').classList.remove('opacity-0');
-    setStatus("Switching models...", false);
+    setStatus("Switching models...");
 
     await initModel('webgpu');
 });
@@ -421,7 +461,7 @@ els.modelSelect.addEventListener('change', async (e) => {
 els.languageSelect.addEventListener('change', async () => {
     // Reload model (Tesseract only) with new language
     if (state.currentModelId === 'tesseract') {
-        setStatus(`Switching language to ${els.languageSelect.options[els.languageSelect.selectedIndex].text}...`, false);
+        setStatus(`Switching language to ${els.languageSelect.options[els.languageSelect.selectedIndex].text}...`);
         await initModel();
     }
 });
@@ -440,7 +480,11 @@ els.dropZone.addEventListener('drop', (e) => {
     if (!els.fileInput.disabled) handleFile(e.dataTransfer.files[0]);
 });
 
-els.fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+els.fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    els.fileInput.value = '';
+    handleFile(file);
+});
 
 function handleFile(file) {
     if (!file || !file.type.startsWith('image/')) return;
@@ -455,20 +499,32 @@ function handleFile(file) {
     reader.readAsDataURL(file);
 }
 
-els.copyBtn.addEventListener('click', () => {
-    navigator.clipboard.writeText(els.result.value);
-    els.copyBtn.innerHTML = '<i class="fa-solid fa-check text-green-500"></i>';
-    setTimeout(() => els.copyBtn.innerHTML = '<i class="fa-regular fa-copy"></i>', 2000);
+els.copyBtn.addEventListener('click', async () => {
+    if (!els.result.value) return;
+    try {
+        await navigator.clipboard.writeText(els.result.value);
+        els.copyBtn.innerHTML = '<i class="fa-solid fa-check text-green-500"></i>';
+        setTimeout(() => { els.copyBtn.innerHTML = '<i class="fa-regular fa-copy"></i>'; }, 2000);
+    } catch (err) {
+        console.error('Clipboard copy failed:', err);
+    }
 });
 
 els.clearCacheBtn.addEventListener('click', async () => {
-    if (!confirm("This will delete all cached models. Are you sure?")) return;
+    if (!confirm("This will delete all cached OCR models. Are you sure?")) return;
     try {
         const keys = await caches.keys();
-        await Promise.all(keys.map(k => caches.delete(k)));
-        alert("Cache cleared. Reloading...");
+        const ocrKeys = keys.filter(k =>
+            k.includes('transformers') || k.includes('models') || k.includes('tesseract') || k.includes('huggingface')
+        );
+        await Promise.all(ocrKeys.map(k => caches.delete(k)));
+        alert("Model cache cleared. Reloading...");
         location.reload();
     } catch (e) { alert("Error clearing cache: " + e.message); }
+});
+
+window.addEventListener('pagehide', () => {
+    state.tesseractWorker?.terminate?.();
 });
 
 // Wait for Service Worker to control the page before loading models,

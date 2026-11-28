@@ -72,6 +72,9 @@ module.exports = [
                 tokml: "readonly",
                 Tesseract: "readonly",
                 ImageGlobals: "readonly",
+                BangUtils: "readonly",
+                PDFGlobals: "readonly",
+                UIManager: "readonly",
                 fabric: "readonly",
                 Cropper: "readonly"
             },

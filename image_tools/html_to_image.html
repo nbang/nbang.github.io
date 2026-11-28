@@ -21,6 +21,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="https://unpkg.com/@zumer/snapdom@latest/dist/snapdom.js"></script>
+    <script src="../js/utils/common.js"></script>
     <style>
         body {
             font-family: "Inter", sans-serif;
@@ -97,13 +98,17 @@
         renderPreview();
 
         function renderPreview() {
-            previewContainer.innerHTML = htmlInput.value;
+            previewContainer.innerHTML = window.BangUtils.sanitizeHtml(htmlInput.value, { allowStyle: true });
             // Reset download button
             btnConvert.classList.remove("hidden");
             downloadLink.classList.add("hidden");
         }
 
         btnConvert.addEventListener("click", () => {
+            if (typeof snapdom === "undefined") {
+                window.BangUtils.UIManager.showToast("Renderer library failed to load. Please refresh.", "error");
+                return;
+            }
             btnConvert.disabled = true;
             btnConvert.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Rendering...';
 
@@ -118,6 +123,10 @@
 
                 btnConvert.classList.add("hidden");
                 downloadLink.classList.remove("hidden");
+            }).catch((err) => {
+                console.error(err);
+                window.BangUtils.UIManager.showToast("Failed to render image: " + (err?.message || err), "error");
+            }).finally(() => {
                 btnConvert.disabled = false;
                 btnConvert.innerHTML = 'Convert to Image <i class="fa-solid fa-bolt"></i>';
             });

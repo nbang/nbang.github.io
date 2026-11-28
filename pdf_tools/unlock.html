@@ -115,19 +115,17 @@
     <script>
         let selectedFile = null;
 
-        document.addEventListener('DOMContentLoaded', async () => {
-            await PDFGlobals.loadStandardLib();
-
+        document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
-            const fileInput = document.getElementById('fileInput');
             const actionArea = document.getElementById('actionArea');
             const filePreview = document.getElementById('filePreview');
             const unlockBtn = document.getElementById('unlockBtn');
             const clearBtn = document.getElementById('clearBtn');
             const passwordInput = document.getElementById('passwordInput');
 
-            // Initialize UI
+            // Initialize UI immediately so file drops never navigate away
             UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
+            PDFGlobals.loadStandardLib();
 
             function handleFile(files) {
                 if (files.length === 0) return;
@@ -172,32 +170,41 @@
 
                 try {
                     UIManager.showLoading('Unlocking PDF...');
+                    if (!window.PDFLib && !(await PDFGlobals.loadStandardLib())) {
+                        throw new Error('PDF library failed to load.');
+                    }
 
                     const { PDFDocument } = PDFLib;
                     const arrayBuffer = await selectedFile.arrayBuffer();
 
-                    // Attempt to load with password
+                    let pdfDoc;
                     try {
-                        const pdfDoc = await PDFDocument.load(arrayBuffer, { password: password });
-
-                        // Save without encryption options clears security
-                        const pdfBytes = await pdfDoc.save();
-                        download(pdfBytes, `unlocked_${selectedFile.name}`, "application/pdf");
-
-                        UIManager.showToast('PDF unlocked successfully!', 'success');
-
-                        setTimeout(() => {
-                            selectedFile = null;
-                            updateUI();
-                        }, 2000);
-
+                        pdfDoc = await PDFDocument.load(arrayBuffer, { password });
                     } catch (loadError) {
-                        if (loadError.message.includes('PasswordCorrect') === false) { // pdf-lib error usually indicates this
-                            throw new Error('Incorrect password or file is corrupt.');
+                        if (/password|encrypt|decrypt/i.test(loadError?.message || '')) {
+                            throw new Error('Incorrect password. Please try again.');
                         }
                         throw loadError;
                     }
 
+                    // Copy decrypted pages into a clean unencrypted PDFDocument (re-saving loaded doc retains encryption handler)
+                    const cleanDoc = await PDFDocument.create();
+                    const indices = pdfDoc.getPageIndices();
+                    if (indices.length > 0) {
+                        const copiedPages = await cleanDoc.copyPages(pdfDoc, indices);
+                        copiedPages.forEach(page => cleanDoc.addPage(page));
+                    }
+                    const title = pdfDoc.getTitle();
+                    if (title) cleanDoc.setTitle(title);
+                    const author = pdfDoc.getAuthor();
+                    if (author) cleanDoc.setAuthor(author);
+                    const subject = pdfDoc.getSubject();
+                    if (subject) cleanDoc.setSubject(subject);
+
+                    const pdfBytes = await cleanDoc.save();
+                    window.BangUtils.downloadBlob(pdfBytes, `unlocked_${selectedFile.name}`, 'application/pdf');
+
+                    UIManager.showToast('PDF unlocked successfully!', 'success');
                 } catch (error) {
                     console.error(error);
                     UIManager.showToast(error.message || 'Error unlocking PDF.', 'error');

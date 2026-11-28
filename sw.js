@@ -11,14 +11,16 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
     const url = new URL(e.request.url);
     if (e.request.method !== 'GET') return;
-    if (!url.hostname.endsWith('huggingface.co')) return;
+    if (!url.hostname.endsWith('huggingface.co') && !url.hostname.endsWith('hf.co')) return;
 
     e.respondWith(
         caches.open(CACHE).then(cache =>
             cache.match(e.request).then(cached => {
                 if (cached) return cached;
                 return fetch(e.request).then(response => {
-                    if (response.ok) cache.put(e.request, response.clone());
+                    if (response.status === 200) {
+                        cache.put(e.request, response.clone()).catch(() => {});
+                    }
                     return response;
                 });
             })

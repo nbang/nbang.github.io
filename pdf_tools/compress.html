@@ -86,16 +86,24 @@
                 <h4 class="font-bold text-gray-800 mb-4">Compression Level</h4>
 
                 <div class="space-y-3">
-                    <label class="flex items-center p-3 border-2 border-red-500 bg-red-50 rounded-xl cursor-pointer transition-all">
-                        <input type="radio" name="compression" value="recommended" class="text-red-600 focus:ring-red-500 w-5 h-5 mr-3" checked />
+                    <label class="flex items-center p-3 border-2 border-red-200 hover:border-red-400 bg-red-50/40 rounded-xl cursor-pointer transition-all">
+                        <input type="radio" name="compression" value="lossless" class="text-red-600 focus:ring-red-500 w-5 h-5 mr-3" checked />
                         <div>
-                            <div class="font-bold text-gray-900">Recommended Optimization</div>
-                            <div class="text-xs text-gray-500">Lossless reduction. Removes unused objects and streamlines structure.</div>
+                            <div class="font-bold text-gray-900">Recommended Optimization (Lossless)</div>
+                            <div class="text-xs text-gray-500">Rebuilds document, strips unused objects, and enables object stream compression. Preserves selectable text.</div>
+                        </div>
+                    </label>
+                    <label class="flex items-center p-3 border-2 border-gray-200 hover:border-red-400 rounded-xl cursor-pointer transition-all">
+                        <input type="radio" name="compression" value="strong" class="text-red-600 focus:ring-red-500 w-5 h-5 mr-3" />
+                        <div>
+                            <div class="font-bold text-gray-900">Strong Compression (Rasterize Pages)</div>
+                            <div class="text-xs text-gray-500">Re-encodes pages as compressed JPEG images for large scanned PDFs (flattens text).</div>
                         </div>
                     </label>
                 </div>
+                <div id="resultStats" class="hidden mt-4 p-3 rounded-xl bg-gray-50 border border-gray-200 text-sm text-gray-700"></div>
                 <p class="text-xs text-gray-400 mt-4 text-center">
-                    * Note: Files that are already optimized may not see significant reduction.
+                    * Note: Text-only PDFs that are already optimized may see best savings only if unreferenced objects exist.
                 </p>
             </div>
 
@@ -120,18 +128,17 @@
     <script>
         let selectedFile = null;
 
-        document.addEventListener('DOMContentLoaded', async () => {
-            await PDFGlobals.loadStandardLib();
-
+        document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
-            const fileInput = document.getElementById('fileInput');
             const actionArea = document.getElementById('actionArea');
             const filePreview = document.getElementById('filePreview');
             const processBtn = document.getElementById('processBtn');
             const clearBtn = document.getElementById('clearBtn');
+            const resultStats = document.getElementById('resultStats');
 
-            // Initialize UI
+            // Initialize UI immediately
             UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
+            PDFGlobals.loadStandardLib();
 
             function handleFile(files) {
                 if (files.length === 0) return;
@@ -143,6 +150,7 @@
                 }
 
                 selectedFile = file;
+                resultStats.classList.add('hidden');
                 updateUI();
             }
 
@@ -154,6 +162,7 @@
                 } else {
                     dropZone.classList.remove('hidden');
                     actionArea.classList.add('hidden');
+                    resultStats.classList.add('hidden');
                     selectedFile = null;
                 }
             }
@@ -163,31 +172,92 @@
                 updateUI();
             });
 
+            async function compressLossless(arrayBuffer) {
+                const { PDFDocument } = PDFLib;
+                const srcDoc = await PDFDocument.load(arrayBuffer);
+                const cleanDoc = await PDFDocument.create();
+                const indices = srcDoc.getPageIndices();
+                if (indices.length > 0) {
+                    const pages = await cleanDoc.copyPages(srcDoc, indices);
+                    pages.forEach(p => cleanDoc.addPage(p));
+                }
+                return await cleanDoc.save({ useObjectStreams: true });
+            }
+
+            async function compressStrong(arrayBuffer) {
+                if (!window.pdfjsLib && !(await PDFGlobals.loadPdfJsLib())) {
+                    throw new Error('PDF rendering library failed to load.');
+                }
+                const { PDFDocument } = PDFLib;
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                try {
+                    const outDoc = await PDFDocument.create();
+                    const numPages = pdf.numPages;
+
+                    for (let i = 1; i <= numPages; i++) {
+                        UIManager.showLoading(`Compressing page ${i} of ${numPages}...`);
+                        const page = await pdf.getPage(i);
+                        const baseVp = page.getViewport({ scale: 1 });
+                        const renderVp = page.getViewport({ scale: 1.25 });
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.max(1, Math.round(renderVp.width));
+                        canvas.height = Math.max(1, Math.round(renderVp.height));
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                        await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
+                        const jpgBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.65));
+
+                        page.cleanup();
+                        canvas.width = 0;
+                        canvas.height = 0;
+
+                        if (!jpgBlob) throw new Error(`Failed to encode page ${i}.`);
+                        const jpgBytes = await jpgBlob.arrayBuffer();
+                        const jpgImg = await outDoc.embedJpg(jpgBytes);
+                        const outPage = outDoc.addPage([baseVp.width, baseVp.height]);
+                        outPage.drawImage(jpgImg, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+                    }
+                    return await outDoc.save({ useObjectStreams: true });
+                } finally {
+                    await pdf.destroy();
+                }
+            }
+
             processBtn.addEventListener('click', async () => {
                 if (!selectedFile) return;
 
                 try {
                     UIManager.showLoading('Optimizing PDF...');
+                    if (!window.PDFLib && !(await PDFGlobals.loadStandardLib())) {
+                        throw new Error('PDF library failed to load.');
+                    }
 
+                    const mode = document.querySelector('input[name="compression"]:checked')?.value || 'lossless';
                     const arrayBuffer = await selectedFile.arrayBuffer();
-                    const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
+                    const pdfBytes = mode === 'strong'
+                        ? await compressStrong(arrayBuffer)
+                        : await compressLossless(arrayBuffer);
 
-                    // Saving with pdf-lib automatically removes unused objects and reorganizes the file.
-                    // This is effectively "lossless" optimization for many PDFs generated by other tools (e.g. Word)
-                    const pdfBytes = await pdfDoc.save();
+                    const origSize = selectedFile.size;
+                    const newSize = pdfBytes.byteLength;
+                    const diffPct = origSize > 0 ? Math.round(((origSize - newSize) / origSize) * 100) : 0;
 
-                    download(pdfBytes, `compressed_${selectedFile.name}`, "application/pdf");
-
-                    UIManager.showToast('PDF optimized successfully!', 'success');
-
-                    setTimeout(() => {
-                        selectedFile = null;
-                        updateUI();
-                    }, 2000);
-
+                    resultStats.classList.remove('hidden');
+                    if (newSize < origSize) {
+                        resultStats.textContent = `Original: ${PDFGlobals.formatBytes(origSize)} → Compressed: ${PDFGlobals.formatBytes(newSize)} (-${diffPct}%)`;
+                        window.BangUtils.downloadBlob(pdfBytes, `compressed_${selectedFile.name}`, 'application/pdf');
+                        UIManager.showToast(`PDF compressed by ${diffPct}%!`, 'success');
+                    } else {
+                        const hint = mode === 'lossless' ? ' Try Strong Compression for image-heavy PDFs.' : '';
+                        resultStats.textContent = `Original: ${PDFGlobals.formatBytes(origSize)} → Result: ${PDFGlobals.formatBytes(newSize)} (no reduction achieved).`;
+                        UIManager.showToast(`File is already optimized — output was not smaller.${hint}`, 'warning');
+                    }
                 } catch (error) {
                     console.error(error);
-                    UIManager.showToast('Optimization failed: ' + error.message, 'error');
+                    UIManager.showToast(PDFGlobals.formatPdfError(error), 'error');
                 } finally {
                     UIManager.hideLoading();
                 }

@@ -21,6 +21,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- eslint-disable-next-line html/no-obsolete-attrs -->
+    <style type="text/tailwindcss">@custom-variant dark (&:where(.dark, .dark *));</style>
     <style>
         body {
             font-family: "Inter", sans-serif;
@@ -111,8 +113,10 @@
             amber:  { text: 'text-amber-500',  bg: 'bg-amber-50',  bgHover: 'group-hover:bg-amber-100',  textHover: 'group-hover:text-amber-500' },
             indigo: { text: 'text-indigo-600', bg: 'bg-indigo-50', bgHover: 'group-hover:bg-indigo-100', textHover: 'group-hover:text-indigo-600' },
             pink:   { text: 'text-pink-600',   bg: 'bg-pink-50',   bgHover: 'group-hover:bg-pink-100',   textHover: 'group-hover:text-pink-600' },
-            red:    { text: 'text-red-600',    bg: 'bg-red-50',    bgHover: 'group-hover:bg-red-100',    textHover: 'group-hover:text-red-600' },
-            teal:   { text: 'text-teal-600',   bg: 'bg-teal-50',   bgHover: 'group-hover:bg-teal-100',   textHover: 'group-hover:text-teal-600' },
+            red:     { text: 'text-red-600',     bg: 'bg-red-50',     bgHover: 'group-hover:bg-red-100',     textHover: 'group-hover:text-red-600' },
+            teal:    { text: 'text-teal-600',    bg: 'bg-teal-50',    bgHover: 'group-hover:bg-teal-100',    textHover: 'group-hover:text-teal-600' },
+            rose:    { text: 'text-rose-600',    bg: 'bg-rose-50',    bgHover: 'group-hover:bg-rose-100',    textHover: 'group-hover:text-rose-600' },
+            emerald: { text: 'text-emerald-600', bg: 'bg-emerald-50', bgHover: 'group-hover:bg-emerald-100', textHover: 'group-hover:text-emerald-600' },
         };
 
         const CATEGORY_LABELS = {

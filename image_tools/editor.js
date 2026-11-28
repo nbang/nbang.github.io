@@ -13,6 +13,34 @@ let canvas;
 let originalFile = null;
 let currentMode = "filter";
 let cropper = null;
+let exportWidth = 0;
+let exportHeight = 0;
+
+function markDirty() {
+    if (!downloadLink || !btnSave) return;
+    downloadLink.classList.add("hidden");
+    btnSave.classList.remove("hidden");
+}
+
+function getPreviewFitScale(w, h) {
+    const container = document.getElementById("canvasContainer");
+    const maxWidth = Math.max(200, (container?.clientWidth || 600) - 40);
+    const maxHeight = Math.max(200, window.innerHeight * 0.7);
+    if (!w || !h) return 1;
+    return Math.min(1, maxWidth / w, maxHeight / h);
+}
+
+function getOutputFormat() {
+    if (originalFile && (originalFile.type === "image/png" || originalFile.type === "image/webp" || originalFile.type === "image/gif")) {
+        return { format: "png", ext: ".png" };
+    }
+    return { format: "jpeg", ext: ".jpg" };
+}
+
+function buildDownloadName(prefix, fileName, ext) {
+    const base = (fileName || "image").replace(/\.[^.]+$/, "");
+    return `${prefix}${base}${ext}`;
+}
 
 // --- Templates ---
 const filtersHTML = `
@@ -63,11 +91,11 @@ const resizeHTML = `
         <div class="flex gap-2">
                 <div class="flex-1">
                 <label class="text-xs font-semibold text-gray-500 uppercase">Width</label>
-                <input type="number" id="resizeWidth" class="w-full p-2 border border-gray-200 rounded text-sm" oninput="onResizeInput('w')">
+                <input type="number" id="resizeWidth" min="1" class="w-full p-2 border border-gray-200 rounded text-sm" oninput="onResizeInput('w')">
             </div>
                 <div class="flex-1">
                 <label class="text-xs font-semibold text-gray-500 uppercase">Height</label>
-                <input type="number" id="resizeHeight" class="w-full p-2 border border-gray-200 rounded text-sm" oninput="onResizeInput('h')">
+                <input type="number" id="resizeHeight" min="1" class="w-full p-2 border border-gray-200 rounded text-sm" oninput="onResizeInput('h')">
             </div>
         </div>
         <div class="flex items-center gap-2">
@@ -132,43 +160,64 @@ async function initCanvas(e) {
     const file = e.target.files[0];
     if (!file) return;
     originalFile = file;
-    await ImageGlobals.loadFabric();
-    await ImageGlobals.loadCropper();
+    fileInput.value = "";
+
+    const [fabricOk] = await Promise.all([
+        ImageGlobals.loadFabric(),
+        ImageGlobals.loadCropper(),
+    ]);
+    if (!fabricOk) return;
 
     const reader = new FileReader();
+    reader.onerror = () => {
+        window.BangUtils?.UIManager?.showToast("Failed to read image file.", "error");
+    };
     reader.onload = async (f) => {
-        const img = await fabric.FabricImage.fromURL(f.target.result);
-        uploadView.classList.add("hidden");
-        workspaceView.classList.remove("hidden");
+        try {
+            const img = await fabric.FabricImage.fromURL(f.target.result);
+            uploadView.classList.add("hidden");
+            workspaceView.classList.remove("hidden");
 
-        const container = document.getElementById("canvasContainer");
-        const maxWidth = container.clientWidth - 40;
-        const maxHeight = window.innerHeight * 0.7;
+            exportWidth = img.width;
+            exportHeight = img.height;
+            const scale = getPreviewFitScale(exportWidth, exportHeight);
 
-        let scale = 1;
-        if (img.width > maxWidth || img.height > maxHeight) {
-            scale = Math.min(maxWidth / img.width, maxHeight / img.height);
+            // Create canvas
+            if (canvas) canvas.dispose();
+            canvas = new fabric.Canvas("canvas");
+            canvas.setDimensions({
+                width: Math.max(1, Math.round(exportWidth * scale)),
+                height: Math.max(1, Math.round(exportHeight * scale)),
+            });
+
+            img.set({
+                left: 0,
+                top: 0,
+                originX: "left",
+                originY: "top",
+                scaleX: scale,
+                scaleY: scale,
+            });
+            canvas.backgroundImage = img;
+            canvas.on("object:added", markDirty);
+            canvas.on("object:modified", markDirty);
+            canvas.on("object:removed", markDirty);
+            canvas.on("path:created", markDirty);
+            canvas.requestRenderAll();
+
+            markDirty();
+            setMode("filter"); // Default mode
+        } catch (err) {
+            console.error("Failed to load image into editor:", err);
+            window.BangUtils?.UIManager?.showToast("Failed to decode image.", "error");
         }
-
-        // Create canvas
-        if (canvas) canvas.dispose();
-        canvas = new fabric.Canvas("canvas");
-        canvas.setDimensions({ width: img.width * scale, height: img.height * scale });
-
-        img.scale(scale);
-        canvas.backgroundImage = img;
-        canvas.requestRenderAll();
-
-        setMode("filter"); // Default mode
     };
     reader.readAsDataURL(file);
 }
 
 function setMode(mode) {
-    // If we were in crop mode, cancel it silently or warn?
-    // Simplest is to just force cancel crop if switching away
-    if (currentMode === 'crop' && mode !== 'crop') {
-        cancelCrop();
+    if (currentMode === "crop" && mode !== "crop") {
+        cancelCrop(false);
     }
 
     currentMode = mode;
@@ -195,10 +244,11 @@ function setMode(mode) {
     if (mode === "rotate") panelContent.innerHTML = rotateHTML;
     if (mode === "resize") {
         panelContent.innerHTML = resizeHTML;
-        // Init input values
         setTimeout(() => {
-            document.getElementById('resizeWidth').value = canvas.width;
-            document.getElementById('resizeHeight').value = canvas.height;
+            const wEl = document.getElementById("resizeWidth");
+            const hEl = document.getElementById("resizeHeight");
+            if (wEl) wEl.value = Math.round(exportWidth);
+            if (hEl) hEl.value = Math.round(exportHeight);
         }, 0);
     }
 }
@@ -214,21 +264,27 @@ function applyFilter(type) {
     if (type === "invert") img.filters.push(new fabric.filters.Invert());
 
     img.applyFilters();
-    canvas.renderAll();
+    canvas.requestRenderAll();
+    markDirty();
 }
 
 function toggleDrawing(enable) {
+    if (!canvas) return;
     canvas.isDrawingMode = enable;
     if (enable) updateBrush();
 }
 
 function updateBrush() {
-    canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
+    if (!canvas) return;
+    if (!(canvas.freeDrawingBrush instanceof fabric.PencilBrush)) {
+        canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
+    }
     canvas.freeDrawingBrush.color = document.getElementById("brushColor").value;
-    canvas.freeDrawingBrush.width = parseInt(document.getElementById("brushSize").value);
+    canvas.freeDrawingBrush.width = parseInt(document.getElementById("brushSize").value, 10) || 5;
 }
 
 function addNewText() {
+    if (!canvas) return;
     const val = document.getElementById("newTextVal").value || "Text";
     const text = new fabric.IText(val, {
         left: canvas.width / 2,
@@ -240,114 +296,179 @@ function addNewText() {
     });
     canvas.add(text);
     canvas.setActiveObject(text);
+    markDirty();
 }
 
 function deleteActive() {
-    const active = canvas.getActiveObject();
-    if (active) canvas.remove(active);
+    if (!canvas) return;
+    const active = canvas.getActiveObjects();
+    if (!active.length) return;
+    active.forEach((obj) => canvas.remove(obj));
+    canvas.discardActiveObject();
+    canvas.requestRenderAll();
+    markDirty();
 }
 
 // --- Cropper Logic ---
 function startCrop() {
-    // 1. Convert canvas to image
-    const dataURL = canvas.toDataURL({ multiplier: 1, quality: 1, format: 'png' });
-    cropperImage.src = dataURL;
+    if (!canvas) return;
+    if (typeof Cropper === "undefined") {
+        window.BangUtils?.UIManager?.showToast("Cropping library failed to load.", "error");
+        currentMode = "";
+        setMode("filter");
+        return;
+    }
 
-    // 2. Show container, hide canvas (visually)
+    btnSave.disabled = true;
+    const mult = exportWidth && canvas.width ? exportWidth / canvas.width : 1;
+    const dataURL = canvas.toDataURL({ multiplier: mult, quality: 1, format: "png" });
+
     cropperContainer.classList.remove("hidden");
-
-    // 3. Init Cropper
-    if (cropper) cropper.destroy();
-    cropper = new Cropper(cropperImage, {
-        viewMode: 1,
-        dragMode: 'move',
-        autoCropArea: 1,
-        background: false
-    });
+    cropperImage.onload = () => {
+        cropperImage.onload = null;
+        if (cropper) cropper.destroy();
+        cropper = new Cropper(cropperImage, {
+            viewMode: 1,
+            dragMode: "move",
+            autoCropArea: 1,
+            background: false,
+        });
+    };
+    cropperImage.src = dataURL;
 }
 
 function setCropRatio(ratio) {
     if (cropper) cropper.setAspectRatio(ratio);
 }
 
-function cancelCrop() {
+function cancelCrop(switchToFilter = true) {
+    cropperImage.onload = null;
     if (cropper) {
         cropper.destroy();
         cropper = null;
     }
     cropperContainer.classList.add("hidden");
-    // Switch back to filter or another default mode
-    if (currentMode === 'crop') setMode('filter');
+    btnSave.disabled = false;
+    if (switchToFilter && currentMode === "crop") {
+        currentMode = "";
+        setMode("filter");
+    }
 }
 
 async function applyCrop() {
-    if (!cropper) return;
+    if (!cropper || !canvas) return;
     const croppedCanvas = cropper.getCroppedCanvas();
-    const croppedDataURL = croppedCanvas.toDataURL('image/png');
+    if (!croppedCanvas) return;
+    const croppedDataURL = croppedCanvas.toDataURL("image/png");
 
-    // Load into fabric
     const img = await fabric.FabricImage.fromURL(croppedDataURL);
-    // Clear current canvas
     canvas.clear();
 
-    // Resize canvas
-    canvas.setDimensions({ width: img.width, height: img.height });
+    exportWidth = img.width;
+    exportHeight = img.height;
+    const scale = getPreviewFitScale(exportWidth, exportHeight);
 
-    // Set new background
+    canvas.setDimensions({
+        width: Math.max(1, Math.round(exportWidth * scale)),
+        height: Math.max(1, Math.round(exportHeight * scale)),
+    });
+
+    img.set({
+        left: 0,
+        top: 0,
+        originX: "left",
+        originY: "top",
+        scaleX: scale,
+        scaleY: scale,
+    });
     canvas.backgroundImage = img;
     canvas.requestRenderAll();
 
-    // Cleanup
-    cancelCrop(); // This also switches mode back
-    setMode('filter');
+    cancelCrop(false);
+    setMode("filter");
+    markDirty();
 }
 
 // --- Rotation Logic ---
 function rotateCanvas(angle) {
-    const img = canvas.backgroundImage;
-    if (!img) return;
+    const bg = canvas?.backgroundImage;
+    if (!bg) return;
 
-    const currentAngle = img.angle;
-    const newAngle = (currentAngle + angle) % 360;
+    const oldW = canvas.width;
+    const oldH = canvas.height;
 
-    // Simplified: fully rotate the background image, recreate canvas dimensions
-    // Problem: Fabric canvas doesn't auto-resize for rotated background.
-    // Solution: We export the current state to DataURL, rotate via an intermediate step or just Rotate the object and resize canvas.
+    const prevExportW = exportWidth;
+    exportWidth = exportHeight;
+    exportHeight = prevExportW;
 
-    // Better approach for "Image Editor" rotation:
-    // 1. Rotate the background image object.
-    // 2. Calculate new bounding box.
-    // 3. Resize canvas to bounding box.
-    // 4. Center image.
+    const newScale = getPreviewFitScale(exportWidth, exportHeight);
+    const newW = Math.max(1, Math.round(exportWidth * newScale));
+    const newH = Math.max(1, Math.round(exportHeight * newScale));
+    const s = oldH ? newW / oldH : 1;
 
-    img.rotate(newAngle).setCoords();
+    const newBgAngle = ((bg.angle || 0) + angle + 360) % 360;
+    bg.set({
+        originX: "center",
+        originY: "center",
+        left: newW / 2,
+        top: newH / 2,
+        angle: newBgAngle,
+        scaleX: (bg.scaleX || 1) * s,
+        scaleY: (bg.scaleY || 1) * s,
+    });
+    bg.setCoords();
 
-    // Logic to calculate new dimensions to fit the rotated image
-    const rad = fabric.util.degreesToRadians(newAngle);
-    const w = img.width * img.scaleX;
-    const h = img.height * img.scaleY;
-    // Standard bounding box rotation formula
-    const newW = Math.abs(Math.sin(rad) * h) + Math.abs(Math.cos(rad) * w);
-    const newH = Math.abs(Math.sin(rad) * w) + Math.abs(Math.cos(rad) * h);
+    const normAngle = ((angle % 360) + 360) % 360;
+    canvas.getObjects().forEach((obj) => {
+        const center = obj.getCenterPoint();
+        const relX = center.x - oldW / 2;
+        const relY = center.y - oldH / 2;
+        let nextX = center.x;
+        let nextY = center.y;
+        if (normAngle === 90) {
+            nextX = newW / 2 - relY * s;
+            nextY = newH / 2 + relX * s;
+        } else if (normAngle === 270) {
+            nextX = newW / 2 + relY * s;
+            nextY = newH / 2 - relX * s;
+        } else if (normAngle === 180) {
+            nextX = newW / 2 - relX * s;
+            nextY = newH / 2 - relY * s;
+        }
+        obj.set({
+            angle: ((obj.angle || 0) + angle + 360) % 360,
+            scaleX: (obj.scaleX || 1) * s,
+            scaleY: (obj.scaleY || 1) * s,
+        });
+        obj.setPositionByOrigin(new fabric.Point(nextX, nextY), "center", "center");
+        obj.setCoords();
+    });
 
     canvas.setDimensions({ width: newW, height: newH });
-
-    img.left = newW / 2;
-    img.top = newH / 2;
-    img.originX = 'center';
-    img.originY = 'center';
-
-    canvas.renderAll();
+    canvas.requestRenderAll();
+    markDirty();
 }
 
 function flipCanvas(axis) {
-    const img = canvas.backgroundImage;
-    if (!img) return;
+    const bg = canvas?.backgroundImage;
+    if (!bg) return;
 
-    if (axis === 'X') img.set('flipX', !img.flipX);
-    if (axis === 'Y') img.set('flipY', !img.flipY);
+    if (axis === "X") bg.set("flipX", !bg.flipX);
+    if (axis === "Y") bg.set("flipY", !bg.flipY);
 
-    canvas.renderAll();
+    canvas.getObjects().forEach((obj) => {
+        const center = obj.getCenterPoint();
+        const nextX = axis === "X" ? canvas.width - center.x : center.x;
+        const nextY = axis === "Y" ? canvas.height - center.y : center.y;
+        if (axis === "X") obj.set("flipX", !obj.flipX);
+        if (axis === "Y") obj.set("flipY", !obj.flipY);
+        obj.set("angle", -(obj.angle || 0));
+        obj.setPositionByOrigin(new fabric.Point(nextX, nextY), "center", "center");
+        obj.setCoords();
+    });
+
+    canvas.requestRenderAll();
+    markDirty();
 }
 
 // --- Resize Logic ---
@@ -355,87 +476,99 @@ function onResizeInput(dim) {
     const lock = document.getElementById("resizeLock").checked;
     const wInput = document.getElementById("resizeWidth");
     const hInput = document.getElementById("resizeHeight");
+    if (!exportWidth || !exportHeight) return;
 
-    // CurrentAspectRatio
-    const aspect = canvas.width / canvas.height;
-
-    if (dim === 'w' && lock) {
-        hInput.value = Math.round(wInput.value / aspect);
-    } else if (dim === 'h' && lock) {
-        wInput.value = Math.round(hInput.value * aspect);
+    const aspect = exportWidth / exportHeight;
+    if (dim === "w" && lock && wInput.value) {
+        hInput.value = Math.max(1, Math.round(wInput.value / aspect));
+    } else if (dim === "h" && lock && hInput.value) {
+        wInput.value = Math.max(1, Math.round(hInput.value * aspect));
     }
 }
 
 function applyResize() {
-    const w = parseInt(document.getElementById("resizeWidth").value);
-    const h = parseInt(document.getElementById("resizeHeight").value);
+    if (!canvas) return;
+    const w = parseInt(document.getElementById("resizeWidth").value, 10);
+    const h = parseInt(document.getElementById("resizeHeight").value, 10);
 
-    if (!w || !h) return;
+    if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
+        window.BangUtils?.UIManager?.showToast("Width and height must be positive numbers.", "error");
+        return;
+    }
 
-    // Simple scaling:
-    // 1. Export to dataURL
-    // 2. Load as image with new size? 
-    // OR just Resize Canvas and zoom/scale everything?
-    // "Resizing the image" usually means changing resolution.
+    const oldCanvasW = canvas.width;
+    const oldCanvasH = canvas.height;
+    exportWidth = w;
+    exportHeight = h;
 
-    // Best approach:
-    // Scale the background Image to match new dimensions
-    // Scale all objects? (Maybe complex)
-    // Let's assume user just wants to resize the "Image" (background).
+    const newScale = getPreviewFitScale(w, h);
+    const newCanvasW = Math.max(1, Math.round(w * newScale));
+    const newCanvasH = Math.max(1, Math.round(h * newScale));
 
     const bg = canvas.backgroundImage;
     if (bg) {
-        bg.scaleToWidth(w);
-        bg.scaleToHeight(h);
+        const rot = ((Math.round(bg.angle || 0) % 360) + 360) % 360;
+        const isRotated90 = rot === 90 || rot === 270;
+        bg.set({
+            scaleX: (isRotated90 ? newCanvasH : newCanvasW) / bg.width,
+            scaleY: (isRotated90 ? newCanvasW : newCanvasH) / bg.height,
+        });
+        if (bg.originX === "center") {
+            bg.set({ left: newCanvasW / 2, top: newCanvasH / 2 });
+        }
+        bg.setCoords();
     }
 
-    canvas.setDimensions({ width: w, height: h });
+    const rx = oldCanvasW ? newCanvasW / oldCanvasW : 1;
+    const ry = oldCanvasH ? newCanvasH / oldCanvasH : 1;
+    canvas.getObjects().forEach((obj) => {
+        obj.set({
+            left: obj.left * rx,
+            top: obj.top * ry,
+            scaleX: (obj.scaleX || 1) * rx,
+            scaleY: (obj.scaleY || 1) * ry,
+        });
+        obj.setCoords();
+    });
 
-    // NOTE: This doesn't scale added text/blobs. To do that, we'd need to group everything or scale them too.
-    // For a simple "Image Editor", scaling the background is primary.
-    // If user added text, it might get misplaced.
-    // Ideally: canvas.setZoom() or similar.
-
-    canvas.renderAll();
-    setMode('filter'); // Exit resize
+    canvas.setDimensions({ width: newCanvasW, height: newCanvasH });
+    canvas.requestRenderAll();
+    markDirty();
+    setMode("filter");
 }
 
 function saveImage() {
+    if (!canvas) return;
+    if (currentMode === "crop") {
+        cancelCrop(false);
+        setMode("filter");
+    }
+
     btnSave.disabled = true;
     btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
 
-    // IMPORTANT: If we are in crop mode, we should probably apply or cancel crop first? 
-    // But 'Save' is on the sidebar... which is hidden in crop mode (replaced by crop controls).
-    // So we are safe.
+    const multiplier = exportWidth && canvas.width ? exportWidth / canvas.width : 1;
+    const { format, ext } = getOutputFormat();
+    const prevBgColor = canvas.backgroundColor;
 
-    const bg = canvas.backgroundImage;
-    // We want to export at ORIGINAL size or Canvas size?
-    // current fabric implementation: canvas.toDataURL defaults to canvas size.
-    // If we zoomed in/out during initCanvas, we might want to respect that multiplier.
-    // But currently initCanvas scales the image to fit screen. 
-    // We should probably export at high quality.
-
-    // Let's us try to export at 1.0 of current canvas size, enable multiplier if needed.
-    // The original code calculated multiplier based on scaleX.
-
-    let multiplier = 1;
-    if (bg) {
-        // Try to restore original resolution if possible?
-        // Or just trust the canvas size (which might be resized by user).
-        multiplier = 1 / bg.scaleX;
-        // Wait, if we resized, scaleX might be 1 (if we used scaleToWidth). 
-        // If we used `img.scale(scale)` in init, scaleX is < 1. 
-        // So `1/scaleX` restores original size.
+    if (format === "jpeg") {
+        canvas.backgroundColor = "#ffffff";
+        canvas.renderAll();
     }
 
     const dataURL = canvas.toDataURL({
-        format: "jpeg",
-        quality: 0.9,
-        multiplier: multiplier,
+        format,
+        quality: 0.92,
+        multiplier,
     });
 
+    if (format === "jpeg") {
+        canvas.backgroundColor = prevBgColor || "";
+        canvas.renderAll();
+    }
+
     downloadLink.href = dataURL;
-    downloadLink.download = `edited_${originalFile.name}`;
+    downloadLink.download = buildDownloadName("edited_", originalFile?.name, ext);
 
     btnSave.classList.add("hidden");
     downloadLink.classList.remove("hidden");
