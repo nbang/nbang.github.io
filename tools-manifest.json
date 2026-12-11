@@ -188,5 +188,15 @@
         "color": "pink",
         "icon": "fa-solid fa-seedling",
         "cta": "Find Flowers"
+    },
+    {
+        "id": "hercules-nemean-lion",
+        "title": "Hercules: The Nemean Lion",
+        "description": "An interactive 2.5D parallax adventure through Hercules' first great labor, built for young readers ages 10-13.",
+        "url": "hercules/index.html",
+        "category": "story",
+        "color": "amber",
+        "icon": "fa-solid fa-shield-halved",
+        "cta": "Start Adventure"
     }
 ]
