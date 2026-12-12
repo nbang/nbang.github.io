@@ -88,9 +88,9 @@ window.HERCULES_LABOR = {
                 body: "Years later, to make amends for a terrible mistake driven by Hera's trickery, Hercules swore to obey cowardly King Eurystheus of Mycenae. Hiding behind his bronze throne, the king mapped out twelve impossible quests, starting with the fiercest monster in the Peloponnese."
             },
             vi: {
-                label: "Ngai Vàng Đồng Thau",
+                label: "Ngai Đồng",
                 headline: "Mười Hai Thử Thách Từ Vị Vua Nhút Nhát",
-                body: "Nhiều năm sau, để chuộc lại sai lầm do bị Hera đánh lừa, Hercules thề phục tùng vị vua hèn nhát Eurystheus xứ Mycenae. Núp sau ngai đồng thau, nhà vua vạch ra mười hai nhiệm vụ bất khả thi, mở đầu bằng quái thú đáng sợ nhất vùng Peloponnese."
+                body: "Nhiều năm sau, để chuộc lại sai lầm do bị Hera đánh lừa, Hercules thề phục tùng vị vua hèn nhát Eurystheus xứ Mycenae. Núp sau ngai đồng, nhà vua vạch ra mười hai nhiệm vụ bất khả thi, mở đầu bằng quái thú đáng sợ nhất vùng Peloponnese."
             }
         },
         {

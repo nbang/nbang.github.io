@@ -84,8 +84,8 @@ window.HERCULES_ATLAS = {
         },
         {
             id: "ceryneian-hind",
-            url: null,
-            status: "upcoming",
+            url: "ceryneian-hind.html",
+            status: "available",
             en: {
                 title: "The Ceryneian Hind",
                 location: "Hills of Arcadia",
@@ -101,8 +101,8 @@ window.HERCULES_ATLAS = {
         },
         {
             id: "erymanthian-boar",
-            url: null,
-            status: "upcoming",
+            url: "erymanthian-boar.html",
+            status: "available",
             en: {
                 title: "The Erymanthian Boar",
                 location: "Mount Erymanthus",

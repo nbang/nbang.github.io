@@ -250,7 +250,8 @@ body {
     color: var(--ink-light);
 }
 
-.scene-c1 .cover-title-layer::before {
+.scene-c1 .cover-title-layer::before,
+.scene-b1 .cover-title-layer::before {
     content: "";
     position: absolute;
     inset: -60px 10vw -50px 10vw;
@@ -259,8 +260,49 @@ body {
     background: radial-gradient(closest-side, rgba(22, 31, 46, 0.72) 0%, rgba(22, 31, 46, 0.44) 56%, rgba(22, 31, 46, 0) 100%);
 }
 
-.scene-c1 .cover-title {
+.scene-c1 .cover-title,
+.scene-b1 .cover-title {
     text-shadow: 0 3px 20px rgba(16, 23, 36, 0.78), 0 1px 4px rgba(16, 23, 36, 0.85);
+}
+
+/* Soft calm-pocket scrims where regenerated bright sky/colonnade plates meet copy */
+.scene-s9::after,
+.scene-h8::after,
+.scene-c2::after,
+.scene-c4::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+}
+
+.scene-s9::after,
+.scene-h8::after {
+    background: radial-gradient(
+        ellipse 58% 64% at 22% 24%,
+        rgba(12, 18, 28, 0.76) 0%,
+        rgba(12, 18, 28, 0.58) 54%,
+        rgba(12, 18, 28, 0) 88%
+    );
+}
+
+.scene-c2::after {
+    background: radial-gradient(
+        ellipse 54% 62% at 22% 28%,
+        rgba(14, 18, 26, 0.80) 0%,
+        rgba(14, 18, 26, 0.66) 54%,
+        rgba(14, 18, 26, 0) 88%
+    );
+}
+
+.scene-c4::after {
+    background: radial-gradient(
+        ellipse 54% 56% at 22% 28%,
+        rgba(14, 18, 26, 0.44) 0%,
+        rgba(14, 18, 26, 0.30) 54%,
+        rgba(14, 18, 26, 0) 88%
+    );
 }
 
 .layer-mid {
@@ -391,10 +433,10 @@ body {
 .beat-copy.align-left-narrow::before {
     content: "";
     position: absolute;
-    inset: -38px -56px -68px -56px;
+    inset: -44px -68px -88px -68px;
     z-index: -1;
     pointer-events: none;
-    background: radial-gradient(closest-side, rgba(18, 28, 24, 0.86) 0%, rgba(18, 28, 24, 0.7) 58%, rgba(18, 28, 24, 0) 100%);
+    background: radial-gradient(closest-side, rgba(18, 28, 24, 0.94) 0%, rgba(18, 28, 24, 0.84) 64%, rgba(18, 28, 24, 0) 100%);
 }
 
 /* S3 & S5 Right calm wall / forest hollow */
@@ -503,6 +545,38 @@ body {
     z-index: -1;
     pointer-events: none;
     background: radial-gradient(closest-side, rgba(20, 25, 36, 0.94) 0%, rgba(20, 25, 36, 0.84) 66%, rgba(20, 25, 36, 0) 100%);
+}
+
+/* B9 Finale compact bottom-left shadowed courtyard steps (clears Hercules boots at y=68% on 768p) */
+.beat-copy.align-finale-boar {
+    left: clamp(24px, 3.2vw, 48px);
+    top: auto;
+    bottom: clamp(10px, 1.4dvh, 18px);
+    max-width: min(35vw, 440px);
+}
+
+.beat-copy.align-finale-boar h2 {
+    margin-bottom: clamp(4px, 0.7dvh, 8px);
+    font-size: clamp(1.22rem, min(2.15vw, 3.4dvh), 2.05rem);
+}
+
+.beat-copy.align-finale-boar p {
+    font-size: clamp(0.88rem, min(1.05vw, 1.8dvh), 1rem);
+    line-height: 1.42;
+}
+
+.beat-copy.align-finale-boar .finale-actions {
+    margin-top: clamp(8px, 1dvh, 14px);
+    gap: 8px;
+}
+
+.beat-copy.align-finale-boar::before {
+    content: "";
+    position: absolute;
+    inset: -38px -68px -40px -68px;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(closest-side, rgba(18, 22, 32, 0.96) 0%, rgba(18, 22, 32, 0.88) 68%, rgba(18, 22, 32, 0) 100%);
 }
 
 .finale-actions {
@@ -836,6 +910,53 @@ dialog {
         transform: translateX(8%);
     }
 
+    .scene-b1 {
+        transform: translateX(-14%);
+    }
+
+    .scene-b1 .cover-title-layer {
+        top: 8.5%;
+        left: 28%;
+        right: 0;
+    }
+
+    .scene-b1 .cover-title {
+        padding: 0;
+        font-size: clamp(2.1rem, 9.5vw, 2.85rem);
+    }
+
+    .scene-b2 {
+        transform: translateX(-22%);
+    }
+
+    .scene-b3 {
+        transform: translateX(16%);
+    }
+
+    .scene-b4 {
+        transform: translateX(-17%);
+    }
+
+    .scene-b5 {
+        transform: translateX(-19%);
+    }
+
+    .scene-b6 {
+        transform: translateX(-21%);
+    }
+
+    .scene-b7 {
+        transform: translateX(7%);
+    }
+
+    .scene-b8 {
+        transform: translateX(-20%);
+    }
+
+    .scene-b9 {
+        transform: translateX(-4.5%);
+    }
+
     .beat-copy,
     .beat-copy.align-cover,
     .beat-copy.align-cover-hydra,
@@ -859,7 +980,8 @@ dialog {
     }
 
     .beat-copy.align-finale,
-    .beat-copy.align-finale-hind {
+    .beat-copy.align-finale-hind,
+    .beat-copy.align-finale-boar {
         left: 16px;
         right: 16px;
         top: auto;

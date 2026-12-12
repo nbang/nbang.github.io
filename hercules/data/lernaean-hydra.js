@@ -1,7 +1,7 @@
 window.HERCULES_LABOR = {
     id: "lernaean-hydra",
     prevLaborId: "nemean-lion",
-    nextLaborId: null,
+    nextLaborId: "ceryneian-hind",
     meta: {
         en: {
             pageTitle: "Hercules: The Lernaean Hydra",
