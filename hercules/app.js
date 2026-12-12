@@ -1,8 +1,9 @@
 (function () {
     "use strict";
 
-    const DATA = window.HERCULES_DATA;
-    if (!DATA || !Array.isArray(DATA.scenes)) return;
+    const ATLAS = window.HERCULES_ATLAS;
+    const LABOR = window.HERCULES_LABOR;
+    if (!ATLAS || !LABOR || !Array.isArray(LABOR.scenes)) return;
 
     const params = new URLSearchParams(window.location.search);
     const isScreenshot = params.get("screenshot") === "1";
@@ -12,16 +13,49 @@
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
 
+    const getStoredLang = () => {
+        try {
+            return localStorage.getItem("hercules-lang");
+        } catch {
+            return null;
+        }
+    };
+    const setStoredLang = (lang) => {
+        try {
+            localStorage.setItem("hercules-lang", lang);
+        } catch {
+            // Ignore storage errors in private mode
+        }
+    };
+
+    const urlLang = params.get("lang");
+    const savedLang = getStoredLang();
+    let currentLang =
+        urlLang === "vi" || urlLang === "en"
+            ? urlLang
+            : savedLang === "vi" || savedLang === "en"
+                ? savedLang
+                : "en";
+
     const scenesRoot = document.getElementById("scenes-root");
     const wipeLayer = document.getElementById("wipe-layer");
     const storyCopy = document.getElementById("story-copy");
     const siteHeader = document.getElementById("site-header");
     const stageLoader = document.getElementById("stage-loader");
+    const loaderLabel = stageLoader.querySelector(".loader-label");
     const brandHome = document.getElementById("brand-home");
     const openLaborsBtn = document.getElementById("open-labors");
     const openGuideBtn = document.getElementById("open-guide");
+    const langToggleBtn = document.getElementById("lang-toggle");
     const laborsDialog = document.getElementById("labors-dialog");
     const guideDialog = document.getElementById("guide-dialog");
+    const laborsDialogTitle = document.getElementById("labors-dialog-title");
+    const laborsDialogIntro = document.getElementById("labors-dialog-intro");
+    const jumpScenesHeading = document.getElementById("jump-scenes-heading");
+    const allLaborsHeading = document.getElementById("all-labors-heading");
+    const guideDialogTitle = document.getElementById("guide-dialog-title");
+    const guideDialogIntro = document.getElementById("guide-dialog-intro");
+    const backHomeLink = document.getElementById("back-home-link");
     const sceneJumpGrid = document.getElementById("scene-jump-grid");
     const laborsGrid = document.getElementById("labors-grid");
     const guideGrid = document.getElementById("guide-grid");
@@ -34,16 +68,15 @@
     };
 
     // ── Build Scene DOM & Copy DOM ───────────────────────────────────────────
-    const sceneEntries = DATA.scenes.map((sc, idx) => {
+    const sceneEntries = LABOR.scenes.map((sc, idx) => {
         const el = document.createElement("section");
         el.className = `scene scene-${sc.id}`;
         el.dataset.sceneId = sc.id;
-        el.setAttribute("aria-label", sc.label);
 
         const imgScene = document.createElement("img");
         imgScene.className = "layer-img layer-scene";
         imgScene.src = sc.layers.scene;
-        imgScene.alt = sc.label;
+        imgScene.alt = "";
         el.appendChild(imgScene);
 
         let coverTitleLayer = null;
@@ -53,7 +86,6 @@
             coverTitleLayer.className = "cover-title-layer";
             coverTitleEl = document.createElement("h1");
             coverTitleEl.className = "cover-title";
-            coverTitleEl.textContent = "HERCULES";
             coverTitleLayer.appendChild(coverTitleEl);
             el.appendChild(coverTitleLayer);
         }
@@ -78,33 +110,17 @@
         copyEl.className = `beat-copy align-${sc.align} theme-${sc.theme}`;
         copyEl.dataset.scene = sc.id;
 
-        const h2 = document.createElement("h2");
-        h2.textContent = sc.headline;
-        copyEl.appendChild(h2);
+        const h2El = document.createElement("h2");
+        copyEl.appendChild(h2El);
 
         const pEl = document.createElement("p");
-        pEl.textContent = sc.body;
         copyEl.appendChild(pEl);
 
-        if (idx === DATA.scenes.length - 1) {
-            const actions = document.createElement("div");
-            actions.className = "finale-actions";
-
-            const exploreBtn = document.createElement("button");
-            exploreBtn.type = "button";
-            exploreBtn.className = "beat-btn beat-btn-primary";
-            exploreBtn.textContent = "Explore Twelve Labors";
-            exploreBtn.addEventListener("click", () => laborsDialog.showModal());
-
-            const replayBtn = document.createElement("button");
-            replayBtn.type = "button";
-            replayBtn.className = "beat-btn beat-btn-secondary";
-            replayBtn.textContent = "Replay Adventure";
-            replayBtn.addEventListener("click", () => jumpToProgress(0));
-
-            actions.appendChild(exploreBtn);
-            actions.appendChild(replayBtn);
-            copyEl.appendChild(actions);
+        let finaleActions = null;
+        if (idx === LABOR.scenes.length - 1) {
+            finaleActions = document.createElement("div");
+            finaleActions.className = "finale-actions";
+            copyEl.appendChild(finaleActions);
         }
 
         storyCopy.appendChild(copyEl);
@@ -118,13 +134,16 @@
             imgNear,
             coverTitleLayer,
             coverTitleEl,
-            copyEl
+            copyEl,
+            h2El,
+            pEl,
+            finaleActions
         };
     });
 
     // ── Build Transition Wipe Elements ───────────────────────────────────────
     const wipeUrls = new Set();
-    DATA.scenes.forEach((sc) => {
+    LABOR.scenes.forEach((sc) => {
         if (!sc.transition) return;
         if (sc.transition.wipe) wipeUrls.add(sc.transition.wipe);
         if (sc.transition.left) wipeUrls.add(sc.transition.left);
@@ -141,63 +160,177 @@
         wipeMap.set(url, img);
     }
 
-    // ── Populate Dialogs ─────────────────────────────────────────────────────
-    DATA.scenes.forEach((sc, idx) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "jump-card";
-        btn.textContent = sc.label;
-        btn.addEventListener("click", () => {
-            laborsDialog.close();
-            const targetP = idx === 0 ? 0.045 : sc.restP;
-            jumpToProgress(targetP);
+    // ── Bilingual Rendering & Dialog Population ──────────────────────────────
+    function renderFinaleButtons(actionsEl, lang) {
+        if (!actionsEl) return;
+        const ui = ATLAS.ui[lang];
+        actionsEl.innerHTML = "";
+
+        const nextLabor = LABOR.nextLaborId
+            ? ATLAS.labors.find((l) => l.id === LABOR.nextLaborId && l.status === "available" && l.url)
+            : null;
+        const prevLabor = !nextLabor && LABOR.prevLaborId
+            ? ATLAS.labors.find((l) => l.id === LABOR.prevLaborId && l.status === "available" && l.url)
+            : null;
+
+        if (nextLabor || prevLabor) {
+            const target = nextLabor || prevLabor;
+            const prefix = nextLabor ? ui.nextLaborLabel : ui.prevLaborLabel;
+            const linkBtn = document.createElement("a");
+            linkBtn.className = "beat-btn beat-btn-primary";
+            linkBtn.href = `${target.url}?lang=${lang}`;
+            linkBtn.textContent = `${prefix}: ${target[lang].title}`;
+            actionsEl.appendChild(linkBtn);
+        }
+
+        const exploreBtn = document.createElement("button");
+        exploreBtn.type = "button";
+        exploreBtn.className = nextLabor || prevLabor ? "beat-btn beat-btn-secondary" : "beat-btn beat-btn-primary";
+        exploreBtn.textContent = ui.exploreLabors;
+        exploreBtn.addEventListener("click", () => laborsDialog.showModal());
+        actionsEl.appendChild(exploreBtn);
+
+        const replayBtn = document.createElement("button");
+        replayBtn.type = "button";
+        replayBtn.className = "beat-btn beat-btn-secondary";
+        replayBtn.textContent = ui.replayAdventure;
+        replayBtn.addEventListener("click", () => jumpToProgress(0));
+        actionsEl.appendChild(replayBtn);
+    }
+
+    function renderDialogs(lang) {
+        const ui = ATLAS.ui[lang];
+        const meta = LABOR.meta[lang];
+
+        laborsDialogTitle.textContent = ui.laborsDialogTitle;
+        laborsDialogIntro.textContent = ui.laborsDialogIntro;
+        jumpScenesHeading.textContent = `${ui.chaptersPrefix}: ${meta.laborTitle}`;
+        allLaborsHeading.textContent = ui.allLaborsHeading;
+        guideDialogTitle.textContent = ui.guideDialogTitle;
+        guideDialogIntro.textContent = ui.guideDialogIntro;
+        if (backHomeLink) backHomeLink.textContent = ui.backHome;
+
+        for (const closeBtn of document.querySelectorAll(".modal-close")) {
+            closeBtn.textContent = ui.closeBtn;
+        }
+
+        sceneJumpGrid.innerHTML = "";
+        LABOR.scenes.forEach((sc, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "jump-card";
+            btn.textContent = sc[lang].label;
+            btn.addEventListener("click", () => {
+                laborsDialog.close();
+                const targetP = idx === 0 ? 0.045 : sc.restP;
+                jumpToProgress(targetP);
+            });
+            sceneJumpGrid.appendChild(btn);
         });
-        sceneJumpGrid.appendChild(btn);
-    });
 
-    DATA.labors.forEach((labor) => {
-        const card = document.createElement("div");
-        card.className = `labor-card${labor.status === "available" ? " is-active" : ""}`;
+        laborsGrid.innerHTML = "";
+        ATLAS.labors.forEach((labor) => {
+            const isCurrent = labor.id === LABOR.id;
+            const isClickable = labor.status === "available" && labor.url && !isCurrent;
+            const card = document.createElement(isClickable ? "a" : "div");
+            card.className = `labor-card${isCurrent ? " is-active" : ""}${isClickable ? " labor-card-link" : ""}`;
+            if (isClickable) {
+                card.href = `${labor.url}?lang=${lang}`;
+            }
 
-        const title = document.createElement("h3");
-        title.textContent = labor.title;
-        card.appendChild(title);
+            const loc = labor[lang];
+            const title = document.createElement("h3");
+            title.textContent = loc.title;
+            card.appendChild(title);
 
-        const meta = document.createElement("div");
-        meta.className = "labor-meta";
-        meta.textContent = `${labor.location} | ${labor.beast}`;
-        card.appendChild(meta);
+            const metaEl = document.createElement("div");
+            metaEl.className = "labor-meta";
+            metaEl.textContent = `${loc.location} | ${loc.beast}`;
+            card.appendChild(metaEl);
 
-        const sum = document.createElement("p");
-        sum.textContent = labor.summary;
-        card.appendChild(sum);
+            const sum = document.createElement("p");
+            sum.textContent = loc.summary;
+            card.appendChild(sum);
 
-        const status = document.createElement("span");
-        status.className = "labor-status";
-        status.textContent = labor.status === "available" ? "Playing Now" : "Coming Soon";
-        card.appendChild(status);
+            const status = document.createElement("span");
+            status.className = "labor-status";
+            status.textContent = isCurrent ? ui.playingNow : isClickable ? ui.readAdventure : ui.comingSoon;
+            card.appendChild(status);
 
-        laborsGrid.appendChild(card);
-    });
+            laborsGrid.appendChild(card);
+        });
 
-    DATA.fieldGuide.forEach((item) => {
-        const card = document.createElement("div");
-        card.className = "guide-card";
-        const h3 = document.createElement("h3");
-        h3.textContent = item.title;
-        const pEl = document.createElement("p");
-        pEl.textContent = item.text;
-        card.appendChild(h3);
-        card.appendChild(pEl);
-        guideGrid.appendChild(card);
-    });
+        guideGrid.innerHTML = "";
+        (LABOR.fieldGuide[lang] || []).forEach((item) => {
+            const card = document.createElement("div");
+            card.className = "guide-card";
+            const h3 = document.createElement("h3");
+            h3.textContent = item.title;
+            const pEl = document.createElement("p");
+            pEl.textContent = item.text;
+            card.appendChild(h3);
+            card.appendChild(pEl);
+            guideGrid.appendChild(card);
+        });
+    }
+
+    function applyLanguage(lang, persist = false) {
+        currentLang = lang;
+        const ui = ATLAS.ui[lang];
+        const meta = LABOR.meta[lang];
+
+        document.documentElement.lang = lang;
+        document.title = meta.pageTitle;
+        if (loaderLabel) loaderLabel.textContent = ui.loaderLabel;
+        brandHome.textContent = ui.brandName;
+        openLaborsBtn.textContent = ui.laborsBtn;
+        openGuideBtn.textContent = ui.guideBtn;
+        if (langToggleBtn) {
+            langToggleBtn.textContent = ui.langToggleText;
+            langToggleBtn.setAttribute("aria-label", ui.langToggleAria);
+        }
+
+        sceneEntries.forEach((entry) => {
+            const sc = entry.data;
+            const loc = sc[lang];
+            entry.el.setAttribute("aria-label", loc.label);
+            entry.imgScene.alt = loc.label;
+            if (entry.coverTitleEl) {
+                entry.coverTitleEl.textContent = meta.coverTitle;
+            }
+            entry.h2El.textContent = loc.headline;
+            entry.pEl.textContent = loc.body;
+            if (entry.finaleActions) {
+                renderFinaleButtons(entry.finaleActions, lang);
+            }
+        });
+
+        renderDialogs(lang);
+
+        if (persist) {
+            setStoredLang(lang);
+            if (!isScreenshot && window.history && window.history.replaceState) {
+                const nextUrl = new URL(window.location.href);
+                nextUrl.searchParams.set("lang", lang);
+                window.history.replaceState(null, "", nextUrl.toString());
+            }
+        }
+        if (isScreenshot && document.body.id === "screenshot-ready") {
+            populateQaBoxes();
+        }
+    }
 
     // ── Dialog & Navigation Controls ─────────────────────────────────────────
     openLaborsBtn.addEventListener("click", () => laborsDialog.showModal());
     openGuideBtn.addEventListener("click", () => guideDialog.showModal());
     brandHome.addEventListener("click", () => jumpToProgress(0));
+    if (langToggleBtn) {
+        langToggleBtn.addEventListener("click", () => {
+            const nextLang = currentLang === "en" ? "vi" : "en";
+            applyLanguage(nextLang, true);
+        });
+    }
 
-    // Light-dismiss fallback for browsers without native dialog closedby support
     if (!("closedBy" in HTMLDialogElement.prototype)) {
         const isOutsideDialog = (e, dialog) => {
             const r = dialog.getBoundingClientRect();
@@ -238,10 +371,9 @@
         });
     }
 
-    // Keyboard stepping between scenes (ignored when any dialog is open)
     window.addEventListener("keydown", (e) => {
         if (laborsDialog.open || guideDialog.open) return;
-        const stops = [0, 0.045, ...DATA.scenes.slice(1).map((s) => s.restP)];
+        const stops = [0, 0.045, ...LABOR.scenes.slice(1).map((s) => s.restP)];
         const cur = getScrollProgress();
 
         if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") {
@@ -280,8 +412,8 @@
 
     // ── Scene Window & Rendering Helpers ─────────────────────────────────────
     function getSceneWindow(idx) {
-        const start = idx === 0 ? 0 : DATA.scenes[idx - 1].transition.start;
-        const end = idx === DATA.scenes.length - 1 ? 1 : DATA.scenes[idx].transition.end;
+        const start = idx === 0 ? 0 : LABOR.scenes[idx - 1].transition.start;
+        const end = idx === LABOR.scenes.length - 1 ? 1 : LABOR.scenes[idx].transition.end;
         return { start, end };
     }
 
@@ -294,12 +426,10 @@
         const bgTy = -drift * 0.6 - py * 0.25 * rm;
         entry.imgScene.style.transform = `translate3d(${bgTx.toFixed(3)}%, ${bgTy.toFixed(3)}%, 0) scale(${bgScale.toFixed(4)})`;
 
-        // Midground moves ~1.8x faster; outward-safe bottom/side tuck
         const midTx = -drift * 2.5 + px * 0.65 * rm;
         const midTy = Math.max(-0.4, -drift * 1.1) + Math.max(0, py * 0.4 * rm);
         entry.imgMid.style.transform = `translate3d(${midTx.toFixed(3)}%, ${midTy.toFixed(3)}%, 0) scale(1.03)`;
 
-        // Near-lens frame moves ~2.8x faster with opposing pointer parallax
         const nearTx = -drift * 3.8 + px * 1.25 * rm;
         const nearTy = -drift * 1.6 + py * 0.85 * rm;
         entry.imgNear.style.transform = `translate3d(${nearTx.toFixed(3)}%, ${nearTy.toFixed(3)}%, 0) scale(1.05)`;
@@ -324,7 +454,6 @@
         let op = 0;
 
         if (idx === 0) {
-            // S1: Cover title visible at p=0; fades before beat copy arrives at 0.032..0.074
             const titleOp = 1 - smoothstep(0.018, 0.038, p);
             if (entry.coverTitleLayer) {
                 const titleShift = forceReducedMotion ? 0 : smoothstep(0, 0.04, p) * -28;
@@ -333,11 +462,11 @@
                 entry.coverTitleLayer.style.transform = `translate3d(0, ${titleShift.toFixed(1)}px, 0)`;
             }
             op = smoothstep(0.026, 0.040, p) * (1 - smoothstep(0.068, 0.082, p));
-        } else if (idx === DATA.scenes.length - 1) {
+        } else if (idx === LABOR.scenes.length - 1) {
             const win = getSceneWindow(idx);
             op = smoothstep(win.start + 0.018, win.start + 0.042, p);
         } else {
-            const prevEnd = DATA.scenes[idx - 1].transition.end;
+            const prevEnd = LABOR.scenes[idx - 1].transition.end;
             const transStart = sc.transition.start;
             op = smoothstep(prevEnd - 0.006, prevEnd + 0.016, p) *
                 (1 - smoothstep(transStart - 0.014, transStart + 0.002, p));
@@ -346,7 +475,7 @@
         if (op > 0.01) {
             entry.copyEl.style.visibility = "visible";
             entry.copyEl.style.opacity = op.toFixed(3);
-            entry.copyEl.style.pointerEvents = idx === DATA.scenes.length - 1 && op > 0.6 ? "auto" : "none";
+            entry.copyEl.style.pointerEvents = idx === LABOR.scenes.length - 1 && op > 0.6 ? "auto" : "none";
         } else {
             entry.copyEl.style.visibility = "hidden";
             entry.copyEl.style.opacity = "0";
@@ -355,13 +484,11 @@
     }
 
     function render(p) {
-        // Reset all wipe layers first
         for (const wImg of wipeMap.values()) {
             wImg.style.visibility = "hidden";
             wImg.style.transform = "none";
         }
 
-        // Determine active scene for header ink theme & chrome reveal
         const showChrome = p > 0.032;
         if (showChrome) {
             siteHeader.classList.remove("header-hidden");
@@ -373,32 +500,29 @@
             siteHeader.setAttribute("inert", "");
         }
 
-        // Check if currently inside a transition window [trans.start, trans.end]
         let activeTransIdx = -1;
-        for (let i = 0; i < DATA.scenes.length - 1; i++) {
-            const tr = DATA.scenes[i].transition;
+        for (let i = 0; i < LABOR.scenes.length - 1; i++) {
+            const tr = LABOR.scenes[i].transition;
             if (p >= tr.start && p <= tr.end) {
                 activeTransIdx = i;
                 break;
             }
         }
 
-        // Track dominant scene for header dark/light ink
-        let dominantIdx = DATA.scenes.length - 1;
-        for (let i = 0; i < DATA.scenes.length - 1; i++) {
-            const tr = DATA.scenes[i].transition;
+        let dominantIdx = LABOR.scenes.length - 1;
+        for (let i = 0; i < LABOR.scenes.length - 1; i++) {
+            const tr = LABOR.scenes[i].transition;
             if (p < tr.end) {
                 dominantIdx = p >= (tr.start + tr.end) / 2 ? i + 1 : i;
                 break;
             }
         }
-        if (DATA.scenes[dominantIdx].theme === "dark") {
+        if (LABOR.scenes[dominantIdx].theme === "dark") {
             siteHeader.classList.add("header-dark-ink");
         } else {
             siteHeader.classList.remove("header-dark-ink");
         }
 
-        // Hide scenes outside their active window
         for (const entry of sceneEntries) {
             const win = getSceneWindow(entry.idx);
             if (p < win.start || p > win.end) {
@@ -407,10 +531,9 @@
         }
 
         if (activeTransIdx === -1) {
-            // Pure rest window for single scene
-            let restIdx = DATA.scenes.length - 1;
-            for (let i = 0; i < DATA.scenes.length - 1; i++) {
-                if (p < DATA.scenes[i].transition.start) {
+            let restIdx = LABOR.scenes.length - 1;
+            for (let i = 0; i < LABOR.scenes.length - 1; i++) {
+                if (p < LABOR.scenes[i].transition.start) {
                     restIdx = i;
                     break;
                 }
@@ -432,7 +555,6 @@
             return;
         }
 
-        // ── Active Transition [trans.start .. trans.end] ──────────────────────
         const outEntry = sceneEntries[activeTransIdx];
         const inEntry = sceneEntries[activeTransIdx + 1];
         const tr = outEntry.data.transition;
@@ -472,7 +594,6 @@
         }
 
         if (tr.type === "wipe-rl") {
-            // Solid vertical spine moves right->left: center from 118% to -18%
             const tx = lerp(68, -68, t);
             const seamX = clamp(50 + tx, 0, 100);
 
@@ -497,7 +618,6 @@
         }
 
         if (tr.type === "wipe-lr") {
-            // Solid vertical trunk moves left->right: center from -18% to 118%
             const tx = lerp(-68, 68, t);
             const rightClip = clamp(100 - (50 + tx), 0, 100);
 
@@ -522,7 +642,6 @@
         }
 
         if (tr.type === "wipe-bt") {
-            // Solid horizontal ledge moves bottom->top: center from 119% to -19%
             const ty = lerp(69, -69, t);
             const seamY = clamp(50 + ty, 0, 100);
 
@@ -547,7 +666,6 @@
         }
 
         if (tr.type === "doors") {
-            // Close doors (0..0.42), hold closed with 1% overlap & swap at 0.50 (0.42..0.58), open (0.58..1)
             let doorOffset = 0;
             if (t < 0.42) {
                 doorOffset = lerp(52, 0, smoothstep(0, 0.42, t));
@@ -686,6 +804,8 @@
     }
 
     async function boot() {
+        applyLanguage(currentLang, false);
+
         const initialP = getScrollProgress();
         render(initialP);
 

@@ -190,9 +190,9 @@
         "cta": "Find Flowers"
     },
     {
-        "id": "hercules-nemean-lion",
-        "title": "Hercules: The Nemean Lion",
-        "description": "An interactive 2.5D parallax adventure through Hercules' first great labor, built for young readers ages 10-13.",
+        "id": "hercules",
+        "title": "The Twelve Labors of Hercules",
+        "description": "Interactive 2.5D parallax adventures through the Labors of Hercules in English & Vietnamese (ages 10-13).",
         "url": "hercules/index.html",
         "category": "story",
         "color": "amber",

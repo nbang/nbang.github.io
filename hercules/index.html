@@ -8,7 +8,7 @@
     <title>Hercules: The Nemean Lion</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
     <script>
         if (new URLSearchParams(window.location.search).get("screenshot") === "1") {
@@ -20,7 +20,7 @@
 <body>
     <div id="stage-loader" aria-live="polite">
         <div class="loader-emblem" aria-hidden="true"></div>
-        <p class="loader-label">Preparing the Valley of Nemea...</p>
+        <p class="loader-label">Preparing the adventure...</p>
     </div>
 
     <header id="site-header" class="header-hidden" inert>
@@ -28,6 +28,7 @@
         <div class="header-actions">
             <button id="open-labors" class="nav-cta" type="button">Twelve Labors</button>
             <button id="open-guide" class="nav-cta nav-cta-secondary" type="button">Myth Facts</button>
+            <button id="lang-toggle" class="nav-cta nav-lang" type="button" aria-label="Switch to Vietnamese">VI</button>
         </div>
     </header>
 
@@ -49,8 +50,8 @@
                     <button class="modal-close" type="submit" aria-label="Close Twelve Labors" autofocus>Close</button>
                 </form>
             </div>
-            <p class="modal-intro">
-                Jump straight to any chapter of the Nemean Lion adventure below, or preview the eleven quests waiting next on Hercules's journey.
+            <p id="labors-dialog-intro" class="modal-intro">
+                Jump straight to any chapter of the current quest below, or open another completed Labor on Hercules's legendary journey.
             </p>
             <section class="modal-section" aria-labelledby="jump-scenes-heading">
                 <h2 id="jump-scenes-heading" class="modal-subheading">Chapters: The Nemean Lion</h2>
@@ -71,17 +72,18 @@
                     <button class="modal-close" type="submit" aria-label="Close Myth Facts" autofocus>Close</button>
                 </form>
             </div>
-            <p class="modal-intro">
-                Discover the real Greek geography, ancient gear, and clever problem-solving behind Hercules's first victory.
+            <p id="guide-dialog-intro" class="modal-intro">
+                Discover the real Greek geography, ancient gear, and clever problem-solving behind Hercules's victory.
             </p>
             <div id="guide-grid" class="guide-grid"></div>
             <div class="modal-footer-links">
-                <a href="../index.html" class="back-home-link">Back to Bang's Tools</a>
+                <a id="back-home-link" href="../index.html" class="back-home-link">Back to Bang's Tools</a>
             </div>
         </div>
     </dialog>
 
-    <script src="labors-data.js"></script>
+    <script src="data/atlas.js"></script>
+    <script src="data/nemean-lion.js"></script>
     <script src="app.js"></script>
 </body>
 

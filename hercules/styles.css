@@ -13,6 +13,10 @@
     --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+html[lang="vi"] {
+    --font-display: "Playfair Display", Georgia, serif;
+}
+
 *,
 *::before,
 *::after {
@@ -32,6 +36,10 @@ body {
 
 .qa-screenshot #stage-loader {
     display: none !important;
+}
+
+.qa-screenshot #site-header {
+    transition: none !important;
 }
 
 #stage-loader {
@@ -115,7 +123,7 @@ body {
 
 .brand-mark {
     border: 1px solid rgba(217, 161, 59, 0.52);
-    background-color: rgba(20, 26, 36, 0.92);
+    background-color: rgba(20, 26, 36, 0.96);
     padding: 8px 14px;
     font-family: var(--font-display);
     font-size: clamp(1rem, min(1.5vw, 2.4dvh), 1.3rem);
@@ -157,6 +165,14 @@ body {
 
 .nav-cta-secondary {
     border-color: rgba(250, 244, 230, 0.48);
+}
+
+.nav-lang {
+    min-width: 46px;
+    padding: 10px 12px;
+    text-align: center;
+    border-color: rgba(217, 161, 59, 0.75);
+    color: var(--gold-bright);
 }
 
 /* ── Fixed Stage & Shared 16:9 Overscan Container ─────────────────────────── */
@@ -234,6 +250,19 @@ body {
     color: var(--ink-light);
 }
 
+.scene-c1 .cover-title-layer::before {
+    content: "";
+    position: absolute;
+    inset: -60px 10vw -50px 10vw;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(closest-side, rgba(22, 31, 46, 0.72) 0%, rgba(22, 31, 46, 0.44) 56%, rgba(22, 31, 46, 0) 100%);
+}
+
+.scene-c1 .cover-title {
+    text-shadow: 0 3px 20px rgba(16, 23, 36, 0.78), 0 1px 4px rgba(16, 23, 36, 0.85);
+}
+
 .layer-mid {
     z-index: 3;
 }
@@ -307,6 +336,38 @@ body {
     background: radial-gradient(closest-side, rgba(29, 35, 50, 0.86) 0%, rgba(29, 35, 50, 0.74) 58%, rgba(29, 35, 50, 0) 100%);
 }
 
+/* Hydra cover reading beat (keeps strictly inside X=24%..57% clear of aqueduct ruins on right) */
+.beat-copy.align-cover-hydra {
+    left: clamp(210px, 24vw, 360px);
+    top: clamp(72px, 8.5dvh, 96px);
+    max-width: min(36vw, 470px);
+}
+
+.beat-copy.align-cover-hydra::before {
+    content: "";
+    position: absolute;
+    inset: -44px -72px -84px -72px;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(closest-side, rgba(28, 36, 48, 0.86) 0%, rgba(28, 36, 48, 0.74) 58%, rgba(28, 36, 48, 0) 100%);
+}
+
+/* Hind cover reading beat (keeps strictly inside x=7%..47% clear of Hind antlers at x=53%+) */
+.beat-copy.align-cover-hind {
+    left: clamp(48px, 7vw, 120px);
+    top: clamp(72px, 8.5dvh, 96px);
+    max-width: min(40vw, 490px);
+}
+
+.beat-copy.align-cover-hind::before {
+    content: "";
+    position: absolute;
+    inset: -52px -92px -96px -92px;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(closest-side, rgba(18, 25, 38, 0.94) 0%, rgba(18, 25, 38, 0.86) 66%, rgba(18, 25, 38, 0) 100%);
+}
+
 /* S2 & S6 Left calm wall / dusk sky */
 .beat-copy.align-left {
     left: clamp(28px, 5vw, 72px);
@@ -320,6 +381,22 @@ body {
     max-width: min(40vw, 510px);
 }
 
+/* Narrow left pocket for C8 glade (clears Artemis at x=39%+) */
+.beat-copy.align-left-narrow {
+    left: clamp(28px, 4.2vw, 58px);
+    top: clamp(84px, 12dvh, 130px);
+    max-width: min(32vw, 410px);
+}
+
+.beat-copy.align-left-narrow::before {
+    content: "";
+    position: absolute;
+    inset: -38px -56px -68px -56px;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(closest-side, rgba(18, 28, 24, 0.86) 0%, rgba(18, 28, 24, 0.7) 58%, rgba(18, 28, 24, 0) 100%);
+}
+
 /* S3 & S5 Right calm wall / forest hollow */
 .beat-copy.align-right {
     right: clamp(28px, 5vw, 72px);
@@ -327,11 +404,27 @@ body {
     max-width: min(39vw, 500px);
 }
 
-/* S8 Right cave interior wall */
+/* S8 & H7 Right cave/cliff interior pocket */
 .beat-copy.align-right-cave {
     right: clamp(28px, 4.5vw, 64px);
     top: clamp(88px, 16dvh, 165px);
     max-width: min(34vw, 460px);
+}
+
+/* H3 Right shadowed coastal cliff pocket */
+.beat-copy.align-right-cliff {
+    right: clamp(28px, 4.5vw, 64px);
+    top: clamp(84px, 12dvh, 136px);
+    max-width: min(34vw, 450px);
+}
+
+.beat-copy.align-right-cliff::before {
+    content: "";
+    position: absolute;
+    inset: -38px -56px -68px -56px;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(closest-side, rgba(28, 31, 36, 0.84) 0%, rgba(28, 31, 36, 0.68) 58%, rgba(28, 31, 36, 0) 100%);
 }
 
 /* S4 Bright morning watercolor sky (stays strictly above Y=45% cliff) */
@@ -379,11 +472,37 @@ body {
     line-height: 1.48;
 }
 
-/* S9 Finale left twilight sky */
+/* S9 & H9 Finale left twilight sky */
 .beat-copy.align-finale {
     left: clamp(28px, 5vw, 72px);
     top: clamp(84px, 13dvh, 140px);
     max-width: min(42vw, 530px);
+}
+
+/* C9 Finale bottom-left shadowed stone stairs (clears figures & leaping Hind in upper half) */
+.beat-copy.align-finale-hind {
+    left: clamp(28px, 5vw, 72px);
+    top: auto;
+    bottom: clamp(14px, 2.2dvh, 32px);
+    max-width: min(46vw, 560px);
+}
+
+.beat-copy.align-finale-hind h2 {
+    margin-bottom: clamp(8px, 1dvh, 14px);
+    font-size: clamp(1.4rem, min(2.7vw, 4.3dvh), 2.65rem);
+}
+
+.beat-copy.align-finale-hind .finale-actions {
+    margin-top: clamp(10px, 1.4dvh, 18px);
+}
+
+.beat-copy.align-finale-hind::before {
+    content: "";
+    position: absolute;
+    inset: -56px -78px -52px -78px;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(closest-side, rgba(20, 25, 36, 0.94) 0%, rgba(20, 25, 36, 0.84) 66%, rgba(20, 25, 36, 0) 100%);
 }
 
 .finale-actions {
@@ -394,6 +513,8 @@ body {
 }
 
 .beat-btn {
+    display: inline-block;
+    text-decoration: none;
     pointer-events: auto;
     cursor: pointer;
     border-radius: 6px;
@@ -547,10 +668,19 @@ dialog {
 
 .labor-card,
 .guide-card {
+    display: block;
+    text-decoration: none;
     border: 1px solid rgba(250, 244, 230, 0.14);
     border-radius: 10px;
     background: var(--modal-card);
     padding: 14px 16px;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.labor-card-link:hover {
+    border-color: var(--gold-bright);
+    background: #2C374C;
+    transform: translateY(-2px);
 }
 
 .labor-card.is-active {
@@ -617,7 +747,9 @@ dialog {
 
 @media (max-width: 768px) {
     #site-header {
-        padding: 14px 16px 0;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 12px 12px 0;
     }
 
     .cover-title-layer {
@@ -630,36 +762,112 @@ dialog {
     }
 
     .brand-mark {
-        padding: 6px 10px;
-        font-size: 0.92rem;
+        padding: 5px 8px;
+        font-size: 0.82rem;
+        letter-spacing: 0.1em;
+    }
+
+    .header-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 5px;
     }
 
     .nav-cta {
         white-space: nowrap;
-        padding: 7px 10px;
-        font-size: 0.76rem;
+        padding: 6px 8px;
+        font-size: 0.68rem;
     }
 
-    .scene-s9 {
+    .nav-lang {
+        min-width: 30px;
+        padding: 6px 7px;
+    }
+
+    .scene-s9,
+    .scene-h9 {
         transform: translateX(-26%);
+    }
+
+    .scene-c1 {
+        transform: translateX(-14%);
+    }
+
+    .scene-c1 .cover-title-layer {
+        top: 8.5%;
+        left: 28%;
+        right: 0;
+    }
+
+    .scene-c1 .cover-title {
+        padding: 0;
+        font-size: clamp(2.1rem, 9.5vw, 2.85rem);
+    }
+
+    .scene-c2 {
+        transform: translateX(-22%);
+    }
+
+    .scene-c3 {
+        transform: translateX(25%);
+    }
+
+    .scene-c4 {
+        transform: translateX(-24%);
+    }
+
+    .scene-c5 {
+        transform: translateX(-20%);
+    }
+
+    .scene-c6 {
+        transform: translateX(-18%);
+    }
+
+    .scene-c7 {
+        transform: translateX(16%);
+    }
+
+    .scene-c8 {
+        transform: translateX(-18%);
+    }
+
+    .scene-c9 {
+        transform: translateX(8%);
     }
 
     .beat-copy,
     .beat-copy.align-cover,
+    .beat-copy.align-cover-hydra,
+    .beat-copy.align-cover-hind,
     .beat-copy.align-left,
     .beat-copy.align-left-high,
+    .beat-copy.align-left-narrow,
     .beat-copy.align-right,
     .beat-copy.align-right-cave,
+    .beat-copy.align-right-cliff,
     .beat-copy.align-upper-sky,
-    .beat-copy.align-upper-left-compact,
-    .beat-copy.align-finale {
+    .beat-copy.align-upper-left-compact {
         left: 16px;
         right: 16px;
-        top: 84px;
+        top: 76px;
         max-width: none;
         padding: 16px 18px;
         border-radius: 10px;
         background: rgba(20, 26, 36, 0.82);
+        backdrop-filter: blur(6px);
+    }
+
+    .beat-copy.align-finale,
+    .beat-copy.align-finale-hind {
+        left: 16px;
+        right: 16px;
+        top: auto;
+        bottom: 16px;
+        max-width: none;
+        padding: 14px 16px;
+        border-radius: 10px;
+        background: rgba(20, 26, 36, 0.84);
         backdrop-filter: blur(6px);
     }
 

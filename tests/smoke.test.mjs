@@ -13,7 +13,7 @@
 
 import puppeteer from 'puppeteer';
 import { createServer } from 'http';
-import { readFileSync, existsSync } from 'fs';
+import { readFileSync, existsSync, readdirSync } from 'fs';
 import { extname, join } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -59,13 +59,21 @@ function startServer() {
 }
 
 // ── Pages to test ─────────────────────────────────────────────────────────────
-// Built from tools-manifest.json plus the two category index pages.
+// Built from tools-manifest.json, category index pages, and hercules/*.html sub-pages.
 function getPagesToTest() {
     const manifest = JSON.parse(readFileSync(join(ROOT, 'tools-manifest.json'), 'utf8'));
+    const herculesDir = join(ROOT, 'hercules');
+    const herculesPages = existsSync(herculesDir)
+        ? readdirSync(herculesDir)
+            .filter(f => f.endsWith('.html'))
+            .sort()
+            .map(f => ({ id: `hercules-${f.replace(/\.html$/, '')}`, url: `/hercules/${f}` }))
+        : [];
     const pages = [
         { id: 'home', url: '/' },
         { id: 'pdf-tools-index', url: '/pdf_tools/index.html' },
         { id: 'image-tools-index', url: '/image_tools/index.html' },
+        ...herculesPages,
         ...manifest.map(t => ({ id: t.id, url: `/${t.url}` })),
     ];
     // Deduplicate by URL
