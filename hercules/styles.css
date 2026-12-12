@@ -251,7 +251,9 @@ body {
 }
 
 .scene-c1 .cover-title-layer::before,
-.scene-b1 .cover-title-layer::before {
+.scene-b1 .cover-title-layer::before,
+.scene-a1 .cover-title-layer::before,
+.scene-f1 .cover-title-layer::before {
     content: "";
     position: absolute;
     inset: -60px 10vw -50px 10vw;
@@ -261,7 +263,9 @@ body {
 }
 
 .scene-c1 .cover-title,
-.scene-b1 .cover-title {
+.scene-b1 .cover-title,
+.scene-a1 .cover-title,
+.scene-f1 .cover-title {
     text-shadow: 0 3px 20px rgba(16, 23, 36, 0.78), 0 1px 4px rgba(16, 23, 36, 0.85);
 }
 
@@ -269,7 +273,11 @@ body {
 .scene-s9::after,
 .scene-h8::after,
 .scene-c2::after,
-.scene-c4::after {
+.scene-c4::after,
+.scene-a2::after,
+.scene-a8::after,
+.scene-f4::after,
+.scene-f6::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -302,6 +310,26 @@ body {
         rgba(14, 18, 26, 0.44) 0%,
         rgba(14, 18, 26, 0.30) 54%,
         rgba(14, 18, 26, 0) 88%
+    );
+}
+
+.scene-a8::after,
+.scene-f6::after {
+    background: radial-gradient(
+        ellipse 56% 58% at 22% 26%,
+        rgba(14, 20, 28, 0.58) 0%,
+        rgba(14, 20, 28, 0.42) 54%,
+        rgba(14, 20, 28, 0) 88%
+    );
+}
+
+.scene-a2::after,
+.scene-f4::after {
+    background: radial-gradient(
+        ellipse 64% 66% at 24% 30%,
+        rgba(16, 24, 22, 0.56) 0%,
+        rgba(16, 24, 22, 0.40) 56%,
+        rgba(16, 24, 22, 0) 92%
     );
 }
 
@@ -955,6 +983,49 @@ dialog {
 
     .scene-b9 {
         transform: translateX(-4.5%);
+    }
+
+    .scene-a1,
+    .scene-f1 {
+        transform: translateX(-14%);
+    }
+
+    .scene-a1 .cover-title-layer,
+    .scene-f1 .cover-title-layer {
+        top: 8.5%;
+        left: 28%;
+        right: 0;
+    }
+
+    .scene-a1 .cover-title,
+    .scene-f1 .cover-title {
+        padding: 0;
+        font-size: clamp(2.1rem, 9.5vw, 2.85rem);
+    }
+
+    .scene-a2,
+    .scene-a4,
+    .scene-a5,
+    .scene-a6,
+    .scene-a8,
+    .scene-f2,
+    .scene-f4,
+    .scene-f5,
+    .scene-f6,
+    .scene-f8 {
+        transform: translateX(-18%);
+    }
+
+    .scene-a3,
+    .scene-a7,
+    .scene-f3,
+    .scene-f7 {
+        transform: translateX(16%);
+    }
+
+    .scene-a9,
+    .scene-f9 {
+        transform: translateX(18%);
     }
 
     .beat-copy,

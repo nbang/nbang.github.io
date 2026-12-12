@@ -118,8 +118,8 @@ window.HERCULES_ATLAS = {
         },
         {
             id: "augean-stables",
-            url: null,
-            status: "upcoming",
+            url: "augean-stables.html",
+            status: "available",
             en: {
                 title: "The Augean Stables",
                 location: "Kingdom of Elis",
@@ -135,8 +135,8 @@ window.HERCULES_ATLAS = {
         },
         {
             id: "stymphalian-birds",
-            url: null,
-            status: "upcoming",
+            url: "stymphalian-birds.html",
+            status: "available",
             en: {
                 title: "The Stymphalian Birds",
                 location: "Lake Stymphalia",

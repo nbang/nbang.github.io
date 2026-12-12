@@ -1,7 +1,7 @@
 window.HERCULES_LABOR = {
     id: "erymanthian-boar",
     prevLaborId: "ceryneian-hind",
-    nextLaborId: null,
+    nextLaborId: "augean-stables",
     meta: {
         en: {
             pageTitle: "Hercules: The Erymanthian Boar",
