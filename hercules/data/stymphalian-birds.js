@@ -1,7 +1,7 @@
 window.HERCULES_LABOR = {
     id: "stymphalian-birds",
     prevLaborId: "augean-stables",
-    nextLaborId: null,
+    nextLaborId: "cretan-bull",
     meta: {
         en: {
             pageTitle: "Hercules: The Stymphalian Birds",

@@ -152,8 +152,8 @@ window.HERCULES_ATLAS = {
         },
         {
             id: "cretan-bull",
-            url: null,
-            status: "upcoming",
+            url: "cretan-bull.html",
+            status: "available",
             en: {
                 title: "The Cretan Bull",
                 location: "Island of Crete",
@@ -169,8 +169,8 @@ window.HERCULES_ATLAS = {
         },
         {
             id: "mares-of-diomedes",
-            url: null,
-            status: "upcoming",
+            url: "mares-of-diomedes.html",
+            status: "available",
             en: {
                 title: "The Mares of Diomedes",
                 location: "Coast of Thrace",
@@ -186,8 +186,8 @@ window.HERCULES_ATLAS = {
         },
         {
             id: "belt-of-hippolyta",
-            url: null,
-            status: "upcoming",
+            url: "belt-of-hippolyta.html",
+            status: "available",
             en: {
                 title: "The Belt of Hippolyta",
                 location: "Themiscyra by the Black Sea",
