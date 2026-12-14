@@ -203,8 +203,8 @@ window.HERCULES_ATLAS = {
         },
         {
             id: "cattle-of-geryon",
-            url: null,
-            status: "upcoming",
+            url: "cattle-of-geryon.html",
+            status: "available",
             en: {
                 title: "The Cattle of Geryon",
                 location: "Western Island of Erytheia",
@@ -220,8 +220,8 @@ window.HERCULES_ATLAS = {
         },
         {
             id: "apples-of-hesperides",
-            url: null,
-            status: "upcoming",
+            url: "apples-of-hesperides.html",
+            status: "available",
             en: {
                 title: "The Apples of the Hesperides",
                 location: "Garden at the Edge of the World",
@@ -237,8 +237,8 @@ window.HERCULES_ATLAS = {
         },
         {
             id: "guarding-cerberus",
-            url: null,
-            status: "upcoming",
+            url: "guarding-cerberus.html",
+            status: "available",
             en: {
                 title: "Guarding Cerberus",
                 location: "Gates of the Underworld",

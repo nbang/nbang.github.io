@@ -256,7 +256,10 @@ body {
 .scene-f1 .cover-title-layer::before,
 .scene-k1 .cover-title-layer::before,
 .scene-m1 .cover-title-layer::before,
-.scene-g1 .cover-title-layer::before {
+.scene-g1 .cover-title-layer::before,
+.scene-r1 .cover-title-layer::before,
+.scene-p1 .cover-title-layer::before,
+.scene-d1 .cover-title-layer::before {
     content: "";
     position: absolute;
     inset: -60px 10vw -50px 10vw;
@@ -271,7 +274,10 @@ body {
 .scene-f1 .cover-title,
 .scene-k1 .cover-title,
 .scene-m1 .cover-title,
-.scene-g1 .cover-title {
+.scene-g1 .cover-title,
+.scene-r1 .cover-title,
+.scene-p1 .cover-title,
+.scene-d1 .cover-title {
     text-shadow: 0 3px 20px rgba(16, 23, 36, 0.78), 0 1px 4px rgba(16, 23, 36, 0.85);
 }
 
@@ -895,9 +901,9 @@ dialog {
 
 @media (max-width: 768px) {
     #site-header {
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         gap: 6px;
-        padding: 12px 12px 0;
+        padding: 10px 10px 0;
     }
 
     .cover-title-layer {
@@ -910,26 +916,28 @@ dialog {
     }
 
     .brand-mark {
-        padding: 5px 8px;
-        font-size: 0.82rem;
-        letter-spacing: 0.1em;
+        padding: 4px 7px;
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
     }
 
     .header-actions {
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         justify-content: flex-end;
-        gap: 5px;
+        gap: 4px;
+        min-width: 0;
     }
 
     .nav-cta {
         white-space: nowrap;
-        padding: 6px 8px;
-        font-size: 0.68rem;
+        padding: 5px 6px;
+        font-size: 0.6rem;
+        letter-spacing: 0.02em;
     }
 
     .nav-lang {
-        min-width: 30px;
-        padding: 6px 7px;
+        min-width: 26px;
+        padding: 5px 6px;
     }
 
     .scene-s9,
@@ -1124,8 +1132,62 @@ dialog {
 
     .scene-k9,
     .scene-m9,
-    .scene-g9 {
+    .scene-g9,
+    .scene-r9,
+    .scene-p9 {
         transform: translateX(15%);
+    }
+
+    .scene-d9 {
+        transform: translate(12%, 3.5%);
+    }
+
+    .scene-r1,
+    .scene-p1,
+    .scene-d1 {
+        transform: translateX(-14%);
+    }
+
+    .scene-r1 .cover-title-layer,
+    .scene-p1 .cover-title-layer,
+    .scene-d1 .cover-title-layer {
+        top: 8.5%;
+        left: 28%;
+        right: 0;
+    }
+
+    .scene-r1 .cover-title,
+    .scene-p1 .cover-title,
+    .scene-d1 .cover-title {
+        padding: 0;
+        font-size: clamp(2.1rem, 9.5vw, 2.85rem);
+    }
+
+    .scene-r2,
+    .scene-r4,
+    .scene-r5,
+    .scene-r6,
+    .scene-r8,
+    .scene-p2,
+    .scene-p4,
+    .scene-p5,
+    .scene-p6,
+    .scene-p8,
+    .scene-d2,
+    .scene-d4,
+    .scene-d5,
+    .scene-d6,
+    .scene-d8 {
+        transform: translateX(-18%);
+    }
+
+    .scene-r3,
+    .scene-r7,
+    .scene-p3,
+    .scene-p7,
+    .scene-d3,
+    .scene-d7 {
+        transform: translateX(16%);
     }
 
     .beat-copy,

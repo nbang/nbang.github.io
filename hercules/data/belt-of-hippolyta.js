@@ -1,7 +1,7 @@
 window.HERCULES_LABOR = {
     id: "belt-of-hippolyta",
     prevLaborId: "mares-of-diomedes",
-    nextLaborId: null,
+    nextLaborId: "cattle-of-geryon",
     meta: {
         en: {
             pageTitle: "Hercules: The Belt of Hippolyta",
