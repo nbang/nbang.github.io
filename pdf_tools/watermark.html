@@ -15,7 +15,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Watermark PDF - Bang's Tools</title>
-    <meta name="description" content="Stamp an image or text over your PDF in seconds. Choose the typography, transparency and position." />
+    <meta name="description" content="Stamp an image or text over your PDF in seconds. Choose the typography, transparency, angle, and position." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -33,31 +33,22 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
+<body data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="purple" data-nav-title="Watermark PDF"
+    class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
     <!-- Dynamic background matching main site -->
     <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
-        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 blur-[100px]"></div>
-        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 blur-[100px]"></div>
+        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-purple-200/40 blur-[100px]"></div>
+        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-indigo-200/40 blur-[100px]"></div>
     </div>
 
-    <!-- Navigation -->
-    <nav class="container mx-auto px-4 py-6 flex items-center justify-between">
-        <a href="index.html" class="flex items-center text-gray-600 hover:text-red-600 transition-colors">
-            <i class="fa-solid fa-arrow-left mr-2"></i>
-            <span class="font-medium">All PDF Tools</span>
-        </a>
-        <div class="text-xl font-bold bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent"> Watermark PDF </div>
-        <div class="w-24"></div>
-    </nav>
-
     <main class="flex-grow container mx-auto px-4 py-8 max-w-4xl flex flex-col items-center justify-center text-center">
-        <h1 class="text-4xl md:text-5xl font-extrabold mb-6 tracking-tight text-gray-900"> Watermark PDF </h1>
+        <h1 class="text-4xl md:text-5xl font-extrabold mb-6 tracking-tight text-gray-900">Watermark PDF</h1>
         <p class="text-xl text-gray-500 mb-12 max-w-2xl">
-            Stamp an image or text over your PDF in seconds. Choose the typography, transparency and position.
+            Stamp text or an image over your PDF in seconds. Customize font, color, opacity, angle, and placement.
         </p>
 
         <!-- Upload Area -->
-        <div class="w-full max-w-2xl bg-white/80 backdrop-blur-xl rounded-3xl shadow-lg border-2 border-dashed border-red-300 hover:border-red-500 transition-all p-12 group cursor-pointer"
+        <div class="w-full max-w-2xl bg-white/80 backdrop-blur-xl rounded-3xl shadow-lg border-2 border-dashed border-purple-300 hover:border-purple-500 transition-all p-12 group cursor-pointer"
             id="dropZone">
             <div class="flex flex-col items-center justify-center">
                 <div class="w-20 h-20 bg-purple-50 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
@@ -65,62 +56,193 @@
                 </div>
                 <h3 class="text-2xl font-bold text-gray-900 mb-2">Select PDF file</h3>
                 <p class="text-gray-500 mb-8">or drop PDF here</p>
-                <button
-                    class="bg-red-600 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center">
+                <button type="button"
+                    class="bg-purple-600 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-purple-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center">
                     <i class="fa-solid fa-plus mr-2"></i>
                     Select PDF file
                 </button>
             </div>
             <input type="file" class="hidden" accept=".pdf" id="fileInput" />
         </div>
-    
+
         <!-- Action Area (Hidden by default) -->
         <div id="actionArea" class="hidden w-full max-w-2xl mt-8 animate-[fadeIn_0.5s_ease-out]">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-xl font-bold text-gray-800">Selected File</h3>
-                <button id="clearBtn" class="text-red-500 hover:text-red-700 font-medium text-sm">Clear</button>
+                <button type="button" id="clearBtn" class="text-red-500 hover:text-red-700 font-medium text-sm">Clear</button>
             </div>
             <div id="filePreview" class="mb-6 text-left"></div>
 
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-8 text-left">
-                <h4 class="font-bold text-gray-800 mb-4">Watermark Options</h4>
-
-                <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Watermark Text</label>
-                    <input type="text" id="watermarkText"
-                        class="w-full border-2 border-gray-200 rounded-xl p-4 text-lg outline-none focus:border-red-500 focus:ring-0 transition-colors"
-                        placeholder="e.g. DRAFT, CONFIDENTIAL" value="CONFIDENTIAL" />
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-8 text-left space-y-5">
+                <div class="flex gap-2 p-1 bg-gray-100 rounded-xl" role="tablist">
+                    <button type="button" id="tabTextBtn" role="tab" aria-selected="true"
+                        class="flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold bg-white text-purple-700 shadow-sm transition-all">
+                        <i class="fa-solid fa-font mr-2"></i>Text Watermark
+                    </button>
+                    <button type="button" id="tabImageBtn" role="tab" aria-selected="false"
+                        class="flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold text-gray-600 hover:text-gray-900 transition-all">
+                        <i class="fa-solid fa-image mr-2"></i>Image Watermark
+                    </button>
                 </div>
 
-                <div class="grid grid-cols-2 gap-4 mb-4">
+                <!-- Text Watermark Options -->
+                <div id="textOptionsPanel" class="space-y-4">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Opacity (0-100%)</label>
-                        <input type="range" id="opacityInput" min="0" max="100" value="30" class="w-full accent-red-600" />
-                        <div class="text-right text-sm text-gray-500" id="opacityValue">30%</div>
+                        <label for="watermarkText" class="block text-sm font-medium text-gray-700 mb-2">Watermark Text</label>
+                        <input type="text" id="watermarkText"
+                            class="w-full border-2 border-gray-200 rounded-xl p-3 text-base outline-none focus:border-purple-500 transition-colors"
+                            placeholder="e.g. DRAFT, CONFIDENTIAL" value="CONFIDENTIAL" />
                     </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Size</label>
-                        <input type="number" id="sizeInput" value="50" min="8" max="200" class="w-full border-2 border-gray-200 rounded-xl p-2 outline-none focus:border-red-500" />
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="fontInput" class="block text-sm font-medium text-gray-700 mb-2">Font Family</label>
+                            <select id="fontInput" class="w-full border-2 border-gray-200 rounded-xl p-2 outline-none focus:border-purple-500 bg-white text-sm">
+                                <option value="Inter, -apple-system, BlinkMacSystemFont, sans-serif">Inter (Sans-serif)</option>
+                                <option value="Outfit, Inter, sans-serif">Outfit (Display)</option>
+                                <option value="Georgia, 'Times New Roman', serif">Georgia (Serif)</option>
+                                <option value="'Courier New', Courier, monospace">Courier (Monospace)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="sizeInput" class="block text-sm font-medium text-gray-700 mb-2">Font Size (pt)</label>
+                            <input type="number" id="sizeInput" value="50" min="8" max="200"
+                                class="w-full border-2 border-gray-200 rounded-xl p-2 outline-none focus:border-purple-500 text-sm" />
+                        </div>
+                        <div>
+                            <label for="colorInput" class="block text-sm font-medium text-gray-700 mb-2">Text Color</label>
+                            <input type="color" id="colorInput" value="#6b7280"
+                                class="w-full h-[40px] border-2 border-gray-200 rounded-xl p-1 cursor-pointer bg-white" />
+                        </div>
                     </div>
                 </div>
 
-                <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Rotation</label>
-                    <div class="flex items-center space-x-4">
-                        <label class="inline-flex items-center">
-                            <input type="radio" name="rotation" value="45" checked class="text-red-600 focus:ring-red-500" />
-                            <span class="ml-2">Diagonal (45°)</span>
-                        </label>
-                        <label class="inline-flex items-center">
-                            <input type="radio" name="rotation" value="0" class="text-red-600 focus:ring-red-500" />
-                            <span class="ml-2">Horizontal (0°)</span>
-                        </label>
+                <!-- Image Watermark Options -->
+                <div id="imageOptionsPanel" class="hidden space-y-4">
+                    <div>
+                        <label for="wmImageInput" class="block text-sm font-medium text-gray-700 mb-2">Watermark Image (PNG, JPG, WebP)</label>
+                        <div class="flex items-center gap-3">
+                            <label for="wmImageInput"
+                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 font-semibold text-sm cursor-pointer transition-colors">
+                                <i class="fa-solid fa-upload"></i>
+                                Choose Image
+                            </label>
+                            <input type="file" id="wmImageInput" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" class="hidden" />
+                            <span id="wmImageName" class="text-sm text-gray-500 truncate">No image selected</span>
+                            <button type="button" id="clearWmImageBtn" aria-label="Remove watermark image"
+                                class="hidden p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                        <div id="wmImagePreviewWrap" class="hidden mt-3 p-3 rounded-xl bg-gray-50 border border-gray-200 inline-block">
+                            <img id="wmImagePreview" alt="Watermark preview" class="max-h-24 object-contain" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="imageScaleInput" class="block text-sm font-medium text-gray-700">Image Width (% of page)</label>
+                            <span id="imageScaleValue" class="text-sm font-semibold text-purple-600">30%</span>
+                        </div>
+                        <input type="range" id="imageScaleInput" min="5" max="100" step="1" value="30" class="w-full accent-purple-600" />
+                    </div>
+                </div>
+
+                <!-- Shared Opacity & Angle -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-gray-100">
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="opacityInput" class="block text-sm font-medium text-gray-700">Opacity</label>
+                            <span id="opacityValue" class="text-sm font-semibold text-purple-600">30%</span>
+                        </div>
+                        <input type="range" id="opacityInput" min="0.05" max="1" step="0.05" value="0.3"
+                            class="w-full accent-purple-600" />
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="angleRangeInput" class="block text-sm font-medium text-gray-700">Rotation Angle</label>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="angleNumberInput" min="-180" max="180" value="45"
+                                    aria-label="Watermark rotation angle in degrees"
+                                    class="w-16 border border-gray-200 rounded-lg px-2 py-0.5 text-right text-sm outline-none focus:border-purple-500" />
+                                <span class="text-xs text-gray-500">&deg;</span>
+                            </div>
+                        </div>
+                        <input type="range" id="angleRangeInput" min="-180" max="180" step="1" value="45"
+                            class="w-full accent-purple-600" />
+                        <div class="flex gap-1.5 mt-1.5">
+                            <button type="button" data-angle="-45" class="angle-preset px-2 py-0.5 rounded bg-gray-100 hover:bg-purple-100 text-xs text-gray-600">-45&deg;</button>
+                            <button type="button" data-angle="0" class="angle-preset px-2 py-0.5 rounded bg-gray-100 hover:bg-purple-100 text-xs text-gray-600">0&deg;</button>
+                            <button type="button" data-angle="45" class="angle-preset px-2 py-0.5 rounded bg-gray-100 hover:bg-purple-100 text-xs text-gray-600">45&deg;</button>
+                            <button type="button" data-angle="90" class="angle-preset px-2 py-0.5 rounded bg-gray-100 hover:bg-purple-100 text-xs text-gray-600">90&deg;</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Placement Grid + Tile Mode -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-gray-100">
+                    <div>
+                        <span class="block text-sm font-medium text-gray-700 mb-2">Position</span>
+                        <div id="positionGrid" class="grid grid-cols-3 gap-1.5 w-36">
+                            <button type="button" data-pos="top-left" aria-label="Top Left"
+                                class="pos-btn h-9 rounded-lg border-2 border-gray-200 hover:border-purple-400 flex items-center justify-center text-xs text-gray-500 transition-colors">
+                                &nwarr;
+                            </button>
+                            <button type="button" data-pos="top-center" aria-label="Top Center"
+                                class="pos-btn h-9 rounded-lg border-2 border-gray-200 hover:border-purple-400 flex items-center justify-center text-xs text-gray-500 transition-colors">
+                                &uarr;
+                            </button>
+                            <button type="button" data-pos="top-right" aria-label="Top Right"
+                                class="pos-btn h-9 rounded-lg border-2 border-gray-200 hover:border-purple-400 flex items-center justify-center text-xs text-gray-500 transition-colors">
+                                &nearr;
+                            </button>
+                            <button type="button" data-pos="middle-left" aria-label="Middle Left"
+                                class="pos-btn h-9 rounded-lg border-2 border-gray-200 hover:border-purple-400 flex items-center justify-center text-xs text-gray-500 transition-colors">
+                                &larr;
+                            </button>
+                            <button type="button" data-pos="center" aria-label="Center"
+                                class="pos-btn h-9 rounded-lg border-2 border-purple-500 bg-purple-50 text-purple-700 flex items-center justify-center text-xs font-bold transition-colors">
+                                &bull;
+                            </button>
+                            <button type="button" data-pos="middle-right" aria-label="Middle Right"
+                                class="pos-btn h-9 rounded-lg border-2 border-gray-200 hover:border-purple-400 flex items-center justify-center text-xs text-gray-500 transition-colors">
+                                &rarr;
+                            </button>
+                            <button type="button" data-pos="bottom-left" aria-label="Bottom Left"
+                                class="pos-btn h-9 rounded-lg border-2 border-gray-200 hover:border-purple-400 flex items-center justify-center text-xs text-gray-500 transition-colors">
+                                &swarr;
+                            </button>
+                            <button type="button" data-pos="bottom-center" aria-label="Bottom Center"
+                                class="pos-btn h-9 rounded-lg border-2 border-gray-200 hover:border-purple-400 flex items-center justify-center text-xs text-gray-500 transition-colors">
+                                &darr;
+                            </button>
+                            <button type="button" data-pos="bottom-right" aria-label="Bottom Right"
+                                class="pos-btn h-9 rounded-lg border-2 border-gray-200 hover:border-purple-400 flex items-center justify-center text-xs text-gray-500 transition-colors">
+                                &searr;
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <span class="block text-sm font-medium text-gray-700 mb-2">Repeat Mode</span>
+                            <label for="tileModeInput" class="flex items-center gap-2.5 cursor-pointer select-none p-2.5 rounded-xl border border-gray-200 hover:border-purple-300">
+                                <input type="checkbox" id="tileModeInput" class="w-4 h-4 accent-purple-600 rounded" />
+                                <span class="text-sm text-gray-700 font-medium">Tile / Repeat across page</span>
+                            </label>
+                        </div>
+                        <div>
+                            <label for="pageRangeInput" class="block text-sm font-medium text-gray-700 mb-1">Page Range (optional)</label>
+                            <input type="text" id="pageRangeInput" placeholder="All pages (e.g. 1-3, 5)"
+                                class="w-full border-2 border-gray-200 rounded-xl p-2 outline-none focus:border-purple-500 text-sm" />
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <button id="processBtn"
-                class="bg-red-600 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center justify-center">
+            <button type="button" id="processBtn"
+                class="bg-purple-600 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-purple-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center justify-center">
                 <span id="btnText">Add Watermark</span>
                 <i class="fa-solid fa-stamp ml-3"></i>
             </button>
@@ -128,36 +250,83 @@
     </main>
 
     <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
-        <div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
         <div class="mt-2">
             Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
         </div>
     </footer>
 
     <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
     <script src="utils/pdf-libs.js"></script>
     <script src="utils/ui-manager.js"></script>
     <script>
         let selectedFile = null;
+        let selectedWmImage = null;
+        let activeMode = 'text';
+        let selectedPosition = 'center';
 
-        async function renderWatermarkPng(text, fontSize) {
+        function parsePageRange(input, maxPages) {
+            const raw = String(input || '').trim();
+            if (!raw) {
+                return { pages: Array.from({ length: maxPages }, (_, idx) => idx + 1), error: null };
+            }
+            const parts = raw.split(',').map(p => p.trim()).filter(Boolean);
+            if (parts.length === 0) {
+                return { pages: [], error: 'Please enter a valid page range (e.g. 1-3, 5).' };
+            }
+            const seen = new Set();
+            const pages = [];
+            for (const part of parts) {
+                const rangeMatch = part.match(/^(\d+)-(\d+)$/);
+                if (rangeMatch) {
+                    const start = parseInt(rangeMatch[1], 10);
+                    const end = parseInt(rangeMatch[2], 10);
+                    if (start < 1 || end < 1 || start > maxPages || end > maxPages) {
+                        return { pages: [], error: `Range "${part}" is outside 1-${maxPages}.` };
+                    }
+                    const step = start <= end ? 1 : -1;
+                    for (let p = start; step > 0 ? p <= end : p >= end; p += step) {
+                        if (!seen.has(p)) {
+                            seen.add(p);
+                            pages.push(p);
+                        }
+                    }
+                } else if (/^\d+$/.test(part)) {
+                    const num = parseInt(part, 10);
+                    if (num < 1 || num > maxPages) {
+                        return { pages: [], error: `Page "${part}" is outside 1-${maxPages}.` };
+                    }
+                    if (!seen.has(num)) {
+                        seen.add(num);
+                        pages.push(num);
+                    }
+                } else {
+                    return { pages: [], error: `Invalid page token "${part}". Use numbers or ranges like 1-3, 5.` };
+                }
+            }
+            return { pages, error: null };
+        }
+
+        async function renderWatermarkPng(text, fontSize, fontFamily, color) {
+            await document.fonts.ready;
             const scale = 2;
-            const pad = Math.ceil(fontSize * 0.4);
+            const pad = Math.ceil(fontSize * 0.35);
             const canvas = document.createElement('canvas');
             const ctx = canvas.getContext('2d');
-            const fontSpec = `700 ${fontSize * scale}px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+            const fontSpec = `700 ${fontSize * scale}px ${fontFamily || 'Inter, sans-serif'}`;
             ctx.font = fontSpec;
             const metrics = ctx.measureText(text);
             const textW = Math.ceil(metrics.width);
             const ascent = Math.ceil(metrics.actualBoundingBoxAscent || fontSize * scale * 0.8);
             const descent = Math.ceil(metrics.actualBoundingBoxDescent || fontSize * scale * 0.25);
-            const logicalW = Math.ceil(textW / scale) + pad * 2;
-            const logicalH = Math.ceil((ascent + descent) / scale) + pad * 2;
+            const logicalW = Math.max(2, Math.ceil(textW / scale) + pad * 2);
+            const logicalH = Math.max(2, Math.ceil((ascent + descent) / scale) + pad * 2);
 
             canvas.width = Math.max(2, logicalW * scale);
             canvas.height = Math.max(2, logicalH * scale);
             ctx.font = fontSpec;
-            ctx.fillStyle = '#6b7280';
+            ctx.fillStyle = color || '#6b7280';
             ctx.textBaseline = 'alphabetic';
             ctx.fillText(text, pad * scale, pad * scale + ascent);
 
@@ -168,23 +337,176 @@
             return { bytes: await blob.arrayBuffer(), width: logicalW, height: logicalH };
         }
 
+        async function embedImageFile(pdfDoc, file) {
+            const name = file.name.toLowerCase();
+            const buf = await file.arrayBuffer();
+            if (file.type === 'image/png' || name.endsWith('.png')) {
+                const img = await pdfDoc.embedPng(buf);
+                return { img, width: img.width, height: img.height };
+            }
+            if (file.type === 'image/jpeg' || name.endsWith('.jpg') || name.endsWith('.jpeg')) {
+                const img = await pdfDoc.embedJpg(buf);
+                return { img, width: img.width, height: img.height };
+            }
+            // Convert WebP or other browser-supported image to PNG
+            const url = URL.createObjectURL(file);
+            try {
+                const loadedImg = await new Promise((resolve, reject) => {
+                    const el = new Image();
+                    el.onload = () => resolve(el);
+                    el.onerror = () => reject(new Error('Could not decode watermark image.'));
+                    el.src = url;
+                });
+                const canvas = document.createElement('canvas');
+                canvas.width = loadedImg.naturalWidth || loadedImg.width;
+                canvas.height = loadedImg.naturalHeight || loadedImg.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(loadedImg, 0, 0);
+                const pngBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                canvas.width = 0;
+                canvas.height = 0;
+                if (!pngBlob) throw new Error('Failed to convert image to PNG.');
+                const img = await pdfDoc.embedPng(await pngBlob.arrayBuffer());
+                return { img, width: img.width, height: img.height };
+            } finally {
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        function mapVisualToRaw(vx, vy, boxX, boxY, width, height, rotation) {
+            if (rotation === 90) {
+                return { cx: boxX + (width - vy), cy: boxY + vx };
+            }
+            if (rotation === 180) {
+                return { cx: boxX + (width - vx), cy: boxY + (height - vy) };
+            }
+            if (rotation === 270) {
+                return { cx: boxX + vy, cy: boxY + (height - vx) };
+            }
+            return { cx: boxX + vx, cy: boxY + vy };
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
             const actionArea = document.getElementById('actionArea');
             const filePreview = document.getElementById('filePreview');
             const processBtn = document.getElementById('processBtn');
             const clearBtn = document.getElementById('clearBtn');
+
+            const tabTextBtn = document.getElementById('tabTextBtn');
+            const tabImageBtn = document.getElementById('tabImageBtn');
+            const textOptionsPanel = document.getElementById('textOptionsPanel');
+            const imageOptionsPanel = document.getElementById('imageOptionsPanel');
+
             const watermarkText = document.getElementById('watermarkText');
+            const fontInput = document.getElementById('fontInput');
+            const sizeInput = document.getElementById('sizeInput');
+            const colorInput = document.getElementById('colorInput');
+
+            const wmImageInput = document.getElementById('wmImageInput');
+            const wmImageName = document.getElementById('wmImageName');
+            const clearWmImageBtn = document.getElementById('clearWmImageBtn');
+            const wmImagePreviewWrap = document.getElementById('wmImagePreviewWrap');
+            const wmImagePreview = document.getElementById('wmImagePreview');
+            const imageScaleInput = document.getElementById('imageScaleInput');
+            const imageScaleValue = document.getElementById('imageScaleValue');
+
             const opacityInput = document.getElementById('opacityInput');
             const opacityValue = document.getElementById('opacityValue');
-            const sizeInput = document.getElementById('sizeInput');
+            const angleRangeInput = document.getElementById('angleRangeInput');
+            const angleNumberInput = document.getElementById('angleNumberInput');
+            const positionGrid = document.getElementById('positionGrid');
+            const tileModeInput = document.getElementById('tileModeInput');
+            const pageRangeInput = document.getElementById('pageRangeInput');
 
-            // UI Init immediately
-            UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
+            window.BangUtils.UIManager.setupDropZone('dropZone', 'fileInput', handleFile, 'purple');
             PDFGlobals.loadStandardLib();
 
+            function setTab(mode) {
+                activeMode = mode;
+                const isText = mode === 'text';
+                textOptionsPanel.classList.toggle('hidden', !isText);
+                imageOptionsPanel.classList.toggle('hidden', isText);
+
+                tabTextBtn.setAttribute('aria-selected', String(isText));
+                tabImageBtn.setAttribute('aria-selected', String(!isText));
+
+                tabTextBtn.classList.toggle('bg-white', isText);
+                tabTextBtn.classList.toggle('text-purple-700', isText);
+                tabTextBtn.classList.toggle('shadow-sm', isText);
+                tabTextBtn.classList.toggle('text-gray-600', !isText);
+
+                tabImageBtn.classList.toggle('bg-white', !isText);
+                tabImageBtn.classList.toggle('text-purple-700', !isText);
+                tabImageBtn.classList.toggle('shadow-sm', !isText);
+                tabImageBtn.classList.toggle('text-gray-600', isText);
+            }
+
+            tabTextBtn.addEventListener('click', () => setTab('text'));
+            tabImageBtn.addEventListener('click', () => setTab('image'));
+
+            wmImageInput.addEventListener('change', () => {
+                const file = wmImageInput.files?.[0];
+                if (!file) return;
+                selectedWmImage = file;
+                wmImageName.textContent = file.name;
+                clearWmImageBtn.classList.remove('hidden');
+                const reader = new FileReader();
+                reader.onload = () => {
+                    wmImagePreview.src = reader.result;
+                    wmImagePreviewWrap.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            });
+
+            clearWmImageBtn.addEventListener('click', () => {
+                selectedWmImage = null;
+                wmImageInput.value = '';
+                wmImageName.textContent = 'No image selected';
+                clearWmImageBtn.classList.add('hidden');
+                wmImagePreviewWrap.classList.add('hidden');
+                wmImagePreview.removeAttribute('src');
+            });
+
+            imageScaleInput.addEventListener('input', () => {
+                imageScaleValue.textContent = `${imageScaleInput.value}%`;
+            });
+
             opacityInput.addEventListener('input', () => {
-                opacityValue.textContent = `${opacityInput.value}%`;
+                const val = parseFloat(opacityInput.value) || 0.3;
+                opacityValue.textContent = `${Math.round(val * 100)}%`;
+            });
+
+            function syncAngle(val) {
+                const clamped = Math.max(-180, Math.min(180, Math.round(Number(val) || 0)));
+                angleRangeInput.value = String(clamped);
+                angleNumberInput.value = String(clamped);
+            }
+
+            angleRangeInput.addEventListener('input', () => syncAngle(angleRangeInput.value));
+            angleNumberInput.addEventListener('input', () => syncAngle(angleNumberInput.value));
+            document.querySelectorAll('.angle-preset').forEach(btn => {
+                btn.addEventListener('click', () => syncAngle(btn.dataset.angle));
+            });
+
+            document.querySelectorAll('.pos-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedPosition = btn.dataset.pos || 'center';
+                    document.querySelectorAll('.pos-btn').forEach(other => {
+                        const active = other === btn;
+                        other.classList.toggle('border-purple-500', active);
+                        other.classList.toggle('bg-purple-50', active);
+                        other.classList.toggle('text-purple-700', active);
+                        other.classList.toggle('font-bold', active);
+                        other.classList.toggle('border-gray-200', !active);
+                        other.classList.toggle('text-gray-500', !active);
+                    });
+                });
+            });
+
+            tileModeInput.addEventListener('change', () => {
+                positionGrid.classList.toggle('opacity-40', tileModeInput.checked);
+                positionGrid.classList.toggle('pointer-events-none', tileModeInput.checked);
             });
 
             function handleFile(files) {
@@ -220,21 +542,25 @@
             processBtn.addEventListener('click', async () => {
                 if (!selectedFile) return;
 
-                const text = watermarkText.value.trim();
-                if (!text) {
-                    UIManager.showToast('Please enter watermark text.', 'error');
+                if (activeMode === 'text') {
+                    const text = watermarkText.value.trim();
+                    if (!text) {
+                        UIManager.showToast('Please enter watermark text.', 'error');
+                        return;
+                    }
+                    const size = parseInt(sizeInput.value, 10);
+                    if (!Number.isFinite(size) || size < 8 || size > 200) {
+                        UIManager.showToast('Font size must be between 8 and 200.', 'error');
+                        return;
+                    }
+                } else if (!selectedWmImage) {
+                    UIManager.showToast('Please select a watermark image.', 'error');
                     return;
                 }
 
-                const size = parseInt(sizeInput.value, 10);
-                if (!Number.isFinite(size) || size < 8 || size > 200) {
-                    UIManager.showToast('Font size must be between 8 and 200.', 'error');
-                    return;
-                }
-
-                const opacity = parseInt(opacityInput.value, 10) / 100;
-                if (opacity <= 0) {
-                    UIManager.showToast('Opacity must be greater than 0%.', 'error');
+                const opacity = parseFloat(opacityInput.value);
+                if (!Number.isFinite(opacity) || opacity < 0.05) {
+                    UIManager.showToast('Opacity must be at least 5%.', 'error');
                     return;
                 }
 
@@ -248,22 +574,42 @@
                     const arrayBuffer = await selectedFile.arrayBuffer();
                     const pdfDoc = await PDFDocument.load(arrayBuffer);
 
-                    const wmPng = await renderWatermarkPng(text, size);
-                    const wmImage = await pdfDoc.embedPng(wmPng.bytes);
                     const pages = pdfDoc.getPages();
-                    const baseRotation = parseInt(document.querySelector('input[name="rotation"]:checked').value, 10) || 0;
+                    const { pages: targetPages, error: rangeErr } = parsePageRange(pageRangeInput.value, pages.length);
+                    if (rangeErr || targetPages.length === 0) {
+                        UIManager.showToast(rangeErr || 'No pages selected.', 'error');
+                        return;
+                    }
 
-                    for (const page of pages) {
-                        const { x: boxX, y: boxY, width, height, rotation: pageRot } = PDFGlobals.getVisibleBox(page);
-                        const angleDeg = (baseRotation + pageRot) % 360;
-                        const rad = (angleDeg * Math.PI) / 180;
-                        const cx = boxX + width / 2;
-                        const cy = boxY + height / 2;
-                        const drawW = wmPng.width;
-                        const drawH = wmPng.height;
+                    let wmImage = null;
+                    let baseW = 0;
+                    let baseH = 0;
+
+                    if (activeMode === 'text') {
+                        const wmPng = await renderWatermarkPng(
+                            watermarkText.value.trim(),
+                            parseInt(sizeInput.value, 10),
+                            fontInput.value,
+                            colorInput.value
+                        );
+                        wmImage = await pdfDoc.embedPng(wmPng.bytes);
+                        baseW = wmPng.width;
+                        baseH = wmPng.height;
+                    } else {
+                        const embedded = await embedImageFile(pdfDoc, selectedWmImage);
+                        wmImage = embedded.img;
+                        baseW = embedded.width;
+                        baseH = embedded.height;
+                    }
+
+                    const baseAngle = parseFloat(angleNumberInput.value) || 0;
+                    const isTiled = tileModeInput.checked;
+                    const imgScalePct = (parseFloat(imageScaleInput.value) || 30) / 100;
+
+                    const stampAtVisualCenter = (page, vx, vy, drawW, drawH, boxX, boxY, width, height, pageRot, angleDeg, rad) => {
+                        const { cx, cy } = mapVisualToRaw(vx, vy, boxX, boxY, width, height, pageRot);
                         const drawX = cx - (drawW / 2) * Math.cos(rad) + (drawH / 2) * Math.sin(rad);
                         const drawY = cy - (drawW / 2) * Math.sin(rad) - (drawH / 2) * Math.cos(rad);
-
                         page.drawImage(wmImage, {
                             x: drawX,
                             y: drawY,
@@ -272,6 +618,74 @@
                             opacity,
                             rotate: degrees(angleDeg),
                         });
+                    };
+
+                    for (const pageNum of targetPages) {
+                        const page = pages[pageNum - 1];
+                        const { x: boxX, y: boxY, width, height, rotation: pageRot } = PDFGlobals.getVisibleBox(page);
+                        const visW = pageRot === 90 || pageRot === 270 ? height : width;
+                        const visH = pageRot === 90 || pageRot === 270 ? width : height;
+                        const angleDeg = (baseAngle + pageRot + 360) % 360;
+                        const rad = (angleDeg * Math.PI) / 180;
+                        const baseRad = (baseAngle * Math.PI) / 180;
+
+                        let drawW = baseW;
+                        let drawH = baseH;
+
+                        if (activeMode === 'image') {
+                            const targetW = visW * imgScalePct;
+                            const ratio = baseW > 0 ? targetW / baseW : 1;
+                            drawW = targetW;
+                            drawH = baseH * ratio;
+                            if (drawH > visH * 0.88) {
+                                const shrink = (visH * 0.88) / drawH;
+                                drawW *= shrink;
+                                drawH *= shrink;
+                            }
+                        } else if (!isTiled && drawW > visW * 0.88) {
+                            // Auto-fit long text to page width
+                            const shrink = (visW * 0.88) / drawW;
+                            drawW *= shrink;
+                            drawH *= shrink;
+                        }
+
+                        if (isTiled) {
+                            if (activeMode === 'text' && drawW > visW * 0.48) {
+                                const shrink = (visW * 0.48) / drawW;
+                                drawW *= shrink;
+                                drawH *= shrink;
+                            }
+                            const stepX = Math.max(drawW * 1.35, visW / 3);
+                            const stepY = Math.max(drawH * 2.2, visH / 4);
+                            let rowIndex = 0;
+                            for (let vy = stepY * 0.4; vy <= visH + stepY * 0.2; vy += stepY) {
+                                const offsetX = (rowIndex % 2) * (stepX * 0.5);
+                                for (let vx = stepX * 0.35 + offsetX; vx <= visW + stepX * 0.2; vx += stepX) {
+                                    stampAtVisualCenter(page, vx, vy, drawW, drawH, boxX, boxY, width, height, pageRot, angleDeg, rad);
+                                }
+                                rowIndex++;
+                            }
+                        } else {
+                            const effW = Math.abs(drawW * Math.cos(baseRad)) + Math.abs(drawH * Math.sin(baseRad));
+                            const effH = Math.abs(drawW * Math.sin(baseRad)) + Math.abs(drawH * Math.cos(baseRad));
+                            const pad = Math.min(visW, visH) * 0.06;
+
+                            let vx = visW / 2;
+                            let vy = visH / 2;
+                            if (selectedPosition.includes('left')) {
+                                vx = Math.min(visW / 2, pad + effW / 2);
+                            } else if (selectedPosition.includes('right')) {
+                                vx = Math.max(visW / 2, visW - pad - effW / 2);
+                            }
+
+                            if (selectedPosition.includes('bottom')) {
+                                vy = Math.min(visH / 2, pad + effH / 2);
+                            } else if (selectedPosition.includes('top')) {
+                                vy = Math.max(visH / 2, visH - pad - effH / 2);
+                            }
+
+                            stampAtVisualCenter(page, vx, vy, drawW, drawH, boxX, boxY, width, height, pageRot, angleDeg, rad);
+                        }
                     }
 
                     const pdfBytes = await pdfDoc.save();

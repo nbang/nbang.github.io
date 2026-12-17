@@ -14,8 +14,8 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Page Numbers - Bang's Tools</title>
-    <meta name="description" content="Add page numbers into PDFs with ease. Choose your positions, dimensions, typography." />
+    <title>Page Numbers &amp; Header/Footer - Bang's Tools</title>
+    <meta name="description" content="Add custom page numbers, headers, or footers into PDFs with full Unicode support." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -33,35 +33,25 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
+<body data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="purple"
+    data-nav-title="Page Numbers &amp; Header/Footer"
+    class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
     <!-- Dynamic background matching main site -->
     <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
-        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 blur-[100px]"></div>
-        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 blur-[100px]"></div>
+        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-purple-200/40 blur-[100px]"></div>
+        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-indigo-200/40 blur-[100px]"></div>
     </div>
-
-    <!-- Navigation -->
-    <nav class="container mx-auto px-4 py-6 flex items-center justify-between">
-        <a href="index.html" class="flex items-center text-gray-600 hover:text-red-600 transition-colors">
-            <i class="fa-solid fa-arrow-left mr-2"></i>
-            <span class="font-medium">All PDF Tools</span>
-        </a>
-        <div class="text-xl font-bold bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent">
-            Page Numbers
-        </div>
-        <div class="w-24"></div>
-    </nav>
 
     <main class="flex-grow container mx-auto px-4 py-8 max-w-4xl flex flex-col items-center justify-center text-center">
         <h1 class="text-4xl md:text-5xl font-extrabold mb-6 tracking-tight text-gray-900">
-            Add Page Numbers
+            Page Numbers &amp; Header/Footer
         </h1>
         <p class="text-xl text-gray-500 mb-12 max-w-2xl">
-            Add page numbers into PDFs with ease. Choose your positions, dimensions, typography.
+            Add customizable page numbers, headers, or footers to your PDF with full typography and Unicode support.
         </p>
 
         <!-- Upload Area -->
-        <div class="w-full max-w-2xl bg-white/80 backdrop-blur-xl rounded-3xl shadow-lg border-2 border-dashed border-red-300 hover:border-red-500 transition-all p-12 group cursor-pointer"
+        <div class="w-full max-w-2xl bg-white/80 backdrop-blur-xl rounded-3xl shadow-lg border-2 border-dashed border-purple-300 hover:border-purple-500 transition-all p-12 group cursor-pointer"
             id="dropZone">
             <div class="flex flex-col items-center justify-center">
                 <div class="w-20 h-20 bg-purple-50 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
@@ -69,30 +59,58 @@
                 </div>
                 <h3 class="text-2xl font-bold text-gray-900 mb-2">Select PDF file</h3>
                 <p class="text-gray-500 mb-8">or drop PDF here</p>
-                <button
-                    class="bg-red-600 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center">
+                <button type="button"
+                    class="bg-purple-600 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-purple-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center">
                     <i class="fa-solid fa-plus mr-2"></i>
                     Select PDF file
                 </button>
             </div>
             <input type="file" class="hidden" accept=".pdf" id="fileInput" />
         </div>
-    
+
         <!-- Action Area (Hidden by default) -->
         <div id="actionArea" class="hidden w-full max-w-2xl mt-8 animate-[fadeIn_0.5s_ease-out]">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-xl font-bold text-gray-800">Selected File</h3>
-                <button id="clearBtn" class="text-red-500 hover:text-red-700 font-medium text-sm">Clear</button>
+                <button type="button" id="clearBtn" class="text-red-500 hover:text-red-700 font-medium text-sm">Clear</button>
             </div>
             <div id="filePreview" class="mb-6 text-left"></div>
 
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-8 text-left">
-                <h4 class="font-bold text-gray-800 mb-4">Numbering Options</h4>
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-8 text-left space-y-5">
+                <h4 class="font-bold text-gray-800">Header, Footer &amp; Numbering Options</h4>
 
-                <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label for="templateInput" class="block text-sm font-medium text-gray-700 mb-2">Text Template</label>
+                    <input type="text" id="templateInput" value="Page {n}"
+                        placeholder="e.g. Page {n} of {m} • {date}"
+                        class="w-full border-2 border-gray-200 rounded-xl p-2.5 outline-none focus:border-purple-500 text-sm" />
+                    <div class="flex flex-wrap gap-2 mt-2">
+                        <button type="button" data-template="Page {n}"
+                            class="preset-btn px-3 py-1 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 text-xs font-medium transition-colors">
+                            Page {n}
+                        </button>
+                        <button type="button" data-template="Page {n} of {m}"
+                            class="preset-btn px-3 py-1 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 text-xs font-medium transition-colors">
+                            Page {n} of {m}
+                        </button>
+                        <button type="button" data-template="{n}"
+                            class="preset-btn px-3 py-1 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 text-xs font-medium transition-colors">
+                            {n}
+                        </button>
+                        <button type="button" data-template="{n}/{m}"
+                            class="preset-btn px-3 py-1 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 text-xs font-medium transition-colors">
+                            {n}/{m}
+                        </button>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-1.5">
+                        Tokens: <code>{n}</code> = page number, <code>{m}</code> = total pages, <code>{date}</code> = today&apos;s date.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Position</label>
-                        <select id="positionInput" class="w-full border-2 border-gray-200 rounded-xl p-2 outline-none focus:border-red-500 bg-white">
+                        <label for="positionInput" class="block text-sm font-medium text-gray-700 mb-2">Position</label>
+                        <select id="positionInput" class="w-full border-2 border-gray-200 rounded-xl p-2 outline-none focus:border-purple-500 bg-white">
                             <option value="bottom-center">Bottom Center</option>
                             <option value="bottom-right">Bottom Right</option>
                             <option value="bottom-left">Bottom Left</option>
@@ -102,39 +120,186 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Format</label>
-                        <select id="styleInput" class="w-full border-2 border-gray-200 rounded-xl p-2 outline-none focus:border-red-500 bg-white">
-                            <option value="n">Page 1</option>
-                            <option value="n-of-m">Page 1 of 5</option>
+                        <label for="fontInput" class="block text-sm font-medium text-gray-700 mb-2">Font Family</label>
+                        <select id="fontInput" class="w-full border-2 border-gray-200 rounded-xl p-2 outline-none focus:border-purple-500 bg-white">
+                            <option value="Helvetica">Helvetica (Sans-serif)</option>
+                            <option value="HelveticaBold">Helvetica Bold</option>
+                            <option value="TimesRoman">Times Roman (Serif)</option>
+                            <option value="Courier">Courier (Monospace)</option>
                         </select>
                     </div>
                 </div>
 
-                <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Start From Number</label>
-                    <input type="number" id="startNumberInput" value="1" min="1"
-                        class="w-full border-2 border-gray-200 rounded-xl p-2 outline-none focus:border-red-500" />
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div>
+                        <label for="fontSizeInput" class="block text-sm font-medium text-gray-700 mb-2">Font Size (pt)</label>
+                        <input type="number" id="fontSizeInput" value="12" min="6" max="72"
+                            class="w-full border-2 border-gray-200 rounded-xl p-2 outline-none focus:border-purple-500" />
+                    </div>
+                    <div>
+                        <label for="marginInput" class="block text-sm font-medium text-gray-700 mb-2">Margin (pt)</label>
+                        <input type="number" id="marginInput" value="24" min="4" max="150"
+                            class="w-full border-2 border-gray-200 rounded-xl p-2 outline-none focus:border-purple-500" />
+                    </div>
+                    <div>
+                        <label for="startNumberInput" class="block text-sm font-medium text-gray-700 mb-2">Start From</label>
+                        <input type="number" id="startNumberInput" value="1" min="0"
+                            class="w-full border-2 border-gray-200 rounded-xl p-2 outline-none focus:border-purple-500" />
+                    </div>
+                    <div>
+                        <label for="colorInput" class="block text-sm font-medium text-gray-700 mb-2">Text Color</label>
+                        <input type="color" id="colorInput" value="#000000"
+                            class="w-full h-[42px] border-2 border-gray-200 rounded-xl p-1 cursor-pointer bg-white" />
+                    </div>
                 </div>
+
+                <div>
+                    <label for="pageRangeInput" class="block text-sm font-medium text-gray-700 mb-2">Page Range (optional)</label>
+                    <input type="text" id="pageRangeInput" placeholder="All pages (e.g. 1-3, 5)"
+                        class="w-full border-2 border-gray-200 rounded-xl p-2.5 outline-none focus:border-purple-500 text-sm" />
+                </div>
+
+                <label for="skipFirstInput" class="flex items-center gap-2.5 cursor-pointer select-none">
+                    <input type="checkbox" id="skipFirstInput" class="w-4 h-4 accent-purple-600 rounded" />
+                    <span class="text-sm text-gray-700 font-medium">Skip first page (e.g. cover page)</span>
+                </label>
             </div>
 
-            <button id="processBtn"
-                class="bg-red-600 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center justify-center">
-                <span id="btnText">Add Page Numbers</span>
+            <button type="button" id="processBtn"
+                class="bg-purple-600 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-purple-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center justify-center">
+                <span id="btnText">Apply Page Numbers</span>
                 <i class="fa-solid fa-list-ol ml-3"></i>
             </button>
         </div>
     </main>
 
-    <footer class="text-center py-8 text-gray-500 text-sm relative z-10"><div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
         <div class="mt-2">
             Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
-        </div></footer>
+        </div>
+    </footer>
 
     <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
     <script src="utils/pdf-libs.js"></script>
     <script src="utils/ui-manager.js"></script>
     <script>
         let selectedFile = null;
+
+        function hexToRgbNorm(hex) {
+            const clean = String(hex || '#000000').replace('#', '');
+            const r = parseInt(clean.slice(0, 2), 16) / 255;
+            const g = parseInt(clean.slice(2, 4), 16) / 255;
+            const b = parseInt(clean.slice(4, 6), 16) / 255;
+            return {
+                r: Number.isFinite(r) ? r : 0,
+                g: Number.isFinite(g) ? g : 0,
+                b: Number.isFinite(b) ? b : 0,
+            };
+        }
+
+        function parsePageRange(input, maxPages) {
+            const raw = String(input || '').trim();
+            if (!raw) {
+                return { pages: Array.from({ length: maxPages }, (_, idx) => idx + 1), error: null };
+            }
+            const parts = raw.split(',').map(p => p.trim()).filter(Boolean);
+            if (parts.length === 0) {
+                return { pages: [], error: 'Please enter a valid page range (e.g. 1-3, 5).' };
+            }
+            const seen = new Set();
+            const pages = [];
+            for (const part of parts) {
+                const rangeMatch = part.match(/^(\d+)-(\d+)$/);
+                if (rangeMatch) {
+                    const start = parseInt(rangeMatch[1], 10);
+                    const end = parseInt(rangeMatch[2], 10);
+                    if (start < 1 || end < 1 || start > maxPages || end > maxPages) {
+                        return { pages: [], error: `Range "${part}" is outside 1-${maxPages}.` };
+                    }
+                    const step = start <= end ? 1 : -1;
+                    for (let p = start; step > 0 ? p <= end : p >= end; p += step) {
+                        if (!seen.has(p)) {
+                            seen.add(p);
+                            pages.push(p);
+                        }
+                    }
+                } else if (/^\d+$/.test(part)) {
+                    const num = parseInt(part, 10);
+                    if (num < 1 || num > maxPages) {
+                        return { pages: [], error: `Page "${part}" is outside 1-${maxPages}.` };
+                    }
+                    if (!seen.has(num)) {
+                        seen.add(num);
+                        pages.push(num);
+                    }
+                } else {
+                    return { pages: [], error: `Invalid page token "${part}". Use numbers or ranges like 1-3, 5.` };
+                }
+            }
+            return { pages, error: null };
+        }
+
+        function canEncodeWinAnsi(pdfFont, text) {
+            try {
+                pdfFont.encodeText(text);
+                return true;
+            } catch {
+                return false;
+            }
+        }
+
+        async function renderUnicodeTextPng(text, fontSize, fontKey, colorHex) {
+            await document.fonts.ready;
+            const scale = 4;
+            const pad = 2;
+            const cssFonts = {
+                Helvetica: 'Inter, Helvetica, Arial, sans-serif',
+                HelveticaBold: 'Inter, Helvetica, Arial, sans-serif',
+                TimesRoman: '"Times New Roman", Times, Georgia, serif',
+                Courier: '"Courier New", Courier, monospace',
+            };
+            const weight = fontKey === 'HelveticaBold' ? '700' : '400';
+            const fontSpec = `${weight} ${fontSize * scale}px ${cssFonts[fontKey] || cssFonts.Helvetica}`;
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.font = fontSpec;
+            const metrics = ctx.measureText(text);
+            const textW = Math.ceil(metrics.width);
+            const ascent = Math.ceil(metrics.actualBoundingBoxAscent || fontSize * scale * 0.8);
+            const descent = Math.ceil(metrics.actualBoundingBoxDescent || fontSize * scale * 0.22);
+
+            const logicalW = Math.max(1, Math.ceil(textW / scale) + pad * 2);
+            const logicalH = Math.max(1, Math.ceil((ascent + descent) / scale) + pad * 2);
+
+            canvas.width = Math.max(2, logicalW * scale);
+            canvas.height = Math.max(2, logicalH * scale);
+            ctx.font = fontSpec;
+            ctx.fillStyle = colorHex || '#000000';
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillText(text, pad * scale, pad * scale + ascent);
+
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+            canvas.width = 0;
+            canvas.height = 0;
+            if (!blob) throw new Error('Failed to render Unicode header/footer text.');
+            return { bytes: await blob.arrayBuffer(), width: logicalW, height: logicalH, pad };
+        }
+
+        function mapVisualToRaw(vx, vy, boxX, boxY, width, height, rotation) {
+            if (rotation === 90) {
+                return { x: boxX + (width - vy), y: boxY + vx };
+            }
+            if (rotation === 180) {
+                return { x: boxX + (width - vx), y: boxY + (height - vy) };
+            }
+            if (rotation === 270) {
+                return { x: boxX + vy, y: boxY + (height - vx) };
+            }
+            return { x: boxX + vx, y: boxY + vy };
+        }
 
         document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
@@ -142,13 +307,25 @@
             const filePreview = document.getElementById('filePreview');
             const processBtn = document.getElementById('processBtn');
             const clearBtn = document.getElementById('clearBtn');
+            const templateInput = document.getElementById('templateInput');
             const positionInput = document.getElementById('positionInput');
-            const styleInput = document.getElementById('styleInput');
+            const fontInput = document.getElementById('fontInput');
+            const fontSizeInput = document.getElementById('fontSizeInput');
+            const marginInput = document.getElementById('marginInput');
             const startNumberInput = document.getElementById('startNumberInput');
+            const colorInput = document.getElementById('colorInput');
+            const pageRangeInput = document.getElementById('pageRangeInput');
+            const skipFirstInput = document.getElementById('skipFirstInput');
 
-            // UI Init immediately
-            UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
+            window.BangUtils.UIManager.setupDropZone('dropZone', 'fileInput', handleFile, 'purple');
             PDFGlobals.loadStandardLib();
+
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    templateInput.value = btn.dataset.template || 'Page {n}';
+                    templateInput.focus();
+                });
+            });
 
             function handleFile(files) {
                 if (files.length === 0) return;
@@ -183,8 +360,32 @@
             processBtn.addEventListener('click', async () => {
                 if (!selectedFile) return;
 
+                const template = templateInput.value;
+                if (!template.trim()) {
+                    UIManager.showToast('Please enter a text template.', 'error');
+                    return;
+                }
+
+                const fontSize = parseFloat(fontSizeInput.value);
+                if (!Number.isFinite(fontSize) || fontSize < 6 || fontSize > 72) {
+                    UIManager.showToast('Font size must be between 6 and 72.', 'error');
+                    return;
+                }
+
+                const margin = parseFloat(marginInput.value);
+                if (!Number.isFinite(margin) || margin < 4 || margin > 150) {
+                    UIManager.showToast('Margin must be between 4 and 150.', 'error');
+                    return;
+                }
+
+                const parsedStart = parseInt(startNumberInput.value, 10);
+                if (!Number.isFinite(parsedStart) || parsedStart < 0) {
+                    UIManager.showToast('Start number must be 0 or greater.', 'error');
+                    return;
+                }
+
                 try {
-                    UIManager.showLoading('Adding page numbers...');
+                    UIManager.showLoading('Applying page numbers...');
                     if (!window.PDFLib && !(await PDFGlobals.loadStandardLib())) {
                         throw new Error('PDF library failed to load.');
                     }
@@ -193,86 +394,139 @@
                     const arrayBuffer = await selectedFile.arrayBuffer();
                     const pdfDoc = await PDFDocument.load(arrayBuffer);
 
-                    const courierFont = await pdfDoc.embedFont(StandardFonts.Courier);
                     const pages = pdfDoc.getPages();
-                    const startNum = Math.max(1, parseInt(startNumberInput.value, 10) || 1);
                     const totalPages = pages.length;
-                    const endNum = startNum + totalPages - 1;
-                    const position = positionInput.value;
-                    const style = styleInput.value;
-                    const fontSize = 12;
-                    const margin = 20;
+                    const { pages: parsedPages, error: rangeErr } = parsePageRange(pageRangeInput.value, totalPages);
+                    if (rangeErr) {
+                        UIManager.showToast(rangeErr, 'error');
+                        return;
+                    }
 
-                    for (let i = 0; i < totalPages; i++) {
-                        const page = pages[i];
+                    const targetPages = skipFirstInput.checked
+                        ? parsedPages.filter(p => p !== 1)
+                        : parsedPages;
+
+                    if (targetPages.length === 0) {
+                        UIManager.showToast('No pages selected after applying options.', 'warning');
+                        return;
+                    }
+
+                    const fontKey = fontInput.value;
+                    const stdFontMap = {
+                        Helvetica: StandardFonts.Helvetica,
+                        HelveticaBold: StandardFonts.HelveticaBold,
+                        TimesRoman: StandardFonts.TimesRoman,
+                        Courier: StandardFonts.Courier,
+                    };
+                    const pdfFont = await pdfDoc.embedFont(stdFontMap[fontKey] || StandardFonts.Helvetica);
+
+                    const position = positionInput.value;
+                    const colorHex = colorInput.value || '#000000';
+                    const { r, g, b } = hexToRgbNorm(colorHex);
+                    const dateStr = new Date().toLocaleDateString();
+
+                    for (let idx = 0; idx < targetPages.length; idx++) {
+                        const pageNum = targetPages[idx];
+                        const page = pages[pageNum - 1];
                         const { x: boxX, y: boxY, width, height, rotation } = PDFGlobals.getVisibleBox(page);
                         const visW = rotation === 90 || rotation === 270 ? height : width;
                         const visH = rotation === 90 || rotation === 270 ? width : height;
 
-                        const number = startNum + i;
-                        const text = style === 'n-of-m' ? `Page ${number} of ${endNum}` : `Page ${number}`;
-                        const textWidth = courierFont.widthOfTextAtSize(text, fontSize);
+                        const number = parsedStart + idx;
+                        const text = template
+                            .replace(/\{n\}/g, String(number))
+                            .replace(/\{m\}/g, String(totalPages))
+                            .replace(/\{date\}/g, dateStr);
 
-                        let vx, vy;
-                        switch (position) {
-                            case 'bottom-center':
-                                vx = visW / 2 - textWidth / 2;
-                                vy = margin;
-                                break;
-                            case 'bottom-right':
-                                vx = visW - textWidth - margin;
-                                vy = margin;
-                                break;
-                            case 'bottom-left':
-                                vx = margin;
-                                vy = margin;
-                                break;
-                            case 'top-center':
-                                vx = visW / 2 - textWidth / 2;
-                                vy = visH - margin - fontSize;
-                                break;
-                            case 'top-right':
-                                vx = visW - textWidth - margin;
-                                vy = visH - margin - fontSize;
-                                break;
-                            case 'top-left':
-                                vx = margin;
-                                vy = visH - margin - fontSize;
-                                break;
-                            default:
-                                vx = visW / 2 - textWidth / 2;
-                                vy = margin;
-                        }
+                        if (canEncodeWinAnsi(pdfFont, text)) {
+                            const textWidth = pdfFont.widthOfTextAtSize(text, fontSize);
+                            let vx, vy;
+                            switch (position) {
+                                case 'bottom-right':
+                                    vx = visW - textWidth - margin;
+                                    vy = margin;
+                                    break;
+                                case 'bottom-left':
+                                    vx = margin;
+                                    vy = margin;
+                                    break;
+                                case 'top-center':
+                                    vx = visW / 2 - textWidth / 2;
+                                    vy = visH - margin - fontSize * 0.85;
+                                    break;
+                                case 'top-right':
+                                    vx = visW - textWidth - margin;
+                                    vy = visH - margin - fontSize * 0.85;
+                                    break;
+                                case 'top-left':
+                                    vx = margin;
+                                    vy = visH - margin - fontSize * 0.85;
+                                    break;
+                                case 'bottom-center':
+                                default:
+                                    vx = visW / 2 - textWidth / 2;
+                                    vy = margin;
+                            }
 
-                        let x, y;
-                        if (rotation === 90) {
-                            x = boxX + (width - vy);
-                            y = boxY + vx;
-                        } else if (rotation === 180) {
-                            x = boxX + (width - vx);
-                            y = boxY + (height - vy);
-                        } else if (rotation === 270) {
-                            x = boxX + vy;
-                            y = boxY + (height - vx);
+                            const { x, y } = mapVisualToRaw(vx, vy, boxX, boxY, width, height, rotation);
+                            page.drawText(text, {
+                                x,
+                                y,
+                                size: fontSize,
+                                font: pdfFont,
+                                color: rgb(r, g, b),
+                                rotate: degrees(rotation),
+                            });
                         } else {
-                            x = boxX + vx;
-                            y = boxY + vy;
-                        }
+                            const rendered = await renderUnicodeTextPng(text, fontSize, fontKey, colorHex);
+                            const pngImg = await pdfDoc.embedPng(rendered.bytes);
+                            const w = rendered.width;
+                            const h = rendered.height;
+                            const pad = rendered.pad;
 
-                        page.drawText(text, {
-                            x,
-                            y,
-                            size: fontSize,
-                            font: courierFont,
-                            color: rgb(0, 0, 0),
-                            rotate: degrees(rotation),
-                        });
+                            let vx, vy;
+                            switch (position) {
+                                case 'bottom-right':
+                                    vx = visW - w - margin + pad;
+                                    vy = margin - pad;
+                                    break;
+                                case 'bottom-left':
+                                    vx = margin - pad;
+                                    vy = margin - pad;
+                                    break;
+                                case 'top-center':
+                                    vx = visW / 2 - w / 2;
+                                    vy = visH - margin - h + pad;
+                                    break;
+                                case 'top-right':
+                                    vx = visW - w - margin + pad;
+                                    vy = visH - margin - h + pad;
+                                    break;
+                                case 'top-left':
+                                    vx = margin - pad;
+                                    vy = visH - margin - h + pad;
+                                    break;
+                                case 'bottom-center':
+                                default:
+                                    vx = visW / 2 - w / 2;
+                                    vy = margin - pad;
+                            }
+
+                            const { x, y } = mapVisualToRaw(vx, vy, boxX, boxY, width, height, rotation);
+                            page.drawImage(pngImg, {
+                                x,
+                                y,
+                                width: w,
+                                height: h,
+                                rotate: degrees(rotation),
+                            });
+                        }
                     }
 
                     const pdfBytes = await pdfDoc.save();
                     window.BangUtils.downloadBlob(pdfBytes, `numbered_${selectedFile.name}`, 'application/pdf');
 
-                    UIManager.showToast('Page numbers added successfully!', 'success');
+                    UIManager.showToast('Page numbers applied successfully!', 'success');
                 } catch (error) {
                     console.error(error);
                     UIManager.showToast(PDFGlobals.formatPdfError(error), 'error');

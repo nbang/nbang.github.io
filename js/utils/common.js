@@ -86,17 +86,54 @@ function isSafeUrl(value) {
         })
         .join('');
     if (/^(javascript|vbscript):/i.test(cleaned)) return false;
-    if (/^data:text\/html/i.test(cleaned)) return false;
+    if (/^data:image\/svg\+xml/i.test(cleaned)) return false;
+    if (/^data:/i.test(cleaned) && !/^data:image\/(png|jpeg|jpg|gif|webp|avif);/i.test(cleaned)) return false;
     return true;
 }
 
-function stripDangerousAttrs(el) {
+function isSafeSvgAttr(name, value) {
+    const attrName = String(name ?? '').trim().toLowerCase();
+    if (!attrName) return false;
+    if (attrName.startsWith('on') || attrName === 'srcdoc') return false;
+    const valStr = String(value ?? '');
     const urlAttrs = new Set(['href', 'xlink:href', 'src', 'action', 'formaction', 'poster', 'background']);
+    if (urlAttrs.has(attrName) && !isSafeUrl(valStr)) return false;
+    const cssRefAttrs = new Set(['filter', 'clip-path', 'mask', 'marker-start', 'marker-mid', 'marker-end', 'fill', 'stroke', 'style']);
+    if (cssRefAttrs.has(attrName)) {
+        const urlMatches = valStr.matchAll(/url\(\s*['"]?([^)'"]+)['"]?\s*\)/gi);
+        for (const m of urlMatches) {
+            const ref = (m[1] || '').trim();
+            if (ref && !ref.startsWith('#')) return false;
+        }
+        if (/expression\s*\(/i.test(valStr)) return false;
+    }
+    return true;
+}
+
+function stripInvalidXmlChars(str) {
+    let out = '';
+    const s = String(str ?? '');
+    for (let i = 0; i < s.length; i++) {
+        const code = s.charCodeAt(i);
+        if (code >= 0xD800 && code <= 0xDBFF) {
+            const next = i + 1 < s.length ? s.charCodeAt(i + 1) : 0;
+            if (next >= 0xDC00 && next <= 0xDFFF) {
+                out += s[i] + s[i + 1];
+                i++;
+            }
+            continue;
+        }
+        if (code >= 0xDC00 && code <= 0xDFFF) continue;
+        if (code === 0x09 || code === 0x0A || code === 0x0D || (code >= 0x20 && code <= 0xFFFD)) {
+            out += s[i];
+        }
+    }
+    return out;
+}
+
+function stripDangerousAttrs(el) {
     for (const attr of Array.from(el.attributes)) {
-        const name = attr.name.toLowerCase();
-        if (name.startsWith('on') || name === 'srcdoc') {
-            el.removeAttribute(attr.name);
-        } else if (urlAttrs.has(name) && !isSafeUrl(attr.value)) {
+        if (!isSafeSvgAttr(attr.name, attr.value)) {
             el.removeAttribute(attr.name);
         }
     }
@@ -111,7 +148,8 @@ function sanitizeHtml(html, options = {}) {
     const sanitizeStyleEl = styleEl => {
         styleEl.textContent = styleEl.textContent
             .replace(/@import\b[^;]*(;|$)/gi, '')
-            .replace(/expression\s*\(/gi, 'blocked(');
+            .replace(/expression\s*\(/gi, 'blocked(')
+            .replace(/url\s*\([^)]*\)/gi, 'none');
         stripDangerousAttrs(styleEl);
     };
 
@@ -137,7 +175,7 @@ function sanitizeHtml(html, options = {}) {
 
 function sanitizeSvg(svgEl) {
     if (!svgEl || typeof svgEl.querySelectorAll !== 'function') return svgEl;
-    svgEl.querySelectorAll('script, iframe, object, embed, applet, link, meta, base').forEach(el => el.remove());
+    svgEl.querySelectorAll('script, iframe, object, embed, applet, link, meta, base, foreignObject, use, animate, set, animateTransform, animateMotion, feImage, style').forEach(el => el.remove());
     [svgEl, ...svgEl.querySelectorAll('*')].forEach(stripDangerousAttrs);
     return svgEl;
 }
@@ -151,7 +189,7 @@ function downloadBlob(data, filename, mimeType = 'application/octet-stream') {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
 // ─── UI Manager ───────────────────────────────────────────────────────────────
@@ -206,25 +244,46 @@ const UIManager = {
 
     // Full-screen loading spinner. Re-uses the same element on repeat calls.
     showLoading(message = 'Processing...', accentColor = 'indigo') {
+        if (!this._previousFocus && document.activeElement instanceof HTMLElement) {
+            this._previousFocus = document.activeElement;
+        }
         let loader = document.getElementById('tool-loader');
         if (!loader) {
             loader = document.createElement('div');
             loader.id = 'tool-loader';
-            loader.className = 'fixed inset-0 z-50 bg-white/90 backdrop-blur-sm flex flex-col items-center justify-center';
+            loader.setAttribute('role', 'dialog');
+            loader.setAttribute('aria-modal', 'true');
+            loader.setAttribute('aria-busy', 'true');
+            loader.setAttribute('aria-labelledby', 'tool-loader-text');
+            loader.tabIndex = -1;
+            loader.className = 'fixed inset-0 z-50 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm flex flex-col items-center justify-center';
             loader.innerHTML = `
                 <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-${accentColor}-600 mb-4"></div>
-                <p class="text-xl font-semibold text-gray-700" id="tool-loader-text"></p>
+                <p class="text-xl font-semibold text-gray-700 dark:text-gray-200" id="tool-loader-text"></p>
             `;
             document.body.appendChild(loader);
         } else {
+            loader.setAttribute('aria-busy', 'true');
             loader.classList.remove('hidden');
         }
         document.getElementById('tool-loader-text').textContent = message;
+        document.querySelectorAll('main, nav').forEach(el => {
+            if (!el.contains(loader)) el.setAttribute('inert', '');
+        });
+        loader.focus({ preventScroll: true });
     },
 
     hideLoading() {
         const loader = document.getElementById('tool-loader');
-        if (loader) loader.classList.add('hidden');
+        if (loader) {
+            loader.setAttribute('aria-busy', 'false');
+            loader.classList.add('hidden');
+        }
+        document.querySelectorAll('main[inert], nav[inert]').forEach(el => el.removeAttribute('inert'));
+        if (this._previousFocus && typeof this._previousFocus.focus === 'function') {
+            this._previousFocus.focus({ preventScroll: true });
+        }
+        this._previousFocus = null;
     },
 
     // Toast notification (success | error | info | warning)
@@ -235,16 +294,56 @@ const UIManager = {
             warning: 'bg-amber-500',
             info:    'bg-blue-600',
         };
+        let container = document.getElementById('bang-toast-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'bang-toast-container';
+            container.setAttribute('aria-live', 'polite');
+            container.setAttribute('role', 'status');
+            container.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none max-w-[92vw]';
+            document.body.appendChild(container);
+        }
         const toast = document.createElement('div');
-        toast.className = `fixed bottom-5 left-1/2 -translate-x-1/2 ${colors[type] ?? colors.info} text-white px-6 py-3 rounded-full shadow-lg z-50 transition-all duration-300 translate-y-20 opacity-0`;
+        if (type === 'error') {
+            toast.setAttribute('role', 'alert');
+        }
+        toast.className = `${colors[type] ?? colors.info} text-white px-6 py-3 rounded-full shadow-lg pointer-events-auto transition-all duration-300 translate-y-4 opacity-0 text-sm font-medium text-center`;
         toast.textContent = message;
-        document.body.appendChild(toast);
+        container.appendChild(toast);
 
-        requestAnimationFrame(() => toast.classList.remove('translate-y-20', 'opacity-0'));
+        requestAnimationFrame(() => toast.classList.remove('translate-y-4', 'opacity-0'));
         setTimeout(() => {
-            toast.classList.add('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-4', 'opacity-0');
             setTimeout(() => toast.remove(), 300);
-        }, 3000);
+        }, 3500);
+    },
+
+    // Global Ctrl+V / Cmd+V image paste listener
+    setupPasteImage(onFiles) {
+        if (typeof onFiles !== 'function') return;
+        document.addEventListener('paste', e => {
+            const target = e.target;
+            if (target instanceof HTMLElement && (
+                target.tagName === 'INPUT' ||
+                target.tagName === 'TEXTAREA' ||
+                target.isContentEditable
+            )) {
+                return;
+            }
+            const items = e.clipboardData?.items;
+            if (!items) return;
+            const files = [];
+            for (const item of items) {
+                if (item.kind === 'file' && item.type.startsWith('image/')) {
+                    const file = item.getAsFile();
+                    if (file) files.push(file);
+                }
+            }
+            if (files.length) {
+                e.preventDefault();
+                onFiles(files);
+            }
+        });
     },
 
     // Renders a list of file pills below a drop zone.
@@ -407,6 +506,8 @@ window.BangUtils = {
     loadStylesheet,
     formatBytes,
     escapeHtml,
+    isSafeSvgAttr,
+    stripInvalidXmlChars,
     sanitizeHtml,
     sanitizeSvg,
     downloadBlob,

@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-2QJTEKK89H"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+            dataLayer.push(arguments);
+        }
+        gtag("js", new Date());
+        gtag("config", "G-2QJTEKK89H");
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crop PDF - Bang's Tools</title>
+    <meta name="description" content="Visually crop PDF pages by dragging handles or entering exact margins in points or percentage." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body { font-family: "Inter", sans-serif; }
+        h1, h2, h3, h4, h5, h6 { font-family: "Outfit", sans-serif; }
+    </style>
+</head>
+
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 min-h-screen flex flex-col relative overflow-x-hidden"
+    data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="red" data-nav-title="Crop PDF">
+
+    <!-- Dynamic background -->
+    <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
+        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 dark:bg-red-900/20 blur-[100px]"></div>
+        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 dark:bg-orange-900/20 blur-[100px]"></div>
+    </div>
+
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-6xl">
+
+        <!-- Hero -->
+        <header class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-red-100 dark:bg-red-900/40 rounded-2xl mb-4">
+                <i class="fa-solid fa-crop-simple text-3xl text-red-600 dark:text-red-400"></i>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900 dark:text-gray-100 mb-3">Crop PDF</h1>
+            <p class="text-lg text-gray-500 dark:text-gray-400 max-w-2xl mx-auto">
+                Drag the crop frame or enter exact margins to trim PDF pages losslessly.
+            </p>
+        </header>
+
+        <!-- Upload Area -->
+        <section id="uploadSection" class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl border border-white/50 dark:border-gray-700/50 shadow-sm p-8 mb-6 max-w-4xl mx-auto">
+            <div id="dropZone" class="border-2 border-dashed border-red-300 dark:border-red-700/60 rounded-2xl p-10 text-center cursor-pointer hover:border-red-500 hover:bg-red-50/30 dark:hover:bg-red-900/10 transition-all group">
+                <div class="w-16 h-16 bg-red-50 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-file-pdf text-3xl text-red-600 dark:text-red-400"></i>
+                </div>
+                <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Select a PDF to crop</h2>
+                <p class="text-gray-500 dark:text-gray-400 text-sm mb-5">Drag &amp; drop your PDF here, or click to browse</p>
+                <button type="button" class="px-6 py-3 bg-red-600 text-white font-semibold rounded-xl hover:bg-red-700 transition-colors inline-flex items-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-plus"></i>
+                    Select PDF
+                </button>
+                <input id="fileInput" type="file" accept=".pdf,application/pdf" class="hidden" />
+            </div>
+        </section>
+
+        <!-- Workspace Section -->
+        <section id="workspaceSection" class="hidden space-y-6">
+            <!-- Top Bar -->
+            <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl border border-white/50 dark:border-gray-700/50 shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-900/30 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-file-pdf text-lg text-red-600 dark:text-red-400"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 id="fileName" class="font-bold text-gray-900 dark:text-gray-100 truncate text-sm sm:text-base">document.pdf</h2>
+                        <p id="fileMeta" class="text-xs text-gray-500 dark:text-gray-400"></p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button id="prevPageBtn" type="button" class="px-3 py-2 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-sm font-medium transition-colors disabled:opacity-40">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <span id="pageIndicator" class="px-3 py-1.5 text-sm font-semibold text-gray-700 dark:text-gray-200 tabular-nums">Page 1 / 1</span>
+                    <button id="nextPageBtn" type="button" class="px-3 py-2 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-sm font-medium transition-colors disabled:opacity-40">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <button id="clearFileBtn" type="button" class="px-4 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-colors">
+                    <i class="fa-solid fa-xmark mr-1"></i> Change File
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                <!-- Interactive Crop Preview -->
+                <div class="lg:col-span-2 bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl border border-white/50 dark:border-gray-700/50 shadow-sm p-4 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <p class="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-up-down-left-right text-red-500"></i>
+                            <span>Drag handles to resize or drag inside the box to reposition.</span>
+                        </p>
+                        <span id="cropDimsLabel" class="text-xs font-mono text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 px-2.5 py-1 rounded-lg"></span>
+                    </div>
+
+                    <div class="flex justify-center overflow-auto bg-gray-100 dark:bg-gray-900/80 rounded-2xl p-4 border border-gray-200 dark:border-gray-700">
+                        <div id="cropStage" class="relative inline-block shadow-lg bg-white select-none touch-none">
+                            <canvas id="pdfCanvas" class="block max-w-full h-auto"></canvas>
+
+                            <!-- Dimmed outer areas -->
+                            <div id="maskTop" class="absolute left-0 top-0 right-0 bg-black/45 pointer-events-none"></div>
+                            <div id="maskBottom" class="absolute left-0 bottom-0 right-0 bg-black/45 pointer-events-none"></div>
+                            <div id="maskLeft" class="absolute left-0 bg-black/45 pointer-events-none"></div>
+                            <div id="maskRight" class="absolute right-0 bg-black/45 pointer-events-none"></div>
+
+                            <!-- Draggable & Resizable Crop Box -->
+                            <div id="cropBox" data-handle="move" class="absolute border-2 border-red-500 cursor-move shadow-[0_0_0_1px_rgba(255,255,255,0.6)]">
+                                <div class="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3">
+                                    <div class="border-r border-b border-white/40"></div>
+                                    <div class="border-r border-b border-white/40"></div>
+                                    <div class="border-b border-white/40"></div>
+                                    <div class="border-r border-b border-white/40"></div>
+                                    <div class="border-r border-b border-white/40"></div>
+                                    <div class="border-b border-white/40"></div>
+                                    <div class="border-r border-white/40"></div>
+                                    <div class="border-r border-white/40"></div>
+                                    <div></div>
+                                </div>
+
+                                <!-- 8 Resize Handles -->
+                                <div data-handle="nw" class="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 bg-white border-2 border-red-600 rounded-sm cursor-nwse-resize"></div>
+                                <div data-handle="n" class="absolute -top-1.5 left-1/2 -translate-x-1/2 w-5 h-3 bg-white border-2 border-red-600 rounded-sm cursor-ns-resize"></div>
+                                <div data-handle="ne" class="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-white border-2 border-red-600 rounded-sm cursor-nesw-resize"></div>
+                                <div data-handle="e" class="absolute top-1/2 -right-1.5 -translate-y-1/2 w-3 h-5 bg-white border-2 border-red-600 rounded-sm cursor-ew-resize"></div>
+                                <div data-handle="se" class="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-white border-2 border-red-600 rounded-sm cursor-nwse-resize"></div>
+                                <div data-handle="s" class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-5 h-3 bg-white border-2 border-red-600 rounded-sm cursor-ns-resize"></div>
+                                <div data-handle="sw" class="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 bg-white border-2 border-red-600 rounded-sm cursor-nesw-resize"></div>
+                                <div data-handle="w" class="absolute top-1/2 -left-1.5 -translate-y-1/2 w-3 h-5 bg-white border-2 border-red-600 rounded-sm cursor-ew-resize"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Controls Sidebar -->
+                <aside class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl border border-white/50 dark:border-gray-700/50 shadow-sm p-6 space-y-5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100">Crop Margins</h3>
+                        <div class="inline-flex rounded-xl bg-gray-100 dark:bg-gray-700 p-1 text-xs font-semibold">
+                            <button id="unitPtBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white dark:bg-gray-900 text-red-600 dark:text-red-400 shadow-xs">pt</button>
+                            <button id="unitPctBtn" type="button" class="px-2.5 py-1 rounded-lg text-gray-600 dark:text-gray-300">%</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="marginTopInput" class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Top (<span class="unit-label">pt</span>)</label>
+                            <input id="marginTopInput" type="number" min="0" step="1" value="0"
+                                class="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+                        </div>
+                        <div>
+                            <label for="marginRightInput" class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Right (<span class="unit-label">pt</span>)</label>
+                            <input id="marginRightInput" type="number" min="0" step="1" value="0"
+                                class="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+                        </div>
+                        <div>
+                            <label for="marginBottomInput" class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Bottom (<span class="unit-label">pt</span>)</label>
+                            <input id="marginBottomInput" type="number" min="0" step="1" value="0"
+                                class="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+                        </div>
+                        <div>
+                            <label for="marginLeftInput" class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Left (<span class="unit-label">pt</span>)</label>
+                            <input id="marginLeftInput" type="number" min="0" step="1" value="0"
+                                class="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+                        </div>
+                    </div>
+
+                    <button id="resetCropBtn" type="button" class="w-full py-2 px-4 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-xs font-semibold text-gray-700 dark:text-gray-200 transition-colors">
+                        <i class="fa-solid fa-arrows-rotate mr-1.5"></i> Reset Crop
+                    </button>
+
+                    <div class="pt-4 border-t border-gray-100 dark:border-gray-700 space-y-3">
+                        <div>
+                            <label for="scopeSelect" class="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1.5">Apply To</label>
+                            <select id="scopeSelect" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-red-400">
+                                <option value="current">Current page only</option>
+                                <option value="all" selected>All pages</option>
+                                <option value="odd">Odd pages (1, 3, 5...)</option>
+                                <option value="even">Even pages (2, 4, 6...)</option>
+                                <option value="custom">Custom page range</option>
+                            </select>
+                        </div>
+
+                        <div id="customRangeWrap" class="hidden">
+                            <label for="customRangeInput" class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Page Range (e.g. 1-3, 5)</label>
+                            <input id="customRangeInput" type="text" placeholder="1-3, 5"
+                                class="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+                        </div>
+
+                        <label class="flex items-start gap-2.5 text-xs text-gray-600 dark:text-gray-400 cursor-pointer pt-1">
+                            <input id="updateMediaBoxChk" type="checkbox" class="mt-0.5 rounded text-red-600 focus:ring-red-500" />
+                            <span>Also update <code>MediaBox</code> (forces strict PDF viewers/printers to clip to cropped size)</span>
+                        </label>
+                    </div>
+
+                    <button id="cropExportBtn" type="button" class="w-full py-3.5 px-5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-2xl shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-crop-simple"></i>
+                        <span>Crop &amp; Download PDF</span>
+                    </button>
+                </aside>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-center py-8 text-gray-500 dark:text-gray-400 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+        <div class="mt-1 text-xs text-gray-400 dark:text-gray-500">Your files are processed locally in your browser.</div>
+        <div class="mt-2">
+            Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 dark:hover:text-gray-200 transition-colors font-medium">bangndd@gmail.com</a>
+        </div>
+    </footer>
+
+    <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
+    <script src="utils/pdf-libs.js"></script>
+    <script src="utils/ui-manager.js"></script>
+    <script>
+        let selectedFile = null;
+        let pdfBytes = null;
+        let pdfjsDoc = null;
+        let totalPages = 0;
+        let currentPage = 1;
+        let pageVisW = 595; // current page visual width in pt
+        let pageVisH = 842; // current page visual height in pt
+        let unitMode = 'pt'; // 'pt' | 'pct'
+
+        // Normalized fractions [0..1] of visual page width/height from each edge
+        const cropFrac = { top: 0, right: 0, bottom: 0, left: 0 };
+
+        let activeDrag = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            UIManager.setupDropZone('dropZone', 'fileInput', handleFiles);
+            PDFGlobals.loadStandardLib();
+
+            document.getElementById('clearFileBtn').addEventListener('click', resetTool);
+            document.getElementById('prevPageBtn').addEventListener('click', () => goToPage(currentPage - 1));
+            document.getElementById('nextPageBtn').addEventListener('click', () => goToPage(currentPage + 1));
+            document.getElementById('resetCropBtn').addEventListener('click', resetCrop);
+            document.getElementById('cropExportBtn').addEventListener('click', exportCroppedPdf);
+
+            document.getElementById('unitPtBtn').addEventListener('click', () => setUnitMode('pt'));
+            document.getElementById('unitPctBtn').addEventListener('click', () => setUnitMode('pct'));
+
+            const scopeSelect = document.getElementById('scopeSelect');
+            scopeSelect.addEventListener('change', () => {
+                document.getElementById('customRangeWrap').classList.toggle('hidden', scopeSelect.value !== 'custom');
+            });
+
+            ['marginTopInput', 'marginRightInput', 'marginBottomInput', 'marginLeftInput'].forEach(id => {
+                document.getElementById(id).addEventListener('input', syncFromInputs);
+            });
+
+            setupCropPointerHandlers();
+            window.addEventListener('resize', renderCropOverlay);
+        });
+
+        async function handleFiles(files) {
+            if (!files || !files.length) return;
+            const file = files[0];
+            if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                UIManager.showToast('Please select a PDF file.', 'error');
+                return;
+            }
+
+            try {
+                UIManager.showLoading('Loading PDF...');
+                const buf = await file.arrayBuffer();
+                const loadingTask = await PDFGlobals.getDocument(new Uint8Array(buf.slice(0)));
+                const doc = await loadingTask.promise;
+
+                if (pdfjsDoc) {
+                    try { await pdfjsDoc.destroy(); } catch { /* ignore */ }
+                }
+
+                selectedFile = file;
+                pdfBytes = buf;
+                pdfjsDoc = doc;
+                totalPages = doc.numPages;
+                currentPage = 1;
+                cropFrac.top = 0;
+                cropFrac.right = 0;
+                cropFrac.bottom = 0;
+                cropFrac.left = 0;
+
+                document.getElementById('fileName').textContent = file.name;
+                document.getElementById('fileMeta').textContent = `${totalPages} page${totalPages === 1 ? '' : 's'} • ${PDFGlobals.formatBytes(file.size)}`;
+                document.getElementById('uploadSection').classList.add('hidden');
+                document.getElementById('workspaceSection').classList.remove('hidden');
+
+                await renderCurrentPage();
+            } catch (err) {
+                console.error(err);
+                UIManager.showToast(PDFGlobals.formatPdfError(err, file.name), 'error');
+            } finally {
+                UIManager.hideLoading();
+            }
+        }
+
+        function resetTool() {
+            if (pdfjsDoc) {
+                try { pdfjsDoc.destroy(); } catch { /* ignore */ }
+            }
+            selectedFile = null;
+            pdfBytes = null;
+            pdfjsDoc = null;
+            totalPages = 0;
+            currentPage = 1;
+            document.getElementById('fileInput').value = '';
+            document.getElementById('workspaceSection').classList.add('hidden');
+            document.getElementById('uploadSection').classList.remove('hidden');
+        }
+
+        async function goToPage(pageNum) {
+            if (!pdfjsDoc || pageNum < 1 || pageNum > totalPages || pageNum === currentPage) return;
+            currentPage = pageNum;
+            await renderCurrentPage();
+        }
+
+        async function renderCurrentPage() {
+            if (!pdfjsDoc) return;
+            const page = await pdfjsDoc.getPage(currentPage);
+            const vp1 = page.getViewport({ scale: 1 });
+            pageVisW = vp1.width;
+            pageVisH = vp1.height;
+
+            const scale = Math.min(2.0, Math.max(0.8, 760 / Math.max(1, vp1.width)));
+            const viewport = page.getViewport({ scale });
+
+            const canvas = document.getElementById('pdfCanvas');
+            canvas.width = Math.floor(viewport.width);
+            canvas.height = Math.floor(viewport.height);
+
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport }).promise;
+
+            document.getElementById('pageIndicator').textContent = `Page ${currentPage} / ${totalPages}`;
+            document.getElementById('prevPageBtn').disabled = currentPage <= 1;
+            document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
+
+            syncInputsFromFrac();
+            renderCropOverlay();
+        }
+
+        function setUnitMode(mode) {
+            unitMode = mode;
+            const ptBtn = document.getElementById('unitPtBtn');
+            const pctBtn = document.getElementById('unitPctBtn');
+            const activeCls = ['bg-white', 'dark:bg-gray-900', 'text-red-600', 'dark:text-red-400', 'shadow-xs'];
+            const inactiveCls = ['text-gray-600', 'dark:text-gray-300'];
+
+            if (mode === 'pt') {
+                ptBtn.classList.add(...activeCls);
+                ptBtn.classList.remove(...inactiveCls);
+                pctBtn.classList.remove(...activeCls);
+                pctBtn.classList.add(...inactiveCls);
+            } else {
+                pctBtn.classList.add(...activeCls);
+                pctBtn.classList.remove(...inactiveCls);
+                ptBtn.classList.remove(...activeCls);
+                ptBtn.classList.add(...inactiveCls);
+            }
+
+            document.querySelectorAll('.unit-label').forEach(el => {
+                el.textContent = mode === 'pt' ? 'pt' : '%';
+            });
+
+            const step = mode === 'pt' ? '1' : '0.5';
+            ['marginTopInput', 'marginRightInput', 'marginBottomInput', 'marginLeftInput'].forEach(id => {
+                document.getElementById(id).step = step;
+            });
+
+            syncInputsFromFrac();
+        }
+
+        function resetCrop() {
+            cropFrac.top = 0;
+            cropFrac.right = 0;
+            cropFrac.bottom = 0;
+            cropFrac.left = 0;
+            syncInputsFromFrac();
+            renderCropOverlay();
+        }
+
+        function clampCropFracs() {
+            const minFrac = 0.02;
+            cropFrac.left = Math.max(0, Math.min(1 - minFrac, cropFrac.left));
+            cropFrac.right = Math.max(0, Math.min(1 - minFrac - cropFrac.left, cropFrac.right));
+            cropFrac.top = Math.max(0, Math.min(1 - minFrac, cropFrac.top));
+            cropFrac.bottom = Math.max(0, Math.min(1 - minFrac - cropFrac.top, cropFrac.bottom));
+        }
+
+        function syncInputsFromFrac() {
+            const fmt = val => (unitMode === 'pt' ? Math.round(val * 10) / 10 : Math.round(val * 10) / 10);
+            if (unitMode === 'pt') {
+                document.getElementById('marginTopInput').value = fmt(cropFrac.top * pageVisH);
+                document.getElementById('marginRightInput').value = fmt(cropFrac.right * pageVisW);
+                document.getElementById('marginBottomInput').value = fmt(cropFrac.bottom * pageVisH);
+                document.getElementById('marginLeftInput').value = fmt(cropFrac.left * pageVisW);
+            } else {
+                document.getElementById('marginTopInput').value = fmt(cropFrac.top * 100);
+                document.getElementById('marginRightInput').value = fmt(cropFrac.right * 100);
+                document.getElementById('marginBottomInput').value = fmt(cropFrac.bottom * 100);
+                document.getElementById('marginLeftInput').value = fmt(cropFrac.left * 100);
+            }
+        }
+
+        function syncFromInputs() {
+            const t = Math.max(0, parseFloat(document.getElementById('marginTopInput').value) || 0);
+            const r = Math.max(0, parseFloat(document.getElementById('marginRightInput').value) || 0);
+            const b = Math.max(0, parseFloat(document.getElementById('marginBottomInput').value) || 0);
+            const l = Math.max(0, parseFloat(document.getElementById('marginLeftInput').value) || 0);
+
+            if (unitMode === 'pt') {
+                cropFrac.top = t / Math.max(1, pageVisH);
+                cropFrac.right = r / Math.max(1, pageVisW);
+                cropFrac.bottom = b / Math.max(1, pageVisH);
+                cropFrac.left = l / Math.max(1, pageVisW);
+            } else {
+                cropFrac.top = t / 100;
+                cropFrac.right = r / 100;
+                cropFrac.bottom = b / 100;
+                cropFrac.left = l / 100;
+            }
+            clampCropFracs();
+            renderCropOverlay();
+        }
+
+        function renderCropOverlay() {
+            const cropBox = document.getElementById('cropBox');
+            const maskTop = document.getElementById('maskTop');
+            const maskBottom = document.getElementById('maskBottom');
+            const maskLeft = document.getElementById('maskLeft');
+            const maskRight = document.getElementById('maskRight');
+
+            const leftPct = cropFrac.left * 100;
+            const rightPct = cropFrac.right * 100;
+            const topPct = cropFrac.top * 100;
+            const bottomPct = cropFrac.bottom * 100;
+
+            cropBox.style.left = `${leftPct}%`;
+            cropBox.style.right = `${rightPct}%`;
+            cropBox.style.top = `${topPct}%`;
+            cropBox.style.bottom = `${bottomPct}%`;
+
+            maskTop.style.height = `${topPct}%`;
+            maskBottom.style.height = `${bottomPct}%`;
+            maskLeft.style.top = `${topPct}%`;
+            maskLeft.style.bottom = `${bottomPct}%`;
+            maskLeft.style.width = `${leftPct}%`;
+            maskRight.style.top = `${topPct}%`;
+            maskRight.style.bottom = `${bottomPct}%`;
+            maskRight.style.width = `${rightPct}%`;
+
+            const croppedW = Math.max(1, Math.round((1 - cropFrac.left - cropFrac.right) * pageVisW));
+            const croppedH = Math.max(1, Math.round((1 - cropFrac.top - cropFrac.bottom) * pageVisH));
+            document.getElementById('cropDimsLabel').textContent = `Cropped: ${croppedW} × ${croppedH} pt (of ${Math.round(pageVisW)} × ${Math.round(pageVisH)} pt)`;
+        }
+
+        function setupCropPointerHandlers() {
+            const stage = document.getElementById('cropStage');
+
+            stage.addEventListener('pointerdown', e => {
+                const target = e.target.closest('[data-handle]');
+                if (!target || !pdfjsDoc) return;
+                e.preventDefault();
+                const handle = target.dataset.handle;
+                stage.setPointerCapture(e.pointerId);
+                activeDrag = {
+                    handle,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    initial: { ...cropFrac },
+                };
+            });
+
+            stage.addEventListener('pointermove', e => {
+                if (!activeDrag) return;
+                const rect = stage.getBoundingClientRect();
+                const dx = (e.clientX - activeDrag.startX) / Math.max(1, rect.width);
+                const dy = (e.clientY - activeDrag.startY) / Math.max(1, rect.height);
+                const init = activeDrag.initial;
+                const minSize = 0.03;
+
+                if (activeDrag.handle === 'move') {
+                    const w = 1 - init.left - init.right;
+                    const h = 1 - init.top - init.bottom;
+                    const nextLeft = Math.max(0, Math.min(1 - w, init.left + dx));
+                    const nextTop = Math.max(0, Math.min(1 - h, init.top + dy));
+                    cropFrac.left = nextLeft;
+                    cropFrac.right = 1 - w - nextLeft;
+                    cropFrac.top = nextTop;
+                    cropFrac.bottom = 1 - h - nextTop;
+                } else {
+                    const h = activeDrag.handle;
+                    if (h.includes('w')) {
+                        cropFrac.left = Math.max(0, Math.min(1 - init.right - minSize, init.left + dx));
+                    }
+                    if (h.includes('e')) {
+                        cropFrac.right = Math.max(0, Math.min(1 - init.left - minSize, init.right - dx));
+                    }
+                    if (h.includes('n')) {
+                        cropFrac.top = Math.max(0, Math.min(1 - init.bottom - minSize, init.top + dy));
+                    }
+                    if (h.includes('s')) {
+                        cropFrac.bottom = Math.max(0, Math.min(1 - init.top - minSize, init.bottom - dy));
+                    }
+                }
+
+                syncInputsFromFrac();
+                renderCropOverlay();
+            });
+
+            const endDrag = e => {
+                if (!activeDrag) return;
+                activeDrag = null;
+                if (stage.hasPointerCapture(e.pointerId)) {
+                    stage.releasePointerCapture(e.pointerId);
+                }
+            };
+
+            stage.addEventListener('pointerup', endDrag);
+            stage.addEventListener('pointercancel', endDrag);
+        }
+
+        function resolveTargetPageIndices(scope, customInput, numPages) {
+            if (scope === 'current') return [currentPage - 1];
+            if (scope === 'all') return Array.from({ length: numPages }, (_, i) => i);
+            if (scope === 'odd') return Array.from({ length: numPages }, (_, i) => i).filter(i => (i + 1) % 2 === 1);
+            if (scope === 'even') {
+                const evens = Array.from({ length: numPages }, (_, i) => i).filter(i => (i + 1) % 2 === 0);
+                if (!evens.length) throw new Error('This PDF has only 1 page (no even pages).');
+                return evens;
+            }
+            const raw = (customInput || '').trim();
+            if (!raw) throw new Error('Please enter a custom page range (e.g. 1-3, 5).');
+            const set = new Set();
+            for (const part of raw.split(',')) {
+                const token = part.trim();
+                if (!token) continue;
+                const m = token.match(/^(\d+)\s*-\s*(\d+)$/);
+                if (m) {
+                    const start = parseInt(m[1], 10);
+                    const end = parseInt(m[2], 10);
+                    if (start < 1 || end < 1 || start > end || start > numPages) {
+                        throw new Error(`Invalid range "${token}" for a ${numPages}-page PDF.`);
+                    }
+                    for (let p = start; p <= Math.min(end, numPages); p++) set.add(p - 1);
+                } else if (/^\d+$/.test(token)) {
+                    const p = parseInt(token, 10);
+                    if (p < 1 || p > numPages) throw new Error(`Page ${p} is out of bounds (1–${numPages}).`);
+                    set.add(p - 1);
+                } else {
+                    throw new Error(`Invalid page syntax: "${token}".`);
+                }
+            }
+            const sorted = Array.from(set).sort((a, b) => a - b);
+            if (!sorted.length) throw new Error('No pages matched the custom range.');
+            return sorted;
+        }
+
+        async function exportCroppedPdf() {
+            if (!pdfBytes) return;
+
+            if (cropFrac.top === 0 && cropFrac.right === 0 && cropFrac.bottom === 0 && cropFrac.left === 0) {
+                UIManager.showToast('Adjust crop margins before downloading.', 'warning');
+                return;
+            }
+
+            let targetIndices;
+            try {
+                targetIndices = resolveTargetPageIndices(
+                    document.getElementById('scopeSelect').value,
+                    document.getElementById('customRangeInput').value,
+                    totalPages
+                );
+            } catch (err) {
+                UIManager.showToast(err.message, 'error');
+                return;
+            }
+
+            UIManager.showLoading('Cropping PDF...');
+            try {
+                const ok = await PDFGlobals.loadStandardLib();
+                if (!ok) return;
+
+                const { PDFDocument } = window.PDFLib;
+                const pdfDoc = await PDFDocument.load(pdfBytes);
+                const pages = pdfDoc.getPages();
+                const alsoMediaBox = document.getElementById('updateMediaBoxChk').checked;
+
+                const ptModeTop = cropFrac.top * pageVisH;
+                const ptModeRight = cropFrac.right * pageVisW;
+                const ptModeBottom = cropFrac.bottom * pageVisH;
+                const ptModeLeft = cropFrac.left * pageVisW;
+
+                for (const idx of targetIndices) {
+                    const page = pages[idx];
+                    if (!page) continue;
+
+                    const { x: boxX, y: boxY, width: boxW, height: boxH, rotation } = PDFGlobals.getVisibleBox(page);
+                    const visW = rotation === 90 || rotation === 270 ? boxH : boxW;
+                    const visH = rotation === 90 || rotation === 270 ? boxW : boxH;
+
+                    let mTop = unitMode === 'pct' ? cropFrac.top * visH : ptModeTop;
+                    let mRight = unitMode === 'pct' ? cropFrac.right * visW : ptModeRight;
+                    let mBottom = unitMode === 'pct' ? cropFrac.bottom * visH : ptModeBottom;
+                    let mLeft = unitMode === 'pct' ? cropFrac.left * visW : ptModeLeft;
+
+                    // Clamp safely so resulting CropBox always has positive dimensions >= 4pt
+                    if (mLeft + mRight >= visW - 4) {
+                        const scale = (visW - 4) / Math.max(1, mLeft + mRight);
+                        mLeft *= scale;
+                        mRight *= scale;
+                    }
+                    if (mTop + mBottom >= visH - 4) {
+                        const scale = (visH - 4) / Math.max(1, mTop + mBottom);
+                        mTop *= scale;
+                        mBottom *= scale;
+                    }
+
+                    let cropX;
+                    let cropY;
+                    let cropW;
+                    let cropH;
+                    if (rotation === 90) {
+                        cropX = boxX + mTop;
+                        cropY = boxY + mLeft;
+                        cropW = boxW - mTop - mBottom;
+                        cropH = boxH - mLeft - mRight;
+                    } else if (rotation === 180) {
+                        cropX = boxX + mRight;
+                        cropY = boxY + mTop;
+                        cropW = boxW - mLeft - mRight;
+                        cropH = boxH - mTop - mBottom;
+                    } else if (rotation === 270) {
+                        cropX = boxX + mBottom;
+                        cropY = boxY + mRight;
+                        cropW = boxW - mTop - mBottom;
+                        cropH = boxH - mLeft - mRight;
+                    } else {
+                        cropX = boxX + mLeft;
+                        cropY = boxY + mBottom;
+                        cropW = boxW - mLeft - mRight;
+                        cropH = boxH - mTop - mBottom;
+                    }
+
+                    page.setCropBox(cropX, cropY, Math.max(4, cropW), Math.max(4, cropH));
+                    if (alsoMediaBox) {
+                        page.setMediaBox(cropX, cropY, Math.max(4, cropW), Math.max(4, cropH));
+                    }
+                }
+
+                const outBytes = await pdfDoc.save({ useObjectStreams: true });
+                const base = (selectedFile?.name || 'document.pdf').replace(/\.pdf$/i, '');
+                window.BangUtils.downloadBlob(outBytes, `cropped_${base}.pdf`, 'application/pdf');
+                UIManager.showToast(`Cropped ${targetIndices.length} page${targetIndices.length === 1 ? '' : 's'}!`, 'success');
+            } catch (err) {
+                console.error(err);
+                UIManager.showToast(PDFGlobals.formatPdfError(err), 'error');
+            } finally {
+                UIManager.hideLoading();
+            }
+        }
+    </script>
+</body>
+
+</html>

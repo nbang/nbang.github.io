@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-2QJTEKK89H"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+            dataLayer.push(arguments);
+        }
+        gtag("js", new Date());
+        gtag("config", "G-2QJTEKK89H");
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Extract Images from PDF - Bang's Tools</title>
+    <meta name="description"
+        content="Extract all embedded images from PDF documents as lossless PNGs and download individually or as a ZIP archive." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body { font-family: "Inter", sans-serif; }
+        h1, h2, h3, h4, h5, h6 { font-family: "Outfit", sans-serif; }
+        .checker-bg { background-image: linear-gradient(45deg, #e5e7eb 25%, transparent 25%), linear-gradient(-45deg, #e5e7eb 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e5e7eb 75%), linear-gradient(-45deg, transparent 75%, #e5e7eb 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; }
+        .dark .checker-bg { background-image: linear-gradient(45deg, #374151 25%, transparent 25%), linear-gradient(-45deg, #374151 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #374151 75%), linear-gradient(-45deg, transparent 75%, #374151 75%); }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden"
+    data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="red" data-nav-title="Extract Images">
+
+    <!-- Dynamic background -->
+    <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
+        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 dark:bg-red-900/20 blur-[100px]"></div>
+        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 dark:bg-orange-900/20 blur-[100px]"></div>
+    </div>
+
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-6xl">
+
+        <!-- Hero -->
+        <header class="text-center mb-10">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-red-100 dark:bg-red-950/60 rounded-2xl mb-4">
+                <i class="fa-solid fa-images text-3xl text-red-600 dark:text-red-400"></i>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900 mb-3">Extract Images from PDF</h1>
+            <p class="text-lg text-gray-500 max-w-2xl mx-auto">
+                Extract embedded photos, illustrations, and graphics from any PDF as clean PNG files.
+            </p>
+        </header>
+
+        <!-- Drop Zone -->
+        <section id="uploadSection" class="max-w-3xl mx-auto bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-8 mb-6">
+            <div id="dropZone"
+                class="border-2 border-dashed border-red-300 dark:border-red-800 rounded-2xl p-10 text-center cursor-pointer hover:border-red-500 hover:bg-red-50/30 dark:hover:bg-red-950/20 transition-all group">
+                <div class="w-16 h-16 mx-auto bg-red-50 dark:bg-red-950/50 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-file-pdf text-3xl text-red-600 dark:text-red-400"></i>
+                </div>
+                <h2 class="text-xl font-bold text-gray-900 mb-2">Select a PDF file</h2>
+                <p class="text-gray-500 mb-6">Drag &amp; drop your PDF here, or click to browse</p>
+                <button type="button"
+                    class="px-6 py-3 bg-red-600 text-white font-semibold rounded-xl shadow hover:bg-red-700 transition-colors inline-flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Browse PDF</span>
+                </button>
+                <input id="fileInput" type="file" accept=".pdf,application/pdf" class="hidden" />
+            </div>
+        </section>
+
+        <!-- Results Workspace -->
+        <section id="resultsSection" class="hidden space-y-6 animate-[fadeIn_0.35s_ease-out]">
+
+            <!-- Toolbar -->
+            <div class="bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-5 md:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-gray-100">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950/60 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-file-pdf text-lg text-red-600 dark:text-red-400"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 id="fileNameDisplay" class="font-bold text-gray-900 truncate">document.pdf</h2>
+                            <p id="summaryText" class="text-xs text-gray-500">0 images extracted</p>
+                        </div>
+                    </div>
+                    <button id="changeFileBtn" type="button"
+                        class="px-4 py-2 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl transition-colors">
+                        <i class="fa-solid fa-arrow-rotate-left mr-1.5"></i>Another PDF
+                    </button>
+                </div>
+
+                <div class="pt-4 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label for="minSizeSelect" class="text-sm font-medium text-gray-600">Minimum size:</label>
+                        <select id="minSizeSelect"
+                            class="px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-red-400">
+                            <option value="0">All sizes</option>
+                            <option value="32" selected>At least 32 &times; 32 px</option>
+                            <option value="64">At least 64 &times; 64 px</option>
+                            <option value="128">At least 128 &times; 128 px</option>
+                            <option value="256">At least 256 &times; 256 px</option>
+                        </select>
+                        <div class="flex items-center gap-2">
+                            <button id="selectAllBtn" type="button"
+                                class="px-3 py-2 text-xs font-semibold rounded-xl bg-gray-100 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 transition-colors">
+                                Select All
+                            </button>
+                            <button id="deselectAllBtn" type="button"
+                                class="px-3 py-2 text-xs font-semibold rounded-xl bg-gray-100 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 transition-colors">
+                                Deselect All
+                            </button>
+                        </div>
+                    </div>
+
+                    <button id="downloadZipBtn" type="button"
+                        class="px-5 py-2.5 bg-red-600 text-white text-sm font-bold rounded-xl shadow hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all inline-flex items-center gap-2">
+                        <i class="fa-solid fa-file-zipper"></i>
+                        <span id="zipBtnLabel">Download Selected as ZIP (0)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-12 text-center">
+                <div class="w-16 h-16 mx-auto bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                    <i class="fa-regular fa-image text-3xl text-gray-400"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">No matching images found</h3>
+                <p id="emptyStateDesc" class="text-gray-500 max-w-md mx-auto text-sm">
+                    This PDF may contain only vector graphics/text, or all embedded images were smaller than the current size filter.
+                </p>
+            </div>
+
+            <!-- Image Grid -->
+            <div id="imageGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5"></div>
+        </section>
+
+    </main>
+
+    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
+        <div class="mt-2">
+            Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 dark:hover:text-gray-200 transition-colors font-medium">bangndd@gmail.com</a>
+        </div>
+    </footer>
+
+    <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
+    <script src="utils/pdf-libs.js"></script>
+    <script src="utils/ui-manager.js"></script>
+
+    <script>
+        let currentFile = null;
+        let extractedImages = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            UIManager.setupDropZone('dropZone', 'fileInput', handleFiles);
+            PDFGlobals.loadPdfJsLib();
+            PDFGlobals.loadZipLib();
+
+            document.getElementById('changeFileBtn').addEventListener('click', resetTool);
+            document.getElementById('minSizeSelect').addEventListener('change', renderGrid);
+            document.getElementById('selectAllBtn').addEventListener('click', () => setVisibleSelection(true));
+            document.getElementById('deselectAllBtn').addEventListener('click', () => setVisibleSelection(false));
+            document.getElementById('downloadZipBtn').addEventListener('click', downloadSelectedZip);
+        });
+
+        function resolveObj(store, name, timeoutMs = 4000) {
+            return new Promise((resolve) => {
+                if (!store || !name) return resolve(null);
+                try {
+                    if (typeof store.has === 'function' && store.has(name)) {
+                        return resolve(store.get(name));
+                    }
+                    let done = false;
+                    const timer = setTimeout(() => {
+                        if (!done) {
+                            done = true;
+                            resolve(null);
+                        }
+                    }, timeoutMs);
+                    store.get(name, (obj) => {
+                        if (!done) {
+                            done = true;
+                            clearTimeout(timer);
+                            resolve(obj || null);
+                        }
+                    });
+                } catch {
+                    resolve(null);
+                }
+            });
+        }
+
+        async function imageObjToPngBlob(imgObj) {
+            if (!imgObj) return null;
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return null;
+
+            let width = 0;
+            let height = 0;
+
+            if (imgObj.bitmap && typeof ImageBitmap !== 'undefined' && imgObj.bitmap instanceof ImageBitmap) {
+                width = imgObj.width || imgObj.bitmap.width;
+                height = imgObj.height || imgObj.bitmap.height;
+                if (!width || !height) return null;
+                canvas.width = width;
+                canvas.height = height;
+                ctx.drawImage(imgObj.bitmap, 0, 0, width, height);
+            } else if (imgObj.data && imgObj.width > 0 && imgObj.height > 0) {
+                width = imgObj.width;
+                height = imgObj.height;
+                canvas.width = width;
+                canvas.height = height;
+
+                const data = imgObj.data;
+                const pixelCount = width * height;
+                const ImageKind = window.pdfjsLib?.ImageKind || { GRAYSCALE_1BPP: 1, RGB_24BPP: 2, RGBA_32BPP: 3 };
+                const rgba = new Uint8ClampedArray(pixelCount * 4);
+
+                if (data.length === pixelCount * 4 || imgObj.kind === ImageKind.RGBA_32BPP) {
+                    rgba.set(data.subarray(0, pixelCount * 4));
+                } else if (data.length === pixelCount * 3 || imgObj.kind === ImageKind.RGB_24BPP) {
+                    for (let i = 0, j = 0; i < pixelCount * 3; i += 3, j += 4) {
+                        rgba[j] = data[i];
+                        rgba[j + 1] = data[i + 1];
+                        rgba[j + 2] = data[i + 2];
+                        rgba[j + 3] = 255;
+                    }
+                } else if (data.length === pixelCount) {
+                    for (let i = 0, j = 0; i < pixelCount; i++, j += 4) {
+                        const v = data[i];
+                        rgba[j] = v;
+                        rgba[j + 1] = v;
+                        rgba[j + 2] = v;
+                        rgba[j + 3] = 255;
+                    }
+                } else if (imgObj.kind === ImageKind.GRAYSCALE_1BPP || data.length === Math.ceil(width / 8) * height) {
+                    const rowBytes = Math.ceil(width / 8);
+                    for (let y = 0; y < height; y++) {
+                        for (let x = 0; x < width; x++) {
+                            const byteVal = data[y * rowBytes + (x >> 3)];
+                            const bit = (byteVal >> (7 - (x & 7))) & 1;
+                            const val = bit ? 255 : 0;
+                            const idx = (y * width + x) * 4;
+                            rgba[idx] = val;
+                            rgba[idx + 1] = val;
+                            rgba[idx + 2] = val;
+                            rgba[idx + 3] = 255;
+                        }
+                    }
+                } else {
+                    return null;
+                }
+
+                ctx.putImageData(new ImageData(rgba, width, height), 0, 0);
+            } else {
+                return null;
+            }
+
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+            if (!blob) return null;
+            return { blob, width, height };
+        }
+
+        async function hashBlob(blob) {
+            const buf = await blob.arrayBuffer();
+            if (window.crypto?.subtle) {
+                const digest = await window.crypto.subtle.digest('SHA-256', buf);
+                return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+            }
+            const view = new Uint8Array(buf);
+            return `${view.length}_${view[0] || 0}_${view[Math.floor(view.length / 2)] || 0}_${view[view.length - 1] || 0}`;
+        }
+
+        async function handleFiles(files) {
+            if (!files || files.length === 0) return;
+            const file = files[0];
+            if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                UIManager.showToast('Please select a valid PDF file.', 'error');
+                return;
+            }
+
+            clearExtractedUrls();
+            extractedImages = [];
+            currentFile = file;
+
+            UIManager.showLoading('Scanning PDF pages for embedded images...');
+            let pdf = null;
+            try {
+                const buffer = await file.arrayBuffer();
+                const loadingTask = await PDFGlobals.getDocument({ data: buffer });
+                pdf = await loadingTask.promise;
+
+                const OPS = window.pdfjsLib.OPS;
+                const seenHashes = new Map();
+                const numPages = pdf.numPages;
+
+                for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+                    UIManager.showLoading(`Scanning page ${pageNum} of ${numPages}...`);
+                    const page = await pdf.getPage(pageNum);
+                    try {
+                        const opList = await page.getOperatorList();
+                        const fnArray = opList.fnArray || [];
+                        const argsArray = opList.argsArray || [];
+                        const pageSeenNames = new Set();
+
+                        for (let i = 0; i < fnArray.length; i++) {
+                            const fn = fnArray[i];
+                            const args = argsArray[i];
+                            if (!args || !args.length) continue;
+
+                            let imgObj = null;
+                            if (fn === OPS.paintImageXObject || fn === OPS.paintImageXObjectRepeat) {
+                                const imgName = args[0];
+                                if (typeof imgName !== 'string' || pageSeenNames.has(imgName)) continue;
+                                pageSeenNames.add(imgName);
+
+                                if (imgName.startsWith('g_')) {
+                                    imgObj = await resolveObj(page.commonObjs, imgName);
+                                }
+                                if (!imgObj) {
+                                    imgObj = await resolveObj(page.objs, imgName);
+                                }
+                                if (!imgObj && !imgName.startsWith('g_')) {
+                                    imgObj = await resolveObj(page.commonObjs, imgName, 1000);
+                                }
+                            } else if (fn === OPS.paintInlineImageXObject) {
+                                imgObj = args[0];
+                            }
+
+                            if (!imgObj) continue;
+                            const result = await imageObjToPngBlob(imgObj);
+                            if (!result) continue;
+
+                            const hash = await hashBlob(result.blob);
+                            if (seenHashes.has(hash)) {
+                                const existing = seenHashes.get(hash);
+                                if (!existing.pages.includes(pageNum)) {
+                                    existing.pages.push(pageNum);
+                                }
+                                continue;
+                            }
+
+                            const url = URL.createObjectURL(result.blob);
+                            const entry = {
+                                id: extractedImages.length + 1,
+                                blob: result.blob,
+                                url,
+                                width: result.width,
+                                height: result.height,
+                                pages: [pageNum],
+                                selected: result.width >= 32 && result.height >= 32,
+                            };
+                            seenHashes.set(hash, entry);
+                            extractedImages.push(entry);
+                        }
+                    } finally {
+                        if (typeof page.cleanup === 'function') page.cleanup();
+                    }
+                }
+
+                document.getElementById('fileNameDisplay').textContent = file.name;
+                document.getElementById('uploadSection').classList.add('hidden');
+                document.getElementById('resultsSection').classList.remove('hidden');
+                renderGrid();
+
+                if (extractedImages.length === 0) {
+                    UIManager.showToast('No embedded raster images found in this PDF.', 'info');
+                } else {
+                    UIManager.showToast(`Found ${extractedImages.length} unique embedded image${extractedImages.length === 1 ? '' : 's'}.`, 'success');
+                }
+            } catch (err) {
+                console.error(err);
+                UIManager.showToast(PDFGlobals.formatPdfError(err, file.name), 'error');
+            } finally {
+                if (pdf && typeof pdf.destroy === 'function') {
+                    pdf.destroy().catch(() => {});
+                }
+                UIManager.hideLoading();
+            }
+        }
+
+        function getVisibleImages() {
+            const minSize = parseInt(document.getElementById('minSizeSelect').value, 10) || 0;
+            return extractedImages.filter(img => img.width >= minSize && img.height >= minSize);
+        }
+
+        function updateCounts() {
+            const visible = getVisibleImages();
+            const hiddenCount = extractedImages.length - visible.length;
+            const selectedVisible = visible.filter(img => img.selected);
+
+            const hiddenNote = hiddenCount > 0 ? ` (${hiddenCount} small hidden)` : '';
+            document.getElementById('summaryText').textContent =
+                `Showing ${visible.length} of ${extractedImages.length} unique images${hiddenNote}`;
+            document.getElementById('zipBtnLabel').textContent =
+                `Download Selected as ZIP (${selectedVisible.length})`;
+            document.getElementById('downloadZipBtn').disabled = selectedVisible.length === 0;
+        }
+
+        function setVisibleSelection(selected) {
+            const visible = getVisibleImages();
+            for (const img of visible) {
+                img.selected = selected;
+            }
+            renderGrid();
+        }
+
+        function formatPagesBadge(pages) {
+            if (pages.length === 1) return `p. ${pages[0]}`;
+            if (pages.length <= 3) return `pp. ${pages.join(', ')}`;
+            return `${pages.length} pages`;
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('imageGrid');
+            const emptyState = document.getElementById('emptyState');
+            const visible = getVisibleImages();
+
+            grid.textContent = '';
+            updateCounts();
+
+            if (visible.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            const baseName = (currentFile?.name || 'document').replace(/\.pdf$/i, '');
+
+            visible.forEach((img, idx) => {
+                const card = document.createElement('div');
+                card.className = `bg-white/90 rounded-2xl border ${img.selected ? 'border-red-400 ring-2 ring-red-200 dark:ring-red-900/50' : 'border-gray-200'} shadow-sm overflow-hidden flex flex-col transition-all`;
+
+                const previewWrap = document.createElement('div');
+                previewWrap.className = 'relative h-48 checker-bg flex items-center justify-center p-3 cursor-pointer';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = img.selected;
+                checkbox.ariaLabel = `Select image ${idx + 1}`;
+                checkbox.className = 'absolute top-3 left-3 w-5 h-5 rounded text-red-600 focus:ring-red-500 cursor-pointer shadow';
+                checkbox.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    img.selected = checkbox.checked;
+                    card.className = `bg-white/90 rounded-2xl border ${img.selected ? 'border-red-400 ring-2 ring-red-200 dark:ring-red-900/50' : 'border-gray-200'} shadow-sm overflow-hidden flex flex-col transition-all`;
+                    updateCounts();
+                });
+
+                const pageBadge = document.createElement('span');
+                pageBadge.className = 'absolute top-3 right-3 px-2 py-0.5 rounded-lg bg-gray-900/75 text-white text-[11px] font-semibold';
+                pageBadge.textContent = formatPagesBadge(img.pages);
+
+                const imgEl = document.createElement('img');
+                imgEl.src = img.url;
+                imgEl.alt = `Extracted image ${img.id}`;
+                imgEl.className = 'max-h-full max-w-full object-contain rounded';
+
+                previewWrap.addEventListener('click', () => {
+                    img.selected = !img.selected;
+                    checkbox.checked = img.selected;
+                    card.className = `bg-white/90 rounded-2xl border ${img.selected ? 'border-red-400 ring-2 ring-red-200 dark:ring-red-900/50' : 'border-gray-200'} shadow-sm overflow-hidden flex flex-col transition-all`;
+                    updateCounts();
+                });
+
+                previewWrap.appendChild(checkbox);
+                previewWrap.appendChild(pageBadge);
+                previewWrap.appendChild(imgEl);
+
+                const footer = document.createElement('div');
+                footer.className = 'p-3.5 flex items-center justify-between gap-2 bg-white border-t border-gray-100';
+
+                const meta = document.createElement('div');
+                meta.className = 'min-w-0';
+
+                const dimsEl = document.createElement('div');
+                dimsEl.className = 'text-sm font-bold text-gray-900';
+                dimsEl.textContent = `${img.width} \u00d7 ${img.height} px`;
+
+                const sizeEl = document.createElement('div');
+                sizeEl.className = 'text-xs text-gray-500';
+                sizeEl.textContent = PDFGlobals.formatBytes(img.blob.size);
+
+                meta.appendChild(dimsEl);
+                meta.appendChild(sizeEl);
+
+                const dlBtn = document.createElement('button');
+                dlBtn.type = 'button';
+                dlBtn.className = 'px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/60 dark:hover:bg-red-900/70 text-red-600 dark:text-red-400 text-xs font-semibold transition-colors inline-flex items-center gap-1.5 shrink-0';
+                dlBtn.innerHTML = '<i class="fa-solid fa-download"></i><span>PNG</span>';
+                dlBtn.addEventListener('click', () => {
+                    const filename = `${baseName}_img_${String(img.id).padStart(3, '0')}_p${img.pages[0]}.png`;
+                    window.BangUtils.downloadBlob(img.blob, filename, 'image/png');
+                });
+
+                footer.appendChild(meta);
+                footer.appendChild(dlBtn);
+
+                card.appendChild(previewWrap);
+                card.appendChild(footer);
+                grid.appendChild(card);
+            });
+        }
+
+        async function downloadSelectedZip() {
+            const selected = getVisibleImages().filter(img => img.selected);
+            if (selected.length === 0) return;
+
+            UIManager.showLoading(`Packaging ${selected.length} images into ZIP...`);
+            try {
+                const ok = await PDFGlobals.loadZipLib();
+                if (!ok || !window.JSZip) return;
+
+                const zip = new window.JSZip();
+                const baseName = (currentFile?.name || 'document').replace(/\.pdf$/i, '');
+
+                selected.forEach((img, index) => {
+                    const num = String(index + 1).padStart(3, '0');
+                    zip.file(`${baseName}_img_${num}_p${img.pages[0]}.png`, img.blob);
+                });
+
+                const zipBlob = await zip.generateAsync({ type: 'blob' });
+                window.BangUtils.downloadBlob(zipBlob, `${baseName}_images.zip`, 'application/zip');
+                UIManager.showToast('ZIP archive downloaded!', 'success');
+            } catch (err) {
+                console.error(err);
+                UIManager.showToast('Failed to create ZIP archive.', 'error');
+            } finally {
+                UIManager.hideLoading();
+            }
+        }
+
+        function clearExtractedUrls() {
+            for (const img of extractedImages) {
+                if (img.url) URL.revokeObjectURL(img.url);
+            }
+        }
+
+        function resetTool() {
+            clearExtractedUrls();
+            extractedImages = [];
+            currentFile = null;
+            document.getElementById('fileInput').value = '';
+            document.getElementById('imageGrid').textContent = '';
+            document.getElementById('resultsSection').classList.add('hidden');
+            document.getElementById('uploadSection').classList.remove('hidden');
+        }
+    </script>
+</body>
+
+</html>

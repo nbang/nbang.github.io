@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-2QJTEKK89H"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+            dataLayer.push(arguments);
+        }
+        gtag("js", new Date());
+        gtag("config", "G-2QJTEKK89H");
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDF Metadata Editor - Bang's Tools</title>
+    <meta name="description"
+        content="View, edit, or strip hidden metadata fields (Title, Author, Subject, Keywords, Dates, XMP) from any PDF locally in your browser." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body { font-family: "Inter", sans-serif; }
+        h1, h2, h3, h4, h5, h6 { font-family: "Outfit", sans-serif; }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden"
+    data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="red" data-nav-title="PDF Metadata">
+
+    <!-- Dynamic background -->
+    <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
+        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 dark:bg-red-900/20 blur-[100px]"></div>
+        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 dark:bg-orange-900/20 blur-[100px]"></div>
+    </div>
+
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-4xl">
+
+        <!-- Hero -->
+        <header class="text-center mb-10">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-red-100 dark:bg-red-950/60 rounded-2xl mb-4">
+                <i class="fa-solid fa-tags text-3xl text-red-600 dark:text-red-400"></i>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900 mb-3">PDF Metadata Editor</h1>
+            <p class="text-lg text-gray-500 max-w-2xl mx-auto">
+                Inspect, update, or completely strip embedded document metadata and XMP properties from your PDF.
+            </p>
+        </header>
+
+        <!-- Drop Zone -->
+        <section id="uploadSection" class="bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-8 mb-6">
+            <div id="dropZone"
+                class="border-2 border-dashed border-red-300 dark:border-red-800 rounded-2xl p-10 text-center cursor-pointer hover:border-red-500 hover:bg-red-50/30 dark:hover:bg-red-950/20 transition-all group">
+                <div class="w-16 h-16 mx-auto bg-red-50 dark:bg-red-950/50 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-file-pdf text-3xl text-red-600 dark:text-red-400"></i>
+                </div>
+                <h2 class="text-xl font-bold text-gray-900 mb-2">Select a PDF file</h2>
+                <p class="text-gray-500 mb-6">Drag &amp; drop your PDF here, or click to browse</p>
+                <button type="button"
+                    class="px-6 py-3 bg-red-600 text-white font-semibold rounded-xl shadow hover:bg-red-700 transition-colors inline-flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Browse PDF</span>
+                </button>
+                <input id="fileInput" type="file" accept=".pdf,application/pdf" class="hidden" />
+            </div>
+        </section>
+
+        <!-- Metadata Workspace -->
+        <section id="editorSection" class="hidden space-y-6 animate-[fadeIn_0.35s_ease-out]">
+
+            <!-- File Overview Card -->
+            <div class="bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-6">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-xl bg-red-100 dark:bg-red-950/60 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-file-pdf text-xl text-red-600 dark:text-red-400"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 id="fileNameDisplay" class="text-lg font-bold text-gray-900 truncate">document.pdf</h2>
+                            <p class="text-xs text-gray-500">Loaded in browser memory</p>
+                        </div>
+                    </div>
+                    <button id="changeFileBtn" type="button"
+                        class="px-4 py-2 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl transition-colors">
+                        <i class="fa-solid fa-arrow-rotate-left mr-1.5"></i>Change File
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-gray-50 dark:bg-gray-900/60 rounded-2xl p-3.5 border border-gray-100">
+                        <div class="text-xs text-gray-500 mb-1">Pages</div>
+                        <div id="infoPages" class="text-lg font-bold text-gray-900">-</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-900/60 rounded-2xl p-3.5 border border-gray-100">
+                        <div class="text-xs text-gray-500 mb-1">File Size</div>
+                        <div id="infoSize" class="text-lg font-bold text-gray-900">-</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-900/60 rounded-2xl p-3.5 border border-gray-100">
+                        <div class="text-xs text-gray-500 mb-1">PDF Version</div>
+                        <div id="infoVersion" class="text-lg font-bold text-gray-900">-</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-900/60 rounded-2xl p-3.5 border border-gray-100">
+                        <div class="text-xs text-gray-500 mb-1">XMP Stream</div>
+                        <div id="infoXmp" class="text-lg font-bold text-gray-900">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Strip Mode Notice -->
+            <div id="stripBanner"
+                class="hidden bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 flex items-start gap-3">
+                <i class="fa-solid fa-shield-halved text-amber-600 dark:text-amber-400 mt-0.5"></i>
+                <div class="text-sm text-amber-800 dark:text-amber-200">
+                    <span class="font-semibold">Strip Mode Active:</span> All Info dictionary fields and any embedded XMP metadata stream will be cleared when you save. Edit any field below to switch back to custom metadata.
+                </div>
+            </div>
+
+            <!-- Metadata Form -->
+            <div class="bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-6 md:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-900">Document Properties</h3>
+                        <p class="text-sm text-gray-500">Leave a field blank to omit it on save, or edit any value below.</p>
+                    </div>
+                    <button id="stripBtn" type="button"
+                        class="px-4 py-2.5 bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/50 dark:hover:bg-amber-900 text-amber-800 dark:text-amber-200 font-semibold text-sm rounded-xl transition-colors inline-flex items-center gap-2">
+                        <i class="fa-solid fa-eraser"></i>
+                        <span>Strip All Metadata</span>
+                    </button>
+                </div>
+
+                <form id="metadataForm" class="space-y-5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label for="metaTitle" class="block text-sm font-semibold text-gray-700 mb-1.5">Title</label>
+                            <input id="metaTitle" type="text" placeholder="e.g. Annual Financial Report"
+                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+                        </div>
+                        <div>
+                            <label for="metaAuthor" class="block text-sm font-semibold text-gray-700 mb-1.5">Author</label>
+                            <input id="metaAuthor" type="text" placeholder="e.g. Jane Doe"
+                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="metaSubject" class="block text-sm font-semibold text-gray-700 mb-1.5">Subject</label>
+                        <input id="metaSubject" type="text" placeholder="Brief summary or topic of the document"
+                            class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+                    </div>
+
+                    <div>
+                        <label for="metaKeywords" class="block text-sm font-semibold text-gray-700 mb-1.5">
+                            Keywords <span class="text-xs font-normal text-gray-400">(comma-separated)</span>
+                        </label>
+                        <input id="metaKeywords" type="text" placeholder="e.g. report, finance, 2026"
+                            class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label for="metaCreator" class="block text-sm font-semibold text-gray-700 mb-1.5">Creator Application</label>
+                            <input id="metaCreator" type="text" placeholder="e.g. Microsoft Word, Figma"
+                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+                        </div>
+                        <div>
+                            <label for="metaProducer" class="block text-sm font-semibold text-gray-700 mb-1.5">PDF Producer</label>
+                            <input id="metaProducer" type="text" placeholder="e.g. Adobe PDF Library"
+                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label for="metaCreationDate" class="block text-sm font-semibold text-gray-700 mb-1.5">Creation Date</label>
+                            <input id="metaCreationDate" type="datetime-local"
+                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+                        </div>
+                        <div>
+                            <label for="metaModDate" class="block text-sm font-semibold text-gray-700 mb-1.5">Modification Date</label>
+                            <input id="metaModDate" type="datetime-local"
+                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-4">
+                        <label class="inline-flex items-center gap-2.5 text-sm text-gray-600 cursor-pointer select-none">
+                            <input id="removeXmpCheckbox" type="checkbox" checked
+                                class="w-4 h-4 rounded text-red-600 focus:ring-red-500" />
+                            <span>Remove hidden XMP XML stream so viewers show updated fields</span>
+                        </label>
+                    </div>
+
+                    <div class="pt-2 flex flex-wrap gap-3">
+                        <button id="saveBtn" type="submit"
+                            class="flex-1 min-w-[220px] py-3.5 px-6 bg-red-600 text-white font-bold text-base rounded-xl shadow-lg hover:bg-red-700 transition-all inline-flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Save Updated PDF</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
+        <div class="mt-2">
+            Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 dark:hover:text-gray-200 transition-colors font-medium">bangndd@gmail.com</a>
+        </div>
+    </footer>
+
+    <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
+    <script src="utils/pdf-libs.js"></script>
+    <script src="utils/ui-manager.js"></script>
+
+    <script>
+        let currentFile = null;
+        let currentBytes = null;
+        let stripAllMode = false;
+
+        const FIELD_IDS = [
+            'metaTitle',
+            'metaAuthor',
+            'metaSubject',
+            'metaKeywords',
+            'metaCreator',
+            'metaProducer',
+            'metaCreationDate',
+            'metaModDate',
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            UIManager.setupDropZone('dropZone', 'fileInput', handleFiles);
+            PDFGlobals.loadStandardLib();
+
+            document.getElementById('changeFileBtn').addEventListener('click', resetTool);
+            document.getElementById('stripBtn').addEventListener('click', activateStripMode);
+            document.getElementById('metadataForm').addEventListener('submit', saveUpdatedPdf);
+
+            for (const id of FIELD_IDS) {
+                document.getElementById(id).addEventListener('input', () => {
+                    if (stripAllMode) {
+                        stripAllMode = false;
+                        document.getElementById('stripBanner').classList.add('hidden');
+                    }
+                });
+            }
+        });
+
+        function detectPdfVersion(bytes) {
+            const headLen = Math.min(bytes.byteLength, 32);
+            const slice = new Uint8Array(bytes, 0, headLen);
+            let header = '';
+            for (let i = 0; i < slice.length; i++) {
+                header += String.fromCharCode(slice[i]);
+            }
+            const match = header.match(/%PDF-(\d+\.\d+)/);
+            return match ? match[1] : 'Unknown';
+        }
+
+        function toLocalDateTimeInput(date) {
+            if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '';
+            const pad = n => String(n).padStart(2, '0');
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        }
+
+        async function handleFiles(files) {
+            if (!files || files.length === 0) return;
+            const file = files[0];
+            if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                UIManager.showToast('Please select a valid PDF file.', 'error');
+                return;
+            }
+
+            UIManager.showLoading('Reading PDF metadata...');
+            try {
+                const ok = await PDFGlobals.loadStandardLib();
+                if (!ok) return;
+
+                const buffer = await file.arrayBuffer();
+                const pdfDoc = await PDFLib.PDFDocument.load(buffer, { updateMetadata: false });
+
+                currentFile = file;
+                currentBytes = buffer;
+                stripAllMode = false;
+
+                document.getElementById('stripBanner').classList.add('hidden');
+                document.getElementById('fileNameDisplay').textContent = file.name;
+                document.getElementById('infoPages').textContent = String(pdfDoc.getPageCount());
+                document.getElementById('infoSize').textContent = PDFGlobals.formatBytes(file.size);
+                document.getElementById('infoVersion').textContent = `PDF ${detectPdfVersion(buffer)}`;
+
+                const hasXmp = pdfDoc.catalog && typeof pdfDoc.catalog.has === 'function'
+                    && pdfDoc.catalog.has(PDFLib.PDFName.of('Metadata'));
+                document.getElementById('infoXmp').textContent = hasXmp ? 'Present' : 'None';
+
+                document.getElementById('metaTitle').value = pdfDoc.getTitle() || '';
+                document.getElementById('metaAuthor').value = pdfDoc.getAuthor() || '';
+                document.getElementById('metaSubject').value = pdfDoc.getSubject() || '';
+
+                const rawKeywords = pdfDoc.getKeywords();
+                if (Array.isArray(rawKeywords)) {
+                    document.getElementById('metaKeywords').value = rawKeywords.join(', ');
+                } else {
+                    document.getElementById('metaKeywords').value = rawKeywords || '';
+                }
+
+                document.getElementById('metaCreator').value = pdfDoc.getCreator() || '';
+                document.getElementById('metaProducer').value = pdfDoc.getProducer() || '';
+                document.getElementById('metaCreationDate').value = toLocalDateTimeInput(pdfDoc.getCreationDate());
+                document.getElementById('metaModDate').value = toLocalDateTimeInput(pdfDoc.getModificationDate());
+
+                document.getElementById('uploadSection').classList.add('hidden');
+                document.getElementById('editorSection').classList.remove('hidden');
+                UIManager.showToast('PDF metadata loaded.', 'success');
+            } catch (err) {
+                console.error(err);
+                UIManager.showToast(PDFGlobals.formatPdfError(err, file.name), 'error');
+            } finally {
+                UIManager.hideLoading();
+            }
+        }
+
+        function activateStripMode() {
+            for (const id of FIELD_IDS) {
+                document.getElementById(id).value = '';
+            }
+            document.getElementById('removeXmpCheckbox').checked = true;
+            stripAllMode = true;
+            document.getElementById('stripBanner').classList.remove('hidden');
+            UIManager.showToast('All metadata fields cleared. Click "Save Updated PDF" to apply.', 'info');
+        }
+
+        function deleteInfoKey(pdfDoc, keyName) {
+            try {
+                const infoDict = typeof pdfDoc.getInfoDict === 'function' ? pdfDoc.getInfoDict() : null;
+                if (infoDict && typeof infoDict.delete === 'function') {
+                    infoDict.delete(PDFLib.PDFName.of(keyName));
+                }
+            } catch {
+                // Ignore if Info dictionary cannot be accessed directly
+            }
+        }
+
+        async function saveUpdatedPdf(e) {
+            e.preventDefault();
+            if (!currentBytes || !currentFile) return;
+
+            UIManager.showLoading('Updating PDF metadata...');
+            try {
+                const ok = await PDFGlobals.loadStandardLib();
+                if (!ok) return;
+
+                const pdfDoc = await PDFLib.PDFDocument.load(currentBytes, { updateMetadata: false });
+                const removeXmp = document.getElementById('removeXmpCheckbox').checked;
+
+                if (stripAllMode) {
+                    pdfDoc.setTitle('');
+                    pdfDoc.setAuthor('');
+                    pdfDoc.setSubject('');
+                    pdfDoc.setKeywords([]);
+                    pdfDoc.setCreator('');
+                    pdfDoc.setProducer('');
+
+                    try {
+                        const infoDict = typeof pdfDoc.getInfoDict === 'function' ? pdfDoc.getInfoDict() : null;
+                        if (infoDict && typeof infoDict.entries === 'function') {
+                            for (const [key] of Array.from(infoDict.entries())) {
+                                infoDict.delete(key);
+                            }
+                        }
+                        if (pdfDoc.context?.trailerInfo) {
+                            delete pdfDoc.context.trailerInfo.Info;
+                        }
+                    } catch {
+                        // Fallback values already cleared above
+                    }
+
+                    if (pdfDoc.catalog && typeof pdfDoc.catalog.delete === 'function') {
+                        pdfDoc.catalog.delete(PDFLib.PDFName.of('Metadata'));
+                    }
+                } else {
+                    const title = document.getElementById('metaTitle').value.trim();
+                    const author = document.getElementById('metaAuthor').value.trim();
+                    const subject = document.getElementById('metaSubject').value.trim();
+                    const keywordsRaw = document.getElementById('metaKeywords').value;
+                    const keywords = keywordsRaw
+                        .split(',')
+                        .map(k => k.trim())
+                        .filter(Boolean);
+                    const creator = document.getElementById('metaCreator').value.trim();
+                    const producer = document.getElementById('metaProducer').value.trim();
+                    const creationStr = document.getElementById('metaCreationDate').value;
+                    const modStr = document.getElementById('metaModDate').value;
+
+                    if (title) pdfDoc.setTitle(title);
+                    else {
+                        pdfDoc.setTitle('');
+                        deleteInfoKey(pdfDoc, 'Title');
+                    }
+
+                    if (author) pdfDoc.setAuthor(author);
+                    else {
+                        pdfDoc.setAuthor('');
+                        deleteInfoKey(pdfDoc, 'Author');
+                    }
+
+                    if (subject) pdfDoc.setSubject(subject);
+                    else {
+                        pdfDoc.setSubject('');
+                        deleteInfoKey(pdfDoc, 'Subject');
+                    }
+
+                    if (keywords.length > 0) pdfDoc.setKeywords(keywords);
+                    else {
+                        pdfDoc.setKeywords([]);
+                        deleteInfoKey(pdfDoc, 'Keywords');
+                    }
+
+                    if (creator) pdfDoc.setCreator(creator);
+                    else {
+                        pdfDoc.setCreator('');
+                        deleteInfoKey(pdfDoc, 'Creator');
+                    }
+
+                    if (producer) pdfDoc.setProducer(producer);
+                    else {
+                        pdfDoc.setProducer('');
+                        deleteInfoKey(pdfDoc, 'Producer');
+                    }
+
+                    if (creationStr) {
+                        const cDate = new Date(creationStr);
+                        if (!Number.isNaN(cDate.getTime())) pdfDoc.setCreationDate(cDate);
+                    } else {
+                        deleteInfoKey(pdfDoc, 'CreationDate');
+                    }
+
+                    if (modStr) {
+                        const mDate = new Date(modStr);
+                        if (!Number.isNaN(mDate.getTime())) pdfDoc.setModificationDate(mDate);
+                    } else {
+                        deleteInfoKey(pdfDoc, 'ModDate');
+                    }
+
+                    if (removeXmp && pdfDoc.catalog && typeof pdfDoc.catalog.delete === 'function') {
+                        pdfDoc.catalog.delete(PDFLib.PDFName.of('Metadata'));
+                    }
+                }
+
+                const savedBytes = await pdfDoc.save({ useObjectStreams: true });
+                const prefix = stripAllMode ? 'stripped_' : 'metadata_';
+                window.BangUtils.downloadBlob(savedBytes, `${prefix}${currentFile.name}`, 'application/pdf');
+                UIManager.showToast(
+                    stripAllMode ? 'All metadata stripped and PDF saved!' : 'Updated PDF saved!',
+                    'success'
+                );
+            } catch (err) {
+                console.error(err);
+                UIManager.showToast(PDFGlobals.formatPdfError(err, currentFile.name), 'error');
+            } finally {
+                UIManager.hideLoading();
+            }
+        }
+
+        function resetTool() {
+            currentFile = null;
+            currentBytes = null;
+            stripAllMode = false;
+            document.getElementById('fileInput').value = '';
+            document.getElementById('stripBanner').classList.add('hidden');
+            document.getElementById('editorSection').classList.add('hidden');
+            document.getElementById('uploadSection').classList.remove('hidden');
+        }
+    </script>
+</body>
+
+</html>

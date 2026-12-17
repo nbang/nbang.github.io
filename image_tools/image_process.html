@@ -14,13 +14,15 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Convert and compress images online for free. Support for JPG, PNG, and WEBP." />
+    <meta name="description" content="Convert, resize, and compress images online for free. Supports JPG, PNG, WebP, AVIF, and HEIC." />
     <title>Image Processor - Bang's Tools</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <script src="../js/utils/common.js"></script>
+    <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
+    <script src="utils/image-libs.js"></script>
     <style>
         body {
             font-family: "Inter", sans-serif;
@@ -29,112 +31,205 @@
         h1, h2, h3, h4, h5, h6 {
             font-family: "Outfit", sans-serif;
         }
+
+        .checkerboard-bg {
+            background-color: #f3f4f6;
+            background-image: linear-gradient(45deg, #e5e7eb 25%, transparent 25%), linear-gradient(-45deg, #e5e7eb 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e5e7eb 75%), linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        }
+
+        .dark .checkerboard-bg {
+            background-color: #1f2937;
+            background-image: linear-gradient(45deg, #374151 25%, transparent 25%), linear-gradient(-45deg, #374151 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #374151 75%), linear-gradient(-45deg, transparent 75%, #374151 75%);
+        }
     </style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
+<body data-nav-back="index.html" data-nav-back-label="Image Tools" data-nav-accent="blue" class="relative flex min-h-screen flex-col overflow-x-hidden bg-gray-50 text-gray-800">
     <!-- Background -->
-    <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
-        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-blue-200/40 blur-[100px]"></div>
-        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-purple-200/40 blur-[100px]"></div>
+    <div class="pointer-events-none fixed inset-0 z-[-1] overflow-hidden opacity-50">
+        <div class="absolute top-[10%] left-[10%] h-[40%] w-[40%] rounded-full bg-blue-200/40 blur-[100px]"></div>
+        <div class="absolute right-[10%] bottom-[20%] h-[30%] w-[30%] rounded-full bg-purple-200/40 blur-[100px]"></div>
     </div>
 
-    <main class="flex-grow container mx-auto px-4 py-8 max-w-5xl">
+    <main class="container mx-auto max-w-5xl flex-grow px-4 py-8">
         <!-- Header -->
-        <header class="flex items-center justify-between mb-8 animate-[fadeIn_0.6s_ease-out]">
-            <a href="index.html" class="flex items-center gap-2 text-gray-500 hover:text-blue-600 transition-colors">
-                <i class="fa-solid fa-arrow-left"></i>
-                <span class="font-medium">All Tools</span>
-            </a>
-            <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                Image Processor</h1>
-            <div class="w-20"></div>
+        <header class="mb-8 animate-[fadeIn_0.6s_ease-out] text-center">
+            <h1 class="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-3xl font-bold text-transparent">
+                Image Processor
+            </h1>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                Convert, resize, and compress single or batch images privately in your browser
+            </p>
         </header>
 
         <!-- Tool Container -->
-        <div class="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl border border-white/50 overflow-hidden animate-[fadeIn_0.7s_ease-out] min-h-[600px] flex flex-col">
+        <div class="flex min-h-[600px] animate-[fadeIn_0.7s_ease-out] flex-col overflow-hidden rounded-2xl border border-white/50 bg-white/80 shadow-xl backdrop-blur-xl dark:border-gray-700/50 dark:bg-gray-800/80">
             <!-- Upload View -->
-            <div id="uploadView" class="flex-1 flex flex-col items-center justify-center p-12 text-center transition-all">
+            <div id="uploadView" class="flex flex-1 flex-col items-center justify-center p-8 text-center transition-all sm:p-12">
                 <div class="w-full max-w-xl">
-                    <label for="fileInput" class="group block border-3 border-dashed border-gray-300 rounded-3xl p-16 cursor-pointer hover:border-blue-500 hover:bg-blue-50/50 transition-all duration-300">
-                        <div class="w-20 h-20 mx-auto mb-6 bg-blue-100 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                            <i class="fa-solid fa-cloud-arrow-up text-3xl text-blue-600"></i>
+                    <label for="fileInput" id="dropZone" class="group block cursor-pointer rounded-3xl border-3 border-dashed border-gray-300 p-12 transition-all duration-300 hover:border-blue-500 hover:bg-blue-50/50 sm:p-16 dark:border-gray-600 dark:hover:border-blue-400 dark:hover:bg-blue-950/30">
+                        <div class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-blue-100 transition-transform duration-300 group-hover:scale-110 dark:bg-blue-900/40">
+                            <i class="fa-solid fa-cloud-arrow-up text-3xl text-blue-600 dark:text-blue-400"></i>
                         </div>
-                        <h2 class="text-3xl font-bold text-gray-700 mb-2 group-hover:text-blue-600 transition-colors">Select Image</h2>
-                        <p class="text-gray-400 text-lg">Format conversion and compression in one place</p>
-                        <input type="file" id="fileInput" accept="image/*" class="hidden" />
+                        <h2 class="mb-2 text-3xl font-bold text-gray-700 transition-colors group-hover:text-blue-600 dark:text-gray-200 dark:group-hover:text-blue-400">
+                            Select Images
+                        </h2>
+                        <p class="text-base text-gray-500 dark:text-gray-400">
+                            Drag &amp; drop, click to browse, or press Ctrl+V to paste
+                        </p>
+                        <p class="mt-2 text-xs text-gray-400 dark:text-gray-500">
+                            JPG, PNG, WebP, AVIF, HEIC/HEIF &amp; more · Single or Batch
+                        </p>
+                        <input type="file" id="fileInput" accept="image/*,.heic,.heif" multiple aria-label="Select images" class="hidden" />
                     </label>
                 </div>
             </div>
 
             <!-- Workspace View -->
-            <div id="workspaceView" class="hidden flex-1 flex flex-col lg:flex-row h-full">
-                <!-- Preview Area -->
-                <div class="flex-1 p-8 bg-gray-50/50 flex flex-col items-center justify-center relative border-b lg:border-b-0 lg:border-r border-gray-200">
-                    <img id="previewImage" class="max-w-full max-h-[60vh] object-contain rounded-lg shadow-sm" src="" alt="Preview" />
-                    <div class="absolute top-4 left-4 bg-white/90 backdrop-blur px-3 py-1.5 rounded-lg shadow-sm text-sm font-medium text-gray-600 border border-white/50">
-                        Original: <span id="originalSize">0 KB</span>
+            <div id="workspaceView" class="flex hidden h-full flex-1 flex-col lg:flex-row">
+                <!-- Preview / Batch Area -->
+                <div id="previewDropArea" class="relative flex flex-1 flex-col border-b border-gray-200 bg-gray-50/50 p-6 lg:border-r lg:border-b-0 dark:border-gray-700 dark:bg-gray-900/40">
+                    <!-- Single Image Preview -->
+                    <div id="singlePreviewContainer" class="flex flex-1 flex-col items-center justify-between gap-4">
+                        <div class="flex w-full flex-wrap items-center justify-between gap-2">
+                            <div class="rounded-lg border border-white/50 bg-white/90 px-3 py-1.5 text-xs font-medium text-gray-600 shadow-sm backdrop-blur sm:text-sm dark:border-gray-700 dark:bg-gray-800/90 dark:text-gray-300">
+                                Original: <span id="originalSize" class="font-semibold">0 KB</span>
+                                <span class="mx-1 text-gray-400">·</span>
+                                <span id="originalDimensions">0 × 0</span>
+                            </div>
+                            <button type="button" id="btnAddSingleMore" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 shadow-sm transition-colors hover:border-blue-400 hover:text-blue-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:text-blue-400" aria-label="Add more images for batch processing">
+                                <i class="fa-solid fa-plus"></i> Add More
+                            </button>
+                        </div>
+
+                        <div class="flex w-full flex-1 items-center justify-center">
+                            <div id="compareContainer" class="checkerboard-bg relative inline-block max-w-full overflow-hidden rounded-xl shadow-sm select-none">
+                                <img id="previewImage" class="block max-h-[55vh] max-w-full object-contain" alt="Original image preview" />
+                                <img id="afterPreviewImage" class="pointer-events-none absolute inset-0 hidden h-full w-full object-contain" alt="Processed image preview" />
+                                <div id="compareBadgeBefore" class="pointer-events-none absolute top-3 left-3 hidden rounded-md bg-black/65 px-2 py-0.5 text-xs font-semibold text-white backdrop-blur-sm">
+                                    Before
+                                </div>
+                                <div id="compareBadgeAfter" class="pointer-events-none absolute top-3 right-3 hidden rounded-md bg-blue-600/85 px-2 py-0.5 text-xs font-semibold text-white backdrop-blur-sm">
+                                    After
+                                </div>
+                                <div id="compareDivider" class="pointer-events-none absolute inset-y-0 left-1/2 hidden w-0.5 -translate-x-1/2 bg-white shadow-[0_0_6px_rgba(0,0,0,0.45)]">
+                                    <div class="absolute top-1/2 left-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-blue-600 text-xs text-white shadow-md">
+                                        <i class="fa-solid fa-arrows-left-right"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="compareSliderWrap" class="flex hidden w-full max-w-md items-center gap-3 rounded-xl border border-gray-200 bg-white/90 px-4 py-2 shadow-sm dark:border-gray-700 dark:bg-gray-800/90">
+                            <label for="compareSlider" class="shrink-0 text-xs font-semibold text-gray-600 dark:text-gray-300">Before / After</label>
+                            <input type="range" id="compareSlider" min="0" max="100" value="50" aria-label="Before and after comparison slider" class="h-2 w-full cursor-pointer appearance-none rounded-lg bg-gray-200 accent-blue-600 dark:bg-gray-700" />
+                            <span id="comparePercent" class="w-9 shrink-0 text-right text-xs font-bold text-blue-600 dark:text-blue-400">50%</span>
+                        </div>
+                    </div>
+
+                    <!-- Batch List View -->
+                    <div id="batchListContainer" class="flex hidden flex-1 flex-col gap-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-base font-bold text-gray-800 dark:text-gray-100">Batch Queue</h2>
+                                <p id="batchCountLabel" class="text-xs text-gray-500 dark:text-gray-400">0 images selected</p>
+                            </div>
+                            <button type="button" id="btnAddBatchMore" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 shadow-sm transition-colors hover:border-blue-400 hover:text-blue-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:text-blue-400" aria-label="Add more images to batch">
+                                <i class="fa-solid fa-plus"></i> Add Images
+                            </button>
+                        </div>
+                        <div id="batchFileList" class="max-h-[55vh] flex-1 space-y-2.5 overflow-y-auto pr-1"></div>
                     </div>
                 </div>
 
                 <!-- Controls Area -->
-                <div class="w-full lg:w-80 p-6 flex flex-col gap-6 bg-white/50 backdrop-blur-sm">
+                <div class="flex w-full flex-col gap-6 bg-white/50 p-6 backdrop-blur-sm lg:w-84 dark:bg-gray-800/40">
                     <div>
-                        <h3 class="font-bold text-gray-900 mb-4 flex items-center gap-2"><i class="fa-solid fa-sliders text-blue-600"></i> Settings</h3>
+                        <h3 class="mb-4 flex items-center gap-2 font-bold text-gray-900 dark:text-gray-100">
+                            <i class="fa-solid fa-sliders text-blue-600 dark:text-blue-400"></i> Settings
+                        </h3>
 
                         <div class="space-y-4">
                             <div>
-                                <span class="text-gray-600 font-medium text-sm mb-2 block">Output Format</span>
-                                <select id="formatSelect" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all">
-                                    <!-- Options populated dynamically based on input format -->
+                                <label for="formatSelect" class="mb-1.5 block text-sm font-medium text-gray-600 dark:text-gray-300">Output Format</label>
+                                <select id="formatSelect" class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm transition-all outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100">
                                     <option value="image/jpeg">JPG / JPEG</option>
                                     <option value="image/png">PNG</option>
-                                    <option value="image/webp">WEBP</option>
+                                    <option value="image/webp">WebP</option>
+                                    <option value="image/avif" id="avifOption">AVIF</option>
                                 </select>
                             </div>
 
                             <div id="qualityContainer">
-                                <div class="flex justify-between text-sm mb-1.5">
-                                    <span class="text-gray-600 font-medium">Quality</span>
-                                    <span id="qualityValue" class="text-blue-600 font-bold">85%</span>
+                                <div class="mb-1.5 flex justify-between text-sm">
+                                    <label for="qualityRange" class="font-medium text-gray-600 dark:text-gray-300">Quality</label>
+                                    <span id="qualityValue" class="font-bold text-blue-600 dark:text-blue-400">85%</span>
                                 </div>
-                                <input type="range" id="qualityRange" min="0.1" max="1" step="0.05" value="0.85" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600" />
+                                <input type="range" id="qualityRange" min="10" max="100" step="1" value="85" class="h-2 w-full cursor-pointer appearance-none rounded-lg bg-gray-200 accent-blue-600 dark:bg-gray-700" />
+                                <p id="qualityHint" class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                                    Higher quality preserves more detail with a larger file size
+                                </p>
                             </div>
 
-                            <div>
-                                <div class="flex justify-between text-sm mb-1.5">
-                                    <span class="text-gray-600 font-medium">Max Width</span>
-                                    <span class="text-xs text-gray-400">(Optional)</span>
+                            <div class="space-y-2.5">
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label for="maxWidthInput" id="maxWidthLabel" class="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-300">Max Width (px)</label>
+                                        <input type="number" id="maxWidthInput" min="1" max="16384" placeholder="Auto" class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm transition-all outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                                    </div>
+                                    <div>
+                                        <label for="maxHeightInput" id="maxHeightLabel" class="mb-1.5 block text-xs font-medium text-gray-600 dark:text-gray-300">Max Height (px)</label>
+                                        <input type="number" id="maxHeightInput" min="1" max="16384" placeholder="Auto" class="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm transition-all outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" />
+                                    </div>
                                 </div>
-                                <input type="number" id="maxWidthInput" min="1" placeholder="Auto" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all" />
+                                <div class="flex items-center gap-2">
+                                    <input type="checkbox" id="lockAspect" checked class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                                    <label for="lockAspect" id="lockAspectLabel" class="text-xs text-gray-600 select-none dark:text-gray-300">
+                                        Lock aspect ratio (Fit within W × H)
+                                    </label>
+                                </div>
                             </div>
 
-                            <div class="flex items-center gap-2 pt-2" id="fillBgContainer">
-                                <input type="checkbox" id="fillBg" checked class="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 border-gray-300" />
-                                <label for="fillBg" class="text-xs text-gray-600 select-none">Fill Transparent Background (White) for JPG</label>
+                            <div class="flex items-center justify-between gap-2 pt-1" id="fillBgContainer">
+                                <div class="flex items-center gap-2">
+                                    <input type="checkbox" id="fillBgCheckbox" checked class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50" />
+                                    <label for="fillBgCheckbox" class="text-xs text-gray-600 select-none dark:text-gray-300">
+                                        Flatten background (JPG)
+                                    </label>
+                                </div>
+                                <input type="color" id="fillBgColor" value="#FFFFFF" aria-label="Background fill color" title="Background fill color" class="h-7 w-9 shrink-0 cursor-pointer rounded border border-gray-200 bg-transparent p-0.5 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700" />
                             </div>
                         </div>
                     </div>
 
-                    <div class="mt-auto space-y-4">
-                        <div class="bg-blue-50 rounded-xl p-4 border border-blue-100 hidden" id="resultStats">
-                            <div class="text-xs text-blue-600 font-semibold uppercase tracking-wider mb-1">Final Size</div>
-                            <div class="flex items-end gap-2">
-                                <span id="compressedSize" class="text-2xl font-bold text-gray-900">...</span>
-                                <span id="compressionRatio" class="text-sm font-medium text-green-600 mb-1"></span>
+                    <div class="mt-auto space-y-3">
+                        <div class="hidden rounded-xl border border-blue-100 bg-blue-50 p-4 dark:border-blue-900/50 dark:bg-blue-950/40" id="resultStats">
+                            <div id="resultStatsLabel" class="mb-1 text-xs font-semibold tracking-wider text-blue-600 uppercase dark:text-blue-400">
+                                Final Size
                             </div>
+                            <div class="flex items-end gap-2">
+                                <span id="compressedSize" class="text-2xl font-bold text-gray-900 dark:text-gray-100">...</span>
+                                <span id="compressionRatio" class="mb-1 text-sm font-medium text-green-600 dark:text-green-400"></span>
+                            </div>
+                            <div id="outputDimensions" class="mt-1 text-xs font-medium text-blue-700 dark:text-blue-300"></div>
                         </div>
 
-                        <button id="btnProcess" class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg shadow-blue-500/30 transition-all active:scale-95 flex items-center justify-center gap-2">
+                        <button type="button" id="btnProcess" class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3.5 font-bold text-white shadow-lg shadow-blue-500/30 transition-all hover:bg-blue-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60">
                             <span id="btnText">Process Image</span> <i class="fa-solid fa-bolt"></i>
                         </button>
 
-                        <a id="downloadLink" class="hidden w-full py-3.5 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl shadow-lg shadow-green-500/30 transition-all active:scale-95 flex items-center justify-center gap-2">
+                        <a id="downloadLink" class="flex hidden w-full items-center justify-center gap-2 rounded-xl bg-green-600 py-3.5 font-bold text-white shadow-lg shadow-green-500/30 transition-all hover:bg-green-700 active:scale-95">
                             Download <i class="fa-solid fa-download"></i>
                         </a>
 
-                        <button id="btnReset" class="w-full py-2.5 text-gray-500 hover:text-gray-700 font-medium text-sm transition-colors">
+                        <button type="button" id="btnDownloadZip" class="flex hidden w-full items-center justify-center gap-2 rounded-xl bg-green-600 py-3.5 font-bold text-white shadow-lg shadow-green-500/30 transition-all hover:bg-green-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60">
+                            Download All (.zip) <i class="fa-solid fa-file-zipper"></i>
+                        </button>
+
+                        <button type="button" id="btnReset" class="w-full py-2 text-sm font-medium text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
                             Upload Different Image
                         </button>
                     </div>
@@ -143,205 +238,821 @@
         </div>
     </main>
 
+    <footer class="relative z-10 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
+        <div class="mt-2">
+            Contact: <a href="mailto:bangndd@gmail.com" class="font-medium transition-colors hover:text-gray-900 dark:hover:text-gray-100">bangndd@gmail.com</a>
+        </div>
+    </footer>
+
     <script>
+        const MAX_CANVAS_DIM = 16384;
+        const EXTENSION_BY_MIME = {
+            "image/jpeg": ".jpg",
+            "image/png": ".png",
+            "image/webp": ".webp",
+            "image/avif": ".avif",
+        };
+
         const fileInput = document.getElementById("fileInput");
+        const dropZone = document.getElementById("dropZone");
+        const previewDropArea = document.getElementById("previewDropArea");
         const uploadView = document.getElementById("uploadView");
         const workspaceView = document.getElementById("workspaceView");
+
+        const singlePreviewContainer = document.getElementById("singlePreviewContainer");
+        const batchListContainer = document.getElementById("batchListContainer");
+        const batchCountLabel = document.getElementById("batchCountLabel");
+        const batchFileList = document.getElementById("batchFileList");
+
+        const compareContainer = document.getElementById("compareContainer");
         const previewImage = document.getElementById("previewImage");
+        const afterPreviewImage = document.getElementById("afterPreviewImage");
+        const compareDivider = document.getElementById("compareDivider");
+        const compareBadgeBefore = document.getElementById("compareBadgeBefore");
+        const compareBadgeAfter = document.getElementById("compareBadgeAfter");
+        const compareSliderWrap = document.getElementById("compareSliderWrap");
+        const compareSlider = document.getElementById("compareSlider");
+        const comparePercent = document.getElementById("comparePercent");
+
         const originalSizeDisplay = document.getElementById("originalSize");
+        const originalDimensionsDisplay = document.getElementById("originalDimensions");
+        const resultStats = document.getElementById("resultStats");
+        const resultStatsLabel = document.getElementById("resultStatsLabel");
         const compressedSizeDisplay = document.getElementById("compressedSize");
         const compressionRatioDisplay = document.getElementById("compressionRatio");
-        const resultStats = document.getElementById("resultStats");
-        const qualityContainer = document.getElementById("qualityContainer");
+        const outputDimensionsDisplay = document.getElementById("outputDimensions");
+
+        const formatSelect = document.getElementById("formatSelect");
+        const avifOption = document.getElementById("avifOption");
         const qualityRange = document.getElementById("qualityRange");
         const qualityValue = document.getElementById("qualityValue");
+        const qualityHint = document.getElementById("qualityHint");
         const maxWidthInput = document.getElementById("maxWidthInput");
-        const formatSelect = document.getElementById("formatSelect");
+        const maxHeightInput = document.getElementById("maxHeightInput");
+        const maxWidthLabel = document.getElementById("maxWidthLabel");
+        const maxHeightLabel = document.getElementById("maxHeightLabel");
+        const lockAspectCheckbox = document.getElementById("lockAspect");
+        const lockAspectLabel = document.getElementById("lockAspectLabel");
         const fillBgContainer = document.getElementById("fillBgContainer");
-        const fillBg = document.getElementById("fillBg");
+        const fillBgCheckbox = document.getElementById("fillBgCheckbox");
+        const fillBgColor = document.getElementById("fillBgColor");
+
         const btnProcess = document.getElementById("btnProcess");
         const btnReset = document.getElementById("btnReset");
+        const btnAddSingleMore = document.getElementById("btnAddSingleMore");
+        const btnAddBatchMore = document.getElementById("btnAddBatchMore");
         const downloadLink = document.getElementById("downloadLink");
+        const btnDownloadZip = document.getElementById("btnDownloadZip");
 
-        let originalFile = null;
-        let originalImageObj = new Image();
-        let finalOutputBlob = null;
-        let finalExtension = ".jpg";
+        let items = [];
+        let nextItemId = 1;
         let lastDownloadUrl = null;
+        let isProcessing = false;
+        let isDraggingCompare = false;
+        const avifSupported = detectAvifSupport();
+
+        if (!avifSupported && avifOption) {
+            avifOption.disabled = true;
+            avifOption.hidden = true;
+        }
+
+        function detectAvifSupport() {
+            try {
+                const c = document.createElement("canvas");
+                c.width = 1;
+                c.height = 1;
+                return c.toDataURL("image/avif").startsWith("data:image/avif");
+            } catch {
+                return false;
+            }
+        }
+
+        function isSupportedImageFile(file) {
+            if (!file) return false;
+            if (file.type && file.type.startsWith("image/")) return true;
+            return /\.(heic|heif|jpg|jpeg|png|webp|gif|bmp|avif|svg|ico|tiff?)$/i.test(file.name || "");
+        }
+
+        function isHeicFile(file) {
+            const type = (file.type || "").toLowerCase();
+            return type === "image/heic" || type === "image/heif" || /\.(heic|heif)$/i.test(file.name || "");
+        }
+
+        function getDefaultOutputFormat(file) {
+            const type = (file.type || "").toLowerCase();
+            const name = (file.name || "").toLowerCase();
+            if (type === "image/jpeg" || /\.(jpe?g)$/.test(name)) return "image/jpeg";
+            if (type === "image/png" || /\.png$/.test(name)) return "image/png";
+            if (type === "image/webp" || /\.webp$/.test(name)) return "image/webp";
+            if ((type === "image/avif" || /\.avif$/.test(name)) && avifSupported) return "image/avif";
+            return "image/png";
+        }
+
+        function formatSizeDelta(originalBytes, newBytes) {
+            if (!originalBytes || originalBytes <= 0) {
+                return { text: "N/A", className: "text-sm font-medium text-gray-500 mb-1 dark:text-gray-400" };
+            }
+            const diff = originalBytes - newBytes;
+            if (diff > 0) {
+                const ratio = Math.round((diff / originalBytes) * 100);
+                return { text: `-${ratio}%`, className: "text-sm font-medium text-green-600 mb-1 dark:text-green-400" };
+            }
+            if (diff < 0) {
+                const ratio = Math.round((-diff / originalBytes) * 100);
+                return { text: `+${ratio}%`, className: "text-sm font-medium text-red-600 mb-1 dark:text-red-400" };
+            }
+            return { text: "0%", className: "text-sm font-medium text-gray-500 mb-1 dark:text-gray-400" };
+        }
+
+        function getProcessedFilename(originalName, ext, usedNames) {
+            const dotIdx = originalName.lastIndexOf(".");
+            const base = dotIdx > 0 ? originalName.substring(0, dotIdx) : originalName;
+            let candidate = `${base}_processed${ext}`;
+            if (!usedNames) return candidate;
+            let counter = 2;
+            while (usedNames.has(candidate.toLowerCase())) {
+                candidate = `${base}_processed_${counter}${ext}`;
+                counter += 1;
+            }
+            usedNames.add(candidate.toLowerCase());
+            return candidate;
+        }
+
+        function updateFormatControls() {
+            const fmt = formatSelect.value;
+            const isJpeg = fmt === "image/jpeg";
+            const isPng = fmt === "image/png";
+
+            fillBgCheckbox.disabled = !isJpeg;
+            fillBgColor.disabled = !isJpeg || !fillBgCheckbox.checked;
+            fillBgContainer.classList.toggle("opacity-50", !isJpeg);
+            fillBgContainer.classList.toggle("pointer-events-none", !isJpeg);
+
+            if (isPng) {
+                qualityHint.textContent = "Lossless at 100%, palette-quantized below 100% via UPNG";
+            } else {
+                qualityHint.textContent = "Higher quality preserves more detail with a larger file size";
+            }
+        }
+
+        function updateResizeLabels() {
+            const locked = lockAspectCheckbox.checked;
+            maxWidthLabel.textContent = locked ? "Max Width (px)" : "Exact Width (px)";
+            maxHeightLabel.textContent = locked ? "Max Height (px)" : "Exact Height (px)";
+            lockAspectLabel.textContent = locked
+                ? "Lock aspect ratio (Fit within W × H)"
+                : "Exact W × H (unconstrained)";
+        }
+
+        function updateCompareSplit(pct) {
+            const clamped = Math.max(0, Math.min(100, Number(pct)));
+            compareSlider.value = String(clamped);
+            comparePercent.textContent = `${Math.round(clamped)}%`;
+            previewImage.style.clipPath = `inset(0 ${100 - clamped}% 0 0)`;
+            afterPreviewImage.style.clipPath = `inset(0 0 0 ${clamped}%)`;
+            compareDivider.style.left = `${clamped}%`;
+        }
+
+        function resetComparisonView() {
+            afterPreviewImage.classList.add("hidden");
+            afterPreviewImage.removeAttribute("src");
+            compareDivider.classList.add("hidden");
+            compareBadgeBefore.classList.add("hidden");
+            compareBadgeAfter.classList.add("hidden");
+            compareSliderWrap.classList.add("hidden");
+            previewImage.style.clipPath = "";
+            compareSlider.value = "50";
+            comparePercent.textContent = "50%";
+        }
+
+        function updateProcessButtonIdle() {
+            const count = items.length;
+            const label = count > 1 ? `Process ${count} Images` : "Process Image";
+            btnProcess.disabled = count === 0;
+            btnProcess.innerHTML = `<span id="btnText">${label}</span> <i class="fa-solid fa-bolt"></i>`;
+        }
 
         function invalidateResult() {
-            downloadLink.classList.add("hidden");
-            btnProcess.classList.remove("hidden");
-        }
-
-        // Listeners
-        fileInput.addEventListener("change", handleFileSelect);
-        qualityRange.addEventListener("input", (e) => {
-            qualityValue.textContent = Math.round(e.target.value * 100) + "%";
-            invalidateResult();
-        });
-        maxWidthInput.addEventListener("input", invalidateResult);
-        fillBg.addEventListener("change", invalidateResult);
-        btnProcess.addEventListener("click", processImage);
-        btnReset.addEventListener("click", resetUI);
-
-        formatSelect.addEventListener("change", () => {
-            if (formatSelect.value === "image/jpeg") {
-                fillBgContainer.classList.remove("opacity-50", "pointer-events-none");
-            } else {
-                fillBgContainer.classList.add("opacity-50", "pointer-events-none");
+            if (lastDownloadUrl) {
+                URL.revokeObjectURL(lastDownloadUrl);
+                lastDownloadUrl = null;
             }
-            const isPng = formatSelect.value === "image/png";
-            qualityRange.disabled = isPng;
-            qualityContainer.classList.toggle("opacity-50", isPng);
-            qualityContainer.classList.toggle("pointer-events-none", isPng);
-            invalidateResult();
-        });
+            downloadLink.removeAttribute("href");
+            downloadLink.classList.add("hidden");
+            btnDownloadZip.classList.add("hidden");
+            btnProcess.classList.remove("hidden");
 
-        // Drag Drop
-        const dropZone = document.querySelector('label[for="fileInput"]');
-        dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("border-blue-500", "bg-blue-50/50"); });
-        dropZone.addEventListener("dragleave", (e) => { e.preventDefault(); dropZone.classList.remove("border-blue-500", "bg-blue-50/50"); });
-        dropZone.addEventListener("drop", (e) => {
-            e.preventDefault(); dropZone.classList.remove("border-blue-500", "bg-blue-50/50");
-            if (e.dataTransfer.files.length) { fileInput.files = e.dataTransfer.files; handleFileSelect({ target: fileInput }); }
-        });
-
-        function handleFileSelect(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            fileInput.value = "";
-            originalFile = file;
             resultStats.classList.add("hidden");
-            invalidateResult();
+            compressedSizeDisplay.textContent = "";
+            compressionRatioDisplay.textContent = "";
+            outputDimensionsDisplay.textContent = "";
 
-            // Guess optimal default format based on input
-            if (file.type === "image/png") formatSelect.value = "image/jpeg";
-            else if (file.type === "image/jpeg") formatSelect.value = "image/png";
-            else formatSelect.value = "image/jpeg";
-            formatSelect.dispatchEvent(new Event("change"));
+            items.forEach((item) => {
+                if (item.outputUrl) {
+                    URL.revokeObjectURL(item.outputUrl);
+                    item.outputUrl = null;
+                }
+                item.outputBlob = null;
+                item.outputWidth = null;
+                item.outputHeight = null;
+                if (item.status === "done" || item.status === "error") {
+                    item.status = "pending";
+                    item.errorMsg = "";
+                }
+            });
 
-            const reader = new FileReader();
-            reader.onerror = () => {
-                window.BangUtils.UIManager.showToast("Failed to read image file.", "error");
-            };
-            reader.onload = (ev) => {
-                originalImageObj = new Image();
-                originalImageObj.onerror = () => {
-                    window.BangUtils.UIManager.showToast("Unsupported or corrupt image format.", "error");
-                };
-                originalImageObj.onload = () => {
-                    previewImage.src = originalImageObj.src;
-                    originalSizeDisplay.textContent = window.BangUtils.formatBytes(file.size);
-                    uploadView.classList.add("hidden");
-                    workspaceView.classList.remove("hidden");
-                };
-                originalImageObj.src = ev.target.result;
-            };
-            reader.readAsDataURL(file);
+            resetComparisonView();
+            updateProcessButtonIdle();
+            if (items.length > 1) {
+                renderBatchList();
+            }
         }
 
-        async function processImage() {
-            if (!originalFile || !originalImageObj.width || !originalImageObj.height) return;
-            btnProcess.disabled = true;
-            btnProcess.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
+        function loadImageFromUrl(url) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => reject(new Error("Unsupported or corrupt image format."));
+                img.src = url;
+            });
+        }
 
-            const format = formatSelect.value || "image/jpeg";
-            finalExtension = format === "image/png" ? ".png" : format === "image/webp" ? ".webp" : ".jpg";
-            const quality = parseFloat(qualityRange.value);
+        async function decodeImageFile(file) {
+            let blobToDisplay = file;
+            if (isHeicFile(file)) {
+                const loaded = await ImageGlobals.loadHeic2Any();
+                if (!loaded) {
+                    throw new Error("Could not load HEIC converter.");
+                }
+                const converted = await window.heic2any({ blob: file, toType: "image/png" });
+                blobToDisplay = Array.isArray(converted) ? converted[0] : converted;
+                if (!(blobToDisplay instanceof Blob)) {
+                    throw new Error("HEIC conversion returned invalid output.");
+                }
+            }
+
+            const previewUrl = URL.createObjectURL(blobToDisplay);
+            try {
+                const img = await loadImageFromUrl(previewUrl);
+                return { img, previewUrl };
+            } catch (err) {
+                URL.revokeObjectURL(previewUrl);
+                throw err;
+            }
+        }
+
+        async function handleFiles(fileList) {
+            const rawFiles = Array.from(fileList || []);
+            if (!rawFiles.length) return;
+
+            const validFiles = rawFiles.filter(isSupportedImageFile);
+            const skippedCount = rawFiles.length - validFiles.length;
+
+            if (!validFiles.length) {
+                window.BangUtils.UIManager.showToast("Please select valid image files (JPG, PNG, WebP, AVIF, HEIC, etc.).", "error");
+                return;
+            }
+            if (skippedCount > 0) {
+                window.BangUtils.UIManager.showToast(`Skipped ${skippedCount} unsupported file(s).`, "warning");
+            }
+
+            const wasEmpty = items.length === 0;
+            const hasHeic = validFiles.some(isHeicFile);
+            if (hasHeic) {
+                window.BangUtils.UIManager.showLoading("Decoding HEIC images...", "blue");
+            }
+
+            let addedCount = 0;
+            try {
+                for (const file of validFiles) {
+                    try {
+                        const { img, previewUrl } = await decodeImageFile(file);
+                        items.push({
+                            id: nextItemId++,
+                            file,
+                            name: file.name || `image_${nextItemId}.png`,
+                            originalSize: file.size || 0,
+                            width: img.naturalWidth || img.width,
+                            height: img.naturalHeight || img.height,
+                            img,
+                            previewUrl,
+                            outputBlob: null,
+                            outputUrl: null,
+                            outputWidth: null,
+                            outputHeight: null,
+                            status: "pending",
+                            errorMsg: "",
+                        });
+                        addedCount += 1;
+                    } catch (err) {
+                        console.error("Failed to decode image:", file.name, err);
+                        window.BangUtils.UIManager.showToast(`${file.name || "Image"}: ${err.message || "Failed to load."}`, "error");
+                    }
+                }
+            } finally {
+                if (hasHeic) {
+                    window.BangUtils.UIManager.hideLoading();
+                }
+            }
+
+            if (addedCount === 0) return;
+
+            if (wasEmpty && items.length > 0) {
+                formatSelect.value = getDefaultOutputFormat(items[0].file);
+                updateFormatControls();
+            }
+
+            invalidateResult();
+            renderWorkspace();
+        }
+
+        function renderWorkspace() {
+            if (items.length === 0) {
+                uploadView.classList.remove("hidden");
+                workspaceView.classList.add("hidden");
+                return;
+            }
+
+            uploadView.classList.add("hidden");
+            workspaceView.classList.remove("hidden");
+
+            if (items.length === 1) {
+                const item = items[0];
+                singlePreviewContainer.classList.remove("hidden");
+                batchListContainer.classList.add("hidden");
+                previewImage.src = item.previewUrl;
+                originalSizeDisplay.textContent = window.BangUtils.formatBytes(item.originalSize);
+                originalDimensionsDisplay.textContent = `${item.width} × ${item.height}`;
+                btnReset.textContent = "Upload Different Image";
+            } else {
+                singlePreviewContainer.classList.add("hidden");
+                batchListContainer.classList.remove("hidden");
+                previewImage.removeAttribute("src");
+                btnReset.textContent = "Clear & Start Over";
+                renderBatchList();
+            }
+            updateProcessButtonIdle();
+        }
+
+        function removeBatchItem(id) {
+            const idx = items.findIndex((it) => it.id === id);
+            if (idx === -1) return;
+            const [removed] = items.splice(idx, 1);
+            if (removed.previewUrl) URL.revokeObjectURL(removed.previewUrl);
+            if (removed.outputUrl) URL.revokeObjectURL(removed.outputUrl);
+            invalidateResult();
+            renderWorkspace();
+        }
+
+        function renderBatchList() {
+            batchCountLabel.textContent = `${items.length} image${items.length === 1 ? "" : "s"} selected`;
+            batchFileList.textContent = "";
+
+            items.forEach((item) => {
+                const row = document.createElement("div");
+                row.className = "flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 shadow-sm dark:border-gray-700 dark:bg-gray-800";
+
+                const left = document.createElement("div");
+                left.className = "flex min-w-0 items-center gap-3";
+
+                const thumb = document.createElement("img");
+                thumb.src = item.previewUrl;
+                thumb.alt = item.name;
+                thumb.className = "h-12 w-12 shrink-0 rounded-lg border border-gray-200 object-cover dark:border-gray-700";
+
+                const info = document.createElement("div");
+                info.className = "min-w-0";
+
+                const nameEl = document.createElement("p");
+                nameEl.className = "truncate text-sm font-semibold text-gray-800 dark:text-gray-100";
+                nameEl.textContent = item.name;
+
+                const metaEl = document.createElement("p");
+                metaEl.className = "text-xs text-gray-500 dark:text-gray-400";
+                let metaText = `${item.width} × ${item.height} · ${window.BangUtils.formatBytes(item.originalSize)}`;
+                if (item.status === "done" && item.outputBlob) {
+                    const delta = formatSizeDelta(item.originalSize, item.outputBlob.size);
+                    metaText += ` → ${item.outputWidth} × ${item.outputHeight} · ${window.BangUtils.formatBytes(item.outputBlob.size)} (${delta.text})`;
+                } else if (item.status === "error" && item.errorMsg) {
+                    metaText = item.errorMsg;
+                }
+                metaEl.textContent = metaText;
+
+                info.appendChild(nameEl);
+                info.appendChild(metaEl);
+                left.appendChild(thumb);
+                left.appendChild(info);
+
+                const right = document.createElement("div");
+                right.className = "flex shrink-0 items-center gap-2";
+
+                const statusBadge = document.createElement("span");
+                if (item.status === "done") {
+                    statusBadge.className = "rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700 dark:bg-green-900/40 dark:text-green-300";
+                    statusBadge.textContent = "Done";
+                } else if (item.status === "processing") {
+                    statusBadge.className = "rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-900/40 dark:text-blue-300";
+                    statusBadge.textContent = "Processing...";
+                } else if (item.status === "error") {
+                    statusBadge.className = "rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-900/40 dark:text-red-300";
+                    statusBadge.textContent = "Error";
+                } else {
+                    statusBadge.className = "rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300";
+                    statusBadge.textContent = "Ready";
+                }
+                right.appendChild(statusBadge);
+
+                if (item.status === "done" && item.outputBlob) {
+                    const dlBtn = document.createElement("button");
+                    dlBtn.type = "button";
+                    dlBtn.className = "rounded-lg p-1.5 text-green-600 transition-colors hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-900/30";
+                    dlBtn.setAttribute("aria-label", `Download ${item.name}`);
+                    dlBtn.title = `Download ${item.name}`;
+                    dlBtn.innerHTML = '<i class="fa-solid fa-download"></i>';
+                    dlBtn.addEventListener("click", () => {
+                        const fmt = formatSelect.value || "image/png";
+                        const ext = EXTENSION_BY_MIME[fmt] || ".png";
+                        const outName = getProcessedFilename(item.name, ext);
+                        window.BangUtils.downloadBlob(item.outputBlob, outName, fmt);
+                    });
+                    right.appendChild(dlBtn);
+                }
+
+                const removeBtn = document.createElement("button");
+                removeBtn.type = "button";
+                removeBtn.className = "rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400";
+                removeBtn.setAttribute("aria-label", `Remove ${item.name}`);
+                removeBtn.title = "Remove";
+                removeBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                removeBtn.addEventListener("click", () => removeBatchItem(item.id));
+                right.appendChild(removeBtn);
+
+                row.appendChild(left);
+                row.appendChild(right);
+                batchFileList.appendChild(row);
+            });
+        }
+
+        function computeTargetDimensions(origW, origH, reqW, reqH, lockAspect) {
+            let targetW = origW;
+            let targetH = origH;
+
+            if (lockAspect) {
+                let scale = 1;
+                if (reqW > 0 && targetW > reqW) {
+                    scale = Math.min(scale, reqW / targetW);
+                }
+                if (reqH > 0 && targetH > reqH) {
+                    scale = Math.min(scale, reqH / targetH);
+                }
+                targetW = Math.max(1, Math.round(origW * scale));
+                targetH = Math.max(1, Math.round(origH * scale));
+            } else {
+                if (reqW > 0) targetW = reqW;
+                if (reqH > 0) targetH = reqH;
+            }
+            return { targetW, targetH };
+        }
+
+        function canvasToBlob(canvas, format, qualityArg) {
+            return new Promise((resolve) => {
+                canvas.toBlob(resolve, format, qualityArg);
+            });
+        }
+
+        async function encodeItem(item, options) {
+            const { format, qualityPct, reqW, reqH, lockAspect, flattenBg, bgColor } = options;
+            const { targetW, targetH } = computeTargetDimensions(item.width, item.height, reqW, reqH, lockAspect);
+
+            if (targetW > MAX_CANVAS_DIM || targetH > MAX_CANVAS_DIM) {
+                throw new Error(`Dimensions (${targetW} × ${targetH}) exceed the ${MAX_CANVAS_DIM}px canvas limit.`);
+            }
 
             const canvas = document.createElement("canvas");
             try {
-                let targetWidth = originalImageObj.width;
-                let targetHeight = originalImageObj.height;
-                const reqMaxWidth = parseInt(maxWidthInput.value, 10) || 0;
-
-                if (reqMaxWidth > 0 && targetWidth > reqMaxWidth) {
-                    const ratio = reqMaxWidth / targetWidth;
-                    targetWidth = reqMaxWidth;
-                    targetHeight = Math.max(1, Math.round(targetHeight * ratio));
-                }
-
-                canvas.width = targetWidth;
-                canvas.height = targetHeight;
+                canvas.width = targetW;
+                canvas.height = targetH;
                 const ctx = canvas.getContext("2d");
+                if (!ctx) throw new Error("Canvas 2D context is unavailable.");
 
-                if (format === "image/jpeg" && fillBg.checked) {
-                    ctx.fillStyle = "#FFFFFF";
-                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                if (format === "image/jpeg" && flattenBg) {
+                    ctx.fillStyle = bgColor || "#FFFFFF";
+                    ctx.fillRect(0, 0, targetW, targetH);
                 }
 
-                ctx.drawImage(originalImageObj, 0, 0, targetWidth, targetHeight);
+                ctx.drawImage(item.img, 0, 0, targetW, targetH);
 
-                const blob = await new Promise((resolve) =>
-                    canvas.toBlob(resolve, format, format === "image/png" ? undefined : quality)
-                );
-                if (!blob) throw new Error("Browser failed to encode this image.");
+                let blob;
+                if (format === "image/png" && qualityPct < 100) {
+                    const loaded = await ImageGlobals.loadUpng();
+                    if (!loaded) throw new Error("Failed to load PNG compression library.");
+                    const rgba = ctx.getImageData(0, 0, targetW, targetH).data.buffer;
+                    const cnum = Math.max(16, Math.min(256, Math.round(16 + ((qualityPct - 10) / 89) * (256 - 16))));
+                    const encoded = window.UPNG.encode([rgba], targetW, targetH, cnum);
+                    if (!encoded || encoded.byteLength === 0) {
+                        throw new Error("UPNG failed to encode PNG image.");
+                    }
+                    blob = new Blob([encoded], { type: "image/png" });
+                } else {
+                    const qualityArg = format === "image/png" ? undefined : qualityPct / 100;
+                    blob = await canvasToBlob(canvas, format, qualityArg);
+                }
 
-                finalOutputBlob = blob;
-                showResult(finalOutputBlob);
-            } catch (error) {
-                console.error("Processing failed:", error);
-                window.BangUtils.UIManager.showToast(error.message || "Processing failed. Please try again.", "error");
-                btnProcess.disabled = false;
-                btnProcess.innerHTML = '<span id="btnText">Process Image</span> <i class="fa-solid fa-bolt"></i>';
+                if (!blob) {
+                    throw new Error("Browser failed to encode this image.");
+                }
+
+                return { blob, width: targetW, height: targetH };
             } finally {
                 canvas.width = 0;
                 canvas.height = 0;
             }
         }
 
-        function showResult(blob) {
-            resultStats.classList.remove("hidden");
-            compressedSizeDisplay.textContent = window.BangUtils.formatBytes(blob.size);
-            const diff = originalFile.size - blob.size;
-            if (diff > 0) {
-                const ratio = Math.round((diff / originalFile.size) * 100);
-                compressionRatioDisplay.textContent = `-${ratio}%`;
-                compressionRatioDisplay.className = "text-sm font-medium text-green-600 mb-1";
-            } else if (diff < 0) {
-                const ratio = Math.round((-diff / originalFile.size) * 100);
-                compressionRatioDisplay.textContent = `+${ratio}%`;
-                compressionRatioDisplay.className = "text-sm font-medium text-red-600 mb-1";
-            } else {
-                compressionRatioDisplay.textContent = `0%`;
-                compressionRatioDisplay.className = "text-sm font-medium text-gray-500 mb-1";
+        async function processImages() {
+            if (isProcessing || items.length === 0) return;
+
+            const format = formatSelect.value || "image/png";
+            const ext = EXTENSION_BY_MIME[format] || ".png";
+            const qualityPct = Math.max(10, Math.min(100, parseInt(qualityRange.value, 10) || 85));
+            const reqW = parseInt(maxWidthInput.value, 10) || 0;
+            const reqH = parseInt(maxHeightInput.value, 10) || 0;
+            const lockAspect = lockAspectCheckbox.checked;
+            const flattenBg = fillBgCheckbox.checked;
+            const bgColor = fillBgColor.value || "#FFFFFF";
+
+            if (reqW > MAX_CANVAS_DIM || reqH > MAX_CANVAS_DIM) {
+                window.BangUtils.UIManager.showToast(`Requested dimensions cannot exceed ${MAX_CANVAS_DIM}px.`, "error");
+                return;
             }
 
-            if (lastDownloadUrl) URL.revokeObjectURL(lastDownloadUrl);
-            lastDownloadUrl = URL.createObjectURL(blob);
-            downloadLink.href = lastDownloadUrl;
+            isProcessing = true;
+            btnProcess.disabled = true;
+            btnProcess.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
 
-            const originalName = originalFile.name.substring(0, originalFile.name.lastIndexOf(".")) || originalFile.name;
-            downloadLink.download = `${originalName}_processed${finalExtension}`;
+            const options = { format, qualityPct, reqW, reqH, lockAspect, flattenBg, bgColor };
+
+            try {
+                if (items.length === 1) {
+                    const item = items[0];
+                    const result = await encodeItem(item, options);
+                    if (item.outputUrl) URL.revokeObjectURL(item.outputUrl);
+                    item.outputBlob = result.blob;
+                    item.outputWidth = result.width;
+                    item.outputHeight = result.height;
+                    item.outputUrl = URL.createObjectURL(result.blob);
+                    item.status = "done";
+
+                    showSingleResult(item, ext);
+                } else {
+                    let successCount = 0;
+                    for (const item of items) {
+                        item.status = "processing";
+                        item.errorMsg = "";
+                        renderBatchList();
+                        try {
+                            const result = await encodeItem(item, options);
+                            if (item.outputUrl) URL.revokeObjectURL(item.outputUrl);
+                            item.outputBlob = result.blob;
+                            item.outputWidth = result.width;
+                            item.outputHeight = result.height;
+                            item.outputUrl = URL.createObjectURL(result.blob);
+                            item.status = "done";
+                            successCount += 1;
+                        } catch (err) {
+                            console.error("Batch item failed:", item.name, err);
+                            item.status = "error";
+                            item.errorMsg = err.message || "Encoding failed";
+                        }
+                        renderBatchList();
+                    }
+
+                    if (successCount > 0) {
+                        showBatchResult(successCount);
+                    } else {
+                        throw new Error("All images failed to process.");
+                    }
+                }
+            } catch (error) {
+                console.error("Processing failed:", error);
+                window.BangUtils.UIManager.showToast(error.message || "Processing failed. Please try again.", "error");
+                updateProcessButtonIdle();
+            } finally {
+                isProcessing = false;
+            }
+        }
+
+        function showSingleResult(item, ext) {
+            resultStats.classList.remove("hidden");
+            resultStatsLabel.textContent = "Final Size";
+            compressedSizeDisplay.textContent = window.BangUtils.formatBytes(item.outputBlob.size);
+
+            const delta = formatSizeDelta(item.originalSize, item.outputBlob.size);
+            compressionRatioDisplay.textContent = delta.text;
+            compressionRatioDisplay.className = delta.className;
+            outputDimensionsDisplay.textContent = `Output: ${item.outputWidth} × ${item.outputHeight}`;
+
+            if (lastDownloadUrl) URL.revokeObjectURL(lastDownloadUrl);
+            lastDownloadUrl = URL.createObjectURL(item.outputBlob);
+            downloadLink.href = lastDownloadUrl;
+            downloadLink.download = getProcessedFilename(item.name, ext);
+
+            afterPreviewImage.src = item.outputUrl;
+            afterPreviewImage.classList.remove("hidden");
+            compareDivider.classList.remove("hidden");
+            compareBadgeBefore.classList.remove("hidden");
+            compareBadgeAfter.classList.remove("hidden");
+            compareSliderWrap.classList.remove("hidden");
+            updateCompareSplit(50);
 
             btnProcess.classList.add("hidden");
+            btnDownloadZip.classList.add("hidden");
             downloadLink.classList.remove("hidden");
-            btnProcess.disabled = false;
-            btnProcess.innerHTML = '<span id="btnText">Process Image</span> <i class="fa-solid fa-bolt"></i>';
+            updateProcessButtonIdle();
+        }
+
+        function showBatchResult(successCount) {
+            const doneItems = items.filter((it) => it.status === "done" && it.outputBlob);
+            const totalOrig = doneItems.reduce((sum, it) => sum + it.originalSize, 0);
+            const totalOut = doneItems.reduce((sum, it) => sum + it.outputBlob.size, 0);
+
+            resultStats.classList.remove("hidden");
+            resultStatsLabel.textContent = "Batch Total";
+            compressedSizeDisplay.textContent = window.BangUtils.formatBytes(totalOut);
+
+            const delta = formatSizeDelta(totalOrig, totalOut);
+            compressionRatioDisplay.textContent = delta.text;
+            compressionRatioDisplay.className = delta.className;
+            outputDimensionsDisplay.textContent = `${successCount} / ${items.length} images processed`;
+
+            btnProcess.classList.add("hidden");
+            downloadLink.classList.add("hidden");
+            btnDownloadZip.classList.remove("hidden");
+            updateProcessButtonIdle();
+        }
+
+        async function downloadBatchZip() {
+            const doneItems = items.filter((it) => it.status === "done" && it.outputBlob);
+            if (!doneItems.length) return;
+
+            btnDownloadZip.disabled = true;
+            btnDownloadZip.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Bundling ZIP...';
+
+            try {
+                const loaded = await ImageGlobals.loadZipLib();
+                if (!loaded || typeof window.JSZip === "undefined") {
+                    throw new Error("ZIP library failed to load.");
+                }
+                const zip = new window.JSZip();
+                const usedNames = new Set();
+                const fmt = formatSelect.value || "image/png";
+                const ext = EXTENSION_BY_MIME[fmt] || ".png";
+
+                doneItems.forEach((item) => {
+                    const outName = getProcessedFilename(item.name, ext, usedNames);
+                    zip.file(outName, item.outputBlob);
+                });
+
+                const zipBlob = await zip.generateAsync({ type: "blob" });
+                window.BangUtils.downloadBlob(zipBlob, "processed_images.zip", "application/zip");
+            } catch (err) {
+                console.error("ZIP download failed:", err);
+                window.BangUtils.UIManager.showToast(err.message || "Failed to create ZIP archive.", "error");
+            } finally {
+                btnDownloadZip.disabled = false;
+                btnDownloadZip.innerHTML = 'Download All (.zip) <i class="fa-solid fa-file-zipper"></i>';
+            }
         }
 
         function resetUI() {
-            if (lastDownloadUrl) {
-                URL.revokeObjectURL(lastDownloadUrl);
-                lastDownloadUrl = null;
-            }
+            invalidateResult();
+            items.forEach((item) => {
+                if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+                if (item.outputUrl) URL.revokeObjectURL(item.outputUrl);
+            });
+            items = [];
             fileInput.value = "";
             previewImage.removeAttribute("src");
-            originalFile = null;
-            finalOutputBlob = null;
-            uploadView.classList.remove("hidden");
-            workspaceView.classList.add("hidden");
-            downloadLink.classList.add("hidden");
-            btnProcess.classList.remove("hidden");
-            resultStats.classList.add("hidden");
+            renderWorkspace();
         }
+
+        function handleComparePointer(clientX) {
+            const rect = compareContainer.getBoundingClientRect();
+            if (!rect.width) return;
+            const pct = ((clientX - rect.left) / rect.width) * 100;
+            updateCompareSplit(pct);
+        }
+
+        // Event Listeners
+        fileInput.addEventListener("change", (e) => {
+            const files = e.target.files;
+            if (files && files.length) {
+                handleFiles(files);
+            }
+            fileInput.value = "";
+        });
+
+        btnAddSingleMore.addEventListener("click", () => fileInput.click());
+        btnAddBatchMore.addEventListener("click", () => fileInput.click());
+
+        qualityRange.addEventListener("input", (e) => {
+            qualityValue.textContent = `${e.target.value}%`;
+            invalidateResult();
+        });
+
+        maxWidthInput.addEventListener("input", invalidateResult);
+        maxHeightInput.addEventListener("input", invalidateResult);
+        lockAspectCheckbox.addEventListener("change", () => {
+            updateResizeLabels();
+            invalidateResult();
+        });
+        fillBgCheckbox.addEventListener("change", () => {
+            updateFormatControls();
+            invalidateResult();
+        });
+        fillBgColor.addEventListener("input", invalidateResult);
+
+        formatSelect.addEventListener("change", () => {
+            updateFormatControls();
+            invalidateResult();
+        });
+
+        btnProcess.addEventListener("click", processImages);
+        btnDownloadZip.addEventListener("click", downloadBatchZip);
+        btnReset.addEventListener("click", resetUI);
+
+        compareSlider.addEventListener("input", (e) => {
+            updateCompareSplit(e.target.value);
+        });
+
+        compareContainer.addEventListener("pointerdown", (e) => {
+            if (afterPreviewImage.classList.contains("hidden")) return;
+            isDraggingCompare = true;
+            compareContainer.setPointerCapture(e.pointerId);
+            handleComparePointer(e.clientX);
+        });
+
+        compareContainer.addEventListener("pointermove", (e) => {
+            if (!isDraggingCompare) return;
+            handleComparePointer(e.clientX);
+        });
+
+        compareContainer.addEventListener("pointerup", (e) => {
+            if (!isDraggingCompare) return;
+            isDraggingCompare = false;
+            if (compareContainer.hasPointerCapture(e.pointerId)) {
+                compareContainer.releasePointerCapture(e.pointerId);
+            }
+        });
+
+        compareContainer.addEventListener("pointercancel", () => {
+            isDraggingCompare = false;
+        });
+
+        // Drag & drop on initial upload zone
+        dropZone.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            dropZone.classList.add("border-blue-500", "bg-blue-50/50");
+        });
+        dropZone.addEventListener("dragleave", (e) => {
+            if (e.relatedTarget && dropZone.contains(e.relatedTarget)) return;
+            dropZone.classList.remove("border-blue-500", "bg-blue-50/50");
+        });
+        dropZone.addEventListener("drop", (e) => {
+            e.preventDefault();
+            dropZone.classList.remove("border-blue-500", "bg-blue-50/50");
+            if (e.dataTransfer && e.dataTransfer.files.length) {
+                handleFiles(e.dataTransfer.files);
+            }
+        });
+
+        // Drag & drop onto workspace preview area to add more images
+        previewDropArea.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            previewDropArea.classList.add("ring-2", "ring-blue-400", "ring-inset");
+        });
+        previewDropArea.addEventListener("dragleave", (e) => {
+            if (e.relatedTarget && previewDropArea.contains(e.relatedTarget)) return;
+            previewDropArea.classList.remove("ring-2", "ring-blue-400", "ring-inset");
+        });
+        previewDropArea.addEventListener("drop", (e) => {
+            e.preventDefault();
+            previewDropArea.classList.remove("ring-2", "ring-blue-400", "ring-inset");
+            if (e.dataTransfer && e.dataTransfer.files.length) {
+                handleFiles(e.dataTransfer.files);
+            }
+        });
+
+        // Global Ctrl+V / Cmd+V image paste
+        window.BangUtils.UIManager.setupPasteImage((files) => {
+            handleFiles(files);
+        });
+
+        // Initialize UI controls
+        updateFormatControls();
+        updateResizeLabels();
     </script>
-    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
-        <div>&copy; 2026 Bang's Tools. All rights reserved.</div>
-        <div class="mt-2">
-            Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
-        </div>
-    </footer>
 </body>
+
 </html>

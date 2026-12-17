@@ -33,24 +33,12 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
+<body data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="gray" class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
     <!-- Dynamic background matching main site -->
     <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
         <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 blur-[100px]"></div>
         <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 blur-[100px]"></div>
     </div>
-
-    <!-- Navigation -->
-    <nav class="container mx-auto px-4 py-6 flex items-center justify-between">
-        <a href="index.html" class="flex items-center text-gray-600 hover:text-red-600 transition-colors">
-            <i class="fa-solid fa-arrow-left mr-2"></i>
-            <span class="font-medium">All PDF Tools</span>
-        </a>
-        <div class="text-xl font-bold bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent">
-            Protect PDF
-        </div>
-        <div class="w-24"></div>
-    </nav>
 
     <main class="flex-grow container mx-auto px-4 py-8 max-w-4xl flex flex-col items-center justify-center text-center">
         <h1 class="text-4xl md:text-5xl font-extrabold mb-6 tracking-tight text-gray-900">
@@ -69,7 +57,7 @@
                 </div>
                 <h3 class="text-2xl font-bold text-gray-900 mb-2">Select PDF file</h3>
                 <p class="text-gray-500 mb-8">or drop PDF here</p>
-                <button
+                <button type="button"
                     class="bg-red-600 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center">
                     <i class="fa-solid fa-plus mr-2"></i>
                     Select PDF file
@@ -77,34 +65,97 @@
             </div>
             <input type="file" class="hidden" accept=".pdf" id="fileInput" />
         </div>
-    
+
         <!-- Action Area (Hidden by default) -->
         <div id="actionArea" class="hidden w-full max-w-2xl mt-8 animate-[fadeIn_0.5s_ease-out]">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-xl font-bold text-gray-800">Selected File</h3>
-                <button id="clearBtn" class="text-red-500 hover:text-red-700 font-medium text-sm">Clear</button>
+                <button type="button" id="clearBtn" class="text-red-500 hover:text-red-700 font-medium text-sm">Clear</button>
             </div>
             <div id="filePreview" class="mb-6 text-left"></div>
 
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-8 text-left">
-                <h4 class="font-bold text-gray-800 mb-4">Protection Settings</h4>
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-8 text-left space-y-5">
+                <h4 class="font-bold text-gray-800">Protection Settings</h4>
 
-                <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Set a Password</label>
-                    <input type="password" id="passwordInput"
-                        class="w-full border-2 border-gray-200 rounded-xl p-4 text-lg outline-none focus:border-red-500 focus:ring-0 transition-colors"
-                        placeholder="Enter strong password" />
+                <div>
+                    <label for="passwordInput" class="block text-sm font-medium text-gray-700 mb-2">Set a Password</label>
+                    <div class="relative">
+                        <input type="password" id="passwordInput"
+                            class="w-full border-2 border-gray-200 rounded-xl p-4 pr-12 text-lg outline-none focus:border-red-500 focus:ring-0 transition-colors"
+                            placeholder="Enter strong password" />
+                        <button type="button" data-password-toggle="passwordInput"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-gray-500 hover:text-gray-700 transition-colors"
+                            aria-label="Show password" aria-pressed="false">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Repeat Password</label>
-                    <input type="password" id="confirmPasswordInput"
-                        class="w-full border-2 border-gray-200 rounded-xl p-4 text-lg outline-none focus:border-red-500 focus:ring-0 transition-colors"
-                        placeholder="Repeat password" />
+                <div>
+                    <label for="confirmPasswordInput" class="block text-sm font-medium text-gray-700 mb-2">Repeat Password</label>
+                    <div class="relative">
+                        <input type="password" id="confirmPasswordInput"
+                            class="w-full border-2 border-gray-200 rounded-xl p-4 pr-12 text-lg outline-none focus:border-red-500 focus:ring-0 transition-colors"
+                            placeholder="Repeat password" />
+                        <button type="button" data-password-toggle="confirmPasswordInput"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-gray-500 hover:text-gray-700 transition-colors"
+                            aria-label="Show repeat password" aria-pressed="false">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="ownerPasswordInput" class="block text-sm font-medium text-gray-700 mb-2">
+                        Owner Password <span class="text-xs font-normal text-gray-400">(optional, defaults to user password)</span>
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="ownerPasswordInput"
+                            class="w-full border-2 border-gray-200 rounded-xl p-4 pr-12 text-lg outline-none focus:border-red-500 focus:ring-0 transition-colors"
+                            placeholder="Leave blank to use the same password" />
+                        <button type="button" data-password-toggle="ownerPasswordInput"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-gray-500 hover:text-gray-700 transition-colors"
+                            aria-label="Show owner password" aria-pressed="false">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-gray-100">
+                    <h5 class="text-sm font-bold text-gray-800 mb-3">Permissions</h5>
+
+                    <div class="mb-4">
+                        <label for="permPrinting" class="block text-sm font-medium text-gray-700 mb-2">Allow Printing</label>
+                        <select id="permPrinting"
+                            class="w-full border-2 border-gray-200 rounded-xl p-3 text-sm outline-none focus:border-red-500 transition-colors bg-white">
+                            <option value="highResolution" selected>High Resolution</option>
+                            <option value="lowResolution">Low Resolution</option>
+                            <option value="none">None (Disallow Printing)</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-gray-700">
+                        <div class="flex items-center gap-2.5">
+                            <input type="checkbox" id="permCopying" class="w-4 h-4 accent-red-600 rounded" />
+                            <label for="permCopying" class="cursor-pointer select-none">Allow Copying Text/Images</label>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <input type="checkbox" id="permModifying" class="w-4 h-4 accent-red-600 rounded" />
+                            <label for="permModifying" class="cursor-pointer select-none">Allow Modifying</label>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <input type="checkbox" id="permAnnotating" class="w-4 h-4 accent-red-600 rounded" />
+                            <label for="permAnnotating" class="cursor-pointer select-none">Allow Annotating</label>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <input type="checkbox" id="permAccessibility" class="w-4 h-4 accent-red-600 rounded" checked />
+                            <label for="permAccessibility" class="cursor-pointer select-none">Allow Accessibility</label>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <button id="protectBtn"
+            <button type="button" id="protectBtn"
                 class="bg-red-600 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center justify-center">
                 <span id="btnText">Protect PDF</span>
                 <i class="fa-solid fa-lock ml-3"></i>
@@ -112,12 +163,16 @@
         </div>
     </main>
 
-    <footer class="text-center py-8 text-gray-500 text-sm relative z-10"><div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
+        <div>Your files are processed locally in your browser.</div>
+        <div class="mt-2">&copy; 2026 Bang's Tools. All rights reserved.</div>
         <div class="mt-2">
             Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
-        </div></footer>
+        </div>
+    </footer>
 
     <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
     <script src="utils/pdf-libs.js"></script>
     <script src="utils/ui-manager.js"></script>
     <script>
@@ -131,10 +186,46 @@
             const clearBtn = document.getElementById('clearBtn');
             const passwordInput = document.getElementById('passwordInput');
             const confirmPasswordInput = document.getElementById('confirmPasswordInput');
+            const ownerPasswordInput = document.getElementById('ownerPasswordInput');
+            const permPrinting = document.getElementById('permPrinting');
+            const permCopying = document.getElementById('permCopying');
+            const permModifying = document.getElementById('permModifying');
+            const permAnnotating = document.getElementById('permAnnotating');
+            const permAccessibility = document.getElementById('permAccessibility');
+            const toggleButtons = document.querySelectorAll('[data-password-toggle]');
 
             // Initialize UI immediately so file drops never navigate away
             UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
             PDFGlobals.loadStandardLib();
+
+            function resetPasswordVisibility() {
+                toggleButtons.forEach(btn => {
+                    const target = document.getElementById(btn.dataset.passwordToggle);
+                    if (target) target.type = 'password';
+                    const label = btn.getAttribute('aria-label') || 'Show password';
+                    btn.setAttribute('aria-label', label.replace(/^Hide /, 'Show '));
+                    btn.setAttribute('aria-pressed', 'false');
+                    btn.innerHTML = '<i class="fa-solid fa-eye"></i>';
+                });
+            }
+
+            toggleButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = document.getElementById(btn.dataset.passwordToggle);
+                    if (!target) return;
+                    const isHidden = target.type === 'password';
+                    target.type = isHidden ? 'text' : 'password';
+                    const currentLabel = btn.getAttribute('aria-label') || 'Show password';
+                    btn.setAttribute(
+                        'aria-label',
+                        isHidden ? currentLabel.replace(/^Show /, 'Hide ') : currentLabel.replace(/^Hide /, 'Show ')
+                    );
+                    btn.setAttribute('aria-pressed', String(isHidden));
+                    btn.innerHTML = isHidden
+                        ? '<i class="fa-solid fa-eye-slash"></i>'
+                        : '<i class="fa-solid fa-eye"></i>';
+                });
+            });
 
             function handleFile(files) {
                 if (files.length === 0) return;
@@ -160,6 +251,13 @@
                     selectedFile = null;
                     passwordInput.value = '';
                     confirmPasswordInput.value = '';
+                    ownerPasswordInput.value = '';
+                    permPrinting.value = 'highResolution';
+                    permCopying.checked = false;
+                    permModifying.checked = false;
+                    permAnnotating.checked = false;
+                    permAccessibility.checked = true;
+                    resetPasswordVisibility();
                 }
             }
 
@@ -173,6 +271,7 @@
 
                 const password = passwordInput.value;
                 const confirmPassword = confirmPasswordInput.value;
+                const ownerPassword = ownerPasswordInput.value || password;
 
                 if (!password) {
                     UIManager.showToast('Please enter a password.', 'error');
@@ -182,6 +281,18 @@
                 if (password !== confirmPassword) {
                     UIManager.showToast('Passwords do not match.', 'error');
                     return;
+                }
+
+                const permissions = {
+                    modifying: permModifying.checked,
+                    copying: permCopying.checked,
+                    annotating: permAnnotating.checked,
+                    fillingForms: false,
+                    contentAccessibility: permAccessibility.checked,
+                    documentAssembly: false,
+                };
+                if (permPrinting.value === 'highResolution' || permPrinting.value === 'lowResolution') {
+                    permissions.printing = permPrinting.value;
                 }
 
                 try {
@@ -197,16 +308,8 @@
                     // Encrypt the PDF (@cantoo/pdf-lib supports native encryption)
                     await pdfDoc.encrypt({
                         userPassword: password,
-                        ownerPassword: password,
-                        permissions: {
-                            printing: 'highResolution',
-                            modifying: false,
-                            copying: false,
-                            annotating: false,
-                            fillingForms: false,
-                            contentAccessibility: false,
-                            documentAssembly: false,
-                        },
+                        ownerPassword,
+                        permissions,
                     });
 
                     const pdfBytes = await pdfDoc.save();

@@ -15,7 +15,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Rotate PDF - Bang's Tools</title>
-    <meta name="description" content="Rotate your PDFs the way you need them. You can even rotate multiple PDFs at once!" />
+    <meta name="description" content="Rotate individual or all PDF pages visually. Rotate multiple PDFs at once in your browser." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -33,190 +33,406 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
+<body data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="purple" class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
     <!-- Dynamic background matching main site -->
     <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
-        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 blur-[100px]"></div>
-        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 blur-[100px]"></div>
+        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-purple-200/40 blur-[100px]"></div>
+        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-fuchsia-200/40 blur-[100px]"></div>
     </div>
 
-    <!-- Navigation -->
-    <nav class="container mx-auto px-4 py-6 flex items-center justify-between">
-        <a href="index.html" class="flex items-center text-gray-600 hover:text-red-600 transition-colors">
-            <i class="fa-solid fa-arrow-left mr-2"></i>
-            <span class="font-medium">All PDF Tools</span>
-        </a>
-        <div class="text-xl font-bold bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent">
-            Rotate PDF
-        </div>
-        <div class="w-24"></div>
-    </nav>
-
-    <main class="flex-grow container mx-auto px-4 py-8 max-w-4xl flex flex-col items-center justify-center text-center">
-        <h1 class="text-4xl md:text-5xl font-extrabold mb-6 tracking-tight text-gray-900">
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-6xl flex flex-col items-center text-center">
+        <h1 class="text-4xl md:text-5xl font-extrabold mb-4 tracking-tight text-gray-900">
             Rotate PDF
         </h1>
-        <p class="text-xl text-gray-500 mb-12 max-w-2xl">
-            Rotate your PDFs the way you need them. You can even rotate multiple PDFs at once!
+        <p class="text-lg md:text-xl text-gray-500 mb-10 max-w-2xl">
+            Rotate individual pages, odd or even pages, or entire PDF documents—even multiple PDFs at once.
         </p>
 
         <!-- Upload Area -->
-        <div class="w-full max-w-2xl bg-white/80 backdrop-blur-xl rounded-3xl shadow-lg border-2 border-dashed border-red-300 hover:border-red-500 transition-all p-12 group cursor-pointer"
+        <div class="w-full max-w-2xl bg-white/80 backdrop-blur-xl rounded-3xl shadow-lg border-2 border-dashed border-purple-300 hover:border-purple-500 transition-all p-12 group cursor-pointer"
             id="dropZone">
             <div class="flex flex-col items-center justify-center">
                 <div class="w-20 h-20 bg-purple-50 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
                     <i class="fa-solid fa-rotate-right text-4xl text-purple-600"></i>
                 </div>
-                <h3 class="text-2xl font-bold text-gray-900 mb-2">Select PDF file</h3>
-                <p class="text-gray-500 mb-8">or drop PDF here</p>
-                <button
-                    class="bg-red-600 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center">
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">Select PDF files</h2>
+                <p class="text-gray-500 mb-8">or drop one or more PDFs here</p>
+                <button type="button"
+                    class="bg-purple-600 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-purple-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center">
                     <i class="fa-solid fa-plus mr-2"></i>
-                    Select PDF file
+                    Select PDF files
                 </button>
             </div>
-            <input type="file" class="hidden" accept=".pdf" id="fileInput" />
+            <input type="file" class="hidden" multiple accept=".pdf" id="fileInput" />
         </div>
-    
+
         <!-- Action Area (Hidden by default) -->
-        <div id="actionArea" class="hidden w-full max-w-2xl mt-8 animate-[fadeIn_0.5s_ease-out]">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-xl font-bold text-gray-800">Selected File</h3>
-                <button id="clearBtn" class="text-red-500 hover:text-red-700 font-medium text-sm">Clear</button>
-            </div>
-            <div id="filePreview" class="mb-6 text-left"></div>
-
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-8">
-                <h4 class="font-bold text-gray-800 mb-4">Rotation Options</h4>
-                <div class="flex justify-center items-center space-x-6">
-                    <button id="rotateLeftBtn"
-                        class="flex flex-col items-center justify-center p-4 bg-gray-50 hover:bg-red-50 rounded-xl border-2 border-transparent hover:border-red-200 transition-all w-28 h-28 group">
-                        <i class="fa-solid fa-arrow-rotate-left text-3xl text-gray-600 group-hover:text-red-600 mb-2"></i>
-                        <span class="text-sm font-medium text-gray-700">Left 90°</span>
+        <div id="actionArea" class="hidden w-full mt-4 animate-[fadeIn_0.5s_ease-out] text-left">
+            <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <h2 class="text-xl font-bold text-gray-800">Uploaded Files</h2>
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300">
+                        <span id="fileCount">0</span> file(s), <span id="totalPages">0</span> page(s)
+                    </span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="addMoreBtn" type="button"
+                        class="px-3.5 py-2 rounded-xl bg-white border border-gray-200 hover:border-purple-400 hover:bg-purple-50 text-purple-700 font-medium text-sm transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i>
+                        Add More PDFs
                     </button>
-
-                    <div class="text-2xl font-bold text-gray-800 w-16 text-center" id="rotationDisplay">0°</div>
-
-                    <button id="rotateRightBtn"
-                        class="flex flex-col items-center justify-center p-4 bg-gray-50 hover:bg-red-50 rounded-xl border-2 border-transparent hover:border-red-200 transition-all w-28 h-28 group">
-                        <i class="fa-solid fa-arrow-rotate-right text-3xl text-gray-600 group-hover:text-red-600 mb-2"></i>
-                        <span class="text-sm font-medium text-gray-700">Right 90°</span>
+                    <button id="clearBtn" type="button"
+                        class="px-3.5 py-2 rounded-xl bg-white border border-gray-200 hover:border-red-300 hover:bg-red-50 text-red-600 font-medium text-sm transition-colors">
+                        Clear All
                     </button>
                 </div>
-                <p class="text-center text-gray-500 text-sm mt-4">Rotation will apply to all pages.</p>
             </div>
 
-            <button id="processBtn"
-                class="bg-red-600 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center justify-center">
-                <span id="btnText">Execute Rotation</span>
+            <div id="filePreview" class="mb-5 grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+
+            <!-- Quick Rotation Actions -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 mb-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-gray-800">Quick Actions</h3>
+                    <button id="resetRotationsBtn" type="button"
+                        class="text-xs font-medium text-gray-500 hover:text-purple-600 transition-colors">
+                        Reset All Rotations
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button id="rotateAllLeftBtn" type="button"
+                        class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 font-medium text-sm transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        Rotate All Left (-90°)
+                    </button>
+                    <button id="rotateAllRightBtn" type="button"
+                        class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 font-medium text-sm transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        Rotate All Right (+90°)
+                    </button>
+                    <button id="rotate180Btn" type="button"
+                        class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 font-medium text-sm transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                        Rotate 180°
+                    </button>
+                    <button id="rotateOddBtn" type="button"
+                        class="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-purple-100 text-gray-700 hover:text-purple-800 font-medium text-sm transition-colors">
+                        Rotate Odd Pages (+90°)
+                    </button>
+                    <button id="rotateEvenBtn" type="button"
+                        class="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-purple-100 text-gray-700 hover:text-purple-800 font-medium text-sm transition-colors">
+                        Rotate Even Pages (+90°)
+                    </button>
+                </div>
+
+                <!-- Selected Pages Bar -->
+                <div class="pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 text-xs text-gray-600">
+                        <span class="font-semibold">Selected: <span id="selectedCount">0</span></span>
+                        <button id="selectAllBtn" type="button" class="text-purple-600 hover:underline font-medium">Select All</button>
+                        <span>&middot;</span>
+                        <button id="clearSelectionBtn" type="button" class="text-gray-500 hover:underline">Clear</button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="rotateSelectedLeftBtn" type="button" disabled
+                            class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-purple-100 text-gray-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-medium transition-colors">
+                            Selected Left (-90°)
+                        </button>
+                        <button id="rotateSelectedRightBtn" type="button" disabled
+                            class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-purple-100 text-gray-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-medium transition-colors">
+                            Selected Right (+90°)
+                        </button>
+                        <button id="rotateSelected180Btn" type="button" disabled
+                            class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-purple-100 text-gray-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-medium transition-colors">
+                            Selected 180°
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visual Thumbnail Grid -->
+            <div class="bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm border border-gray-200 p-4 mb-6">
+                <p class="text-xs text-gray-500 mb-3">
+                    Use the rotate buttons on individual thumbnails, or click thumbnails to select multiple pages (Shift+click for range).
+                </p>
+                <div id="thumbnailGrid"></div>
+            </div>
+
+            <button id="processBtn" type="button"
+                class="bg-purple-600 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-purple-700 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center">
+                <span id="btnText">Rotate &amp; Download</span>
                 <i class="fa-solid fa-check ml-3"></i>
             </button>
         </div>
     </main>
 
-    <footer class="text-center py-8 text-gray-500 text-sm relative z-10"><div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
         <div class="mt-2">
             Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
-        </div></footer>
+        </div>
+    </footer>
 
     <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
     <script src="utils/pdf-libs.js"></script>
     <script src="utils/ui-manager.js"></script>
+    <script src="utils/thumbnail-grid.js"></script>
     <script>
-        let selectedFile = null;
-        let rotationAngle = 0;
+        let loadedFiles = [];
+        let nextSourceIndex = 0;
 
         document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
             const fileInput = document.getElementById('fileInput');
             const actionArea = document.getElementById('actionArea');
             const filePreview = document.getElementById('filePreview');
+            const thumbnailGridEl = document.getElementById('thumbnailGrid');
+            const fileCountSpan = document.getElementById('fileCount');
+            const totalPagesSpan = document.getElementById('totalPages');
+            const selectedCountSpan = document.getElementById('selectedCount');
             const processBtn = document.getElementById('processBtn');
+            const btnText = document.getElementById('btnText');
+            const addMoreBtn = document.getElementById('addMoreBtn');
             const clearBtn = document.getElementById('clearBtn');
-            const rotateLeftBtn = document.getElementById('rotateLeftBtn');
-            const rotateRightBtn = document.getElementById('rotateRightBtn');
-            const rotationDisplay = document.getElementById('rotationDisplay');
 
-            // Initialize UI immediately
-            UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
-            PDFGlobals.loadStandardLib();
+            const rotateAllLeftBtn = document.getElementById('rotateAllLeftBtn');
+            const rotateAllRightBtn = document.getElementById('rotateAllRightBtn');
+            const rotate180Btn = document.getElementById('rotate180Btn');
+            const rotateOddBtn = document.getElementById('rotateOddBtn');
+            const rotateEvenBtn = document.getElementById('rotateEvenBtn');
+            const resetRotationsBtn = document.getElementById('resetRotationsBtn');
 
-            function handleFile(files) {
-                if (files.length === 0) return;
+            const selectAllBtn = document.getElementById('selectAllBtn');
+            const clearSelectionBtn = document.getElementById('clearSelectionBtn');
+            const rotateSelectedLeftBtn = document.getElementById('rotateSelectedLeftBtn');
+            const rotateSelectedRightBtn = document.getElementById('rotateSelectedRightBtn');
+            const rotateSelected180Btn = document.getElementById('rotateSelected180Btn');
 
-                const file = files[0];
-                if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-                    UIManager.showToast('Please select a PDF file.', 'error');
-                    return;
-                }
-
-                selectedFile = file;
-                rotationAngle = 0;
-                updateUI();
+            function updateSummary(items) {
+                const selected = items.filter(it => it.selected).length;
+                selectedCountSpan.textContent = String(selected);
+                rotateSelectedLeftBtn.disabled = selected === 0;
+                rotateSelectedRightBtn.disabled = selected === 0;
+                rotateSelected180Btn.disabled = selected === 0;
             }
 
-            function updateUI() {
-                if (selectedFile) {
-                    dropZone.classList.add('hidden');
-                    actionArea.classList.remove('hidden');
-                    UIManager.renderFilePreview([selectedFile], filePreview);
-                    updateRotationDisplay();
-                } else {
-                    dropZone.classList.remove('hidden');
-                    actionArea.classList.add('hidden');
-                    rotationAngle = 0;
-                    updateRotationDisplay();
-                }
+            const grid = PDFThumbnailGrid.create(thumbnailGridEl, {
+                rotatable: true,
+                selectable: true,
+                onChange: updateSummary,
+            });
+
+            window.BangUtils.UIManager.setupDropZone('dropZone', 'fileInput', handleFiles, 'purple');
+            const libPromise = PDFGlobals.loadStandardLib();
+
+            function renderFileList() {
+                filePreview.textContent = '';
+                let total = 0;
+                loadedFiles.forEach(entry => {
+                    const startPage = total + 1;
+                    total += entry.pageCount;
+                    const endPage = total;
+
+                    const card = document.createElement('div');
+                    card.className = 'bg-white p-3 rounded-xl border border-gray-200 flex items-center justify-between gap-3';
+
+                    const info = document.createElement('div');
+                    info.className = 'flex items-center gap-3 min-w-0';
+
+                    const icon = document.createElement('i');
+                    icon.className = 'fa-solid fa-file-pdf text-purple-500 text-lg shrink-0';
+
+                    const textWrap = document.createElement('div');
+                    textWrap.className = 'min-w-0';
+
+                    const nameEl = document.createElement('p');
+                    nameEl.className = 'text-sm font-medium text-gray-800 truncate';
+                    nameEl.textContent = entry.file.name;
+
+                    const metaEl = document.createElement('p');
+                    metaEl.className = 'text-xs text-gray-400';
+                    const rangeLabel = entry.pageCount === 1 ? `Page ${startPage}` : `Pages ${startPage}-${endPage}`;
+                    metaEl.textContent = `${PDFGlobals.formatBytes(entry.file.size)} · ${entry.pageCount} page(s) (${rangeLabel})`;
+
+                    textWrap.appendChild(nameEl);
+                    textWrap.appendChild(metaEl);
+                    info.appendChild(icon);
+                    info.appendChild(textWrap);
+                    card.appendChild(info);
+                    filePreview.appendChild(card);
+                });
+
+                fileCountSpan.textContent = String(loadedFiles.length);
+                totalPagesSpan.textContent = String(total);
+                btnText.textContent = loadedFiles.length > 1 ? 'Rotate & Download ZIP' : 'Rotate & Download';
             }
 
-            function updateRotationDisplay() {
-                rotationAngle = ((rotationAngle % 360) + 360) % 360;
-                rotationDisplay.textContent = `${rotationAngle}°`;
-            }
-
-            rotateLeftBtn.addEventListener('click', () => {
-                rotationAngle -= 90;
-                updateRotationDisplay();
-            });
-
-            rotateRightBtn.addEventListener('click', () => {
-                rotationAngle += 90;
-                updateRotationDisplay();
-            });
-
-            clearBtn.addEventListener('click', () => {
-                selectedFile = null;
-                fileInput.value = '';
-                updateUI();
-            });
-
-            processBtn.addEventListener('click', async () => {
-                if (!selectedFile) return;
-
-                if (rotationAngle === 0) {
-                    UIManager.showToast('Select a rotation angle (90°, 180°, or 270°) first.', 'info');
+            async function handleFiles(files) {
+                const pdfFiles = Array.from(files).filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+                if (pdfFiles.length === 0) {
+                    UIManager.showToast('Please select PDF files.', 'error');
                     return;
                 }
 
                 try {
-                    UIManager.showLoading('Rotating PDF...');
+                    UIManager.showLoading('Reading PDF(s)...');
+                    await libPromise;
+                    if (!window.PDFLib && !(await PDFGlobals.loadStandardLib())) {
+                        throw new Error('PDF library failed to load.');
+                    }
+
+                    for (let i = 0; i < pdfFiles.length; i++) {
+                        const file = pdfFiles[i];
+                        UIManager.showLoading(`Loading ${file.name} (${i + 1}/${pdfFiles.length})...`);
+                        const buffer = await file.arrayBuffer();
+                        const pdfDoc = await PDFLib.PDFDocument.load(buffer);
+                        const pageCount = pdfDoc.getPageCount();
+                        if (pageCount === 0) {
+                            UIManager.showToast(`${file.name} has no pages and was skipped.`, 'warning');
+                            continue;
+                        }
+
+                        const loadingTask = await PDFGlobals.getDocument(buffer.slice(0));
+                        const pdfJsDoc = await loadingTask.promise;
+                        const sourceIndex = nextSourceIndex++;
+
+                        loadedFiles.push({ file, buffer, pdfJsDoc, sourceIndex, pageCount });
+                        await grid.renderPdf(pdfJsDoc, { sourceIndex, sourceName: file.name, append: true });
+                    }
+
+                    if (loadedFiles.length > 0) {
+                        dropZone.classList.add('hidden');
+                        actionArea.classList.remove('hidden');
+                        renderFileList();
+                        if (loadedFiles.length > 1) {
+                            PDFGlobals.loadZipLib();
+                        }
+                    }
+                } catch (error) {
+                    console.error(error);
+                    UIManager.showToast(PDFGlobals.formatPdfError(error), 'error');
+                } finally {
+                    UIManager.hideLoading();
+                }
+            }
+
+            addMoreBtn.addEventListener('click', () => fileInput.click());
+
+            rotateAllLeftBtn.addEventListener('click', () => grid.setAllRotation(270));
+            rotateAllRightBtn.addEventListener('click', () => grid.setAllRotation(90));
+            rotate180Btn.addEventListener('click', () => grid.setAllRotation(180));
+            rotateOddBtn.addEventListener('click', () => grid.setRotationWhere(it => it.pageIndex % 2 === 0, 90));
+            rotateEvenBtn.addEventListener('click', () => grid.setRotationWhere(it => it.pageIndex % 2 === 1, 90));
+            resetRotationsBtn.addEventListener('click', () => {
+                const items = grid.getItems();
+                [90, 180, 270].forEach(angle => {
+                    const ids = new Set(items.filter(it => ((it.rotation % 360) + 360) % 360 === angle).map(it => it.id));
+                    if (ids.size > 0) {
+                        grid.setRotationWhere(target => ids.has(target.id), 360 - angle);
+                    }
+                });
+            });
+
+            selectAllBtn.addEventListener('click', () => grid.selectAll());
+            clearSelectionBtn.addEventListener('click', () => grid.clearSelection());
+            rotateSelectedLeftBtn.addEventListener('click', () => grid.setRotationWhere(it => it.selected, 270));
+            rotateSelectedRightBtn.addEventListener('click', () => grid.setRotationWhere(it => it.selected, 90));
+            rotateSelected180Btn.addEventListener('click', () => grid.setRotationWhere(it => it.selected, 180));
+
+            clearBtn.addEventListener('click', async () => {
+                for (const entry of loadedFiles) {
+                    if (entry.pdfJsDoc) {
+                        await entry.pdfJsDoc.destroy();
+                    }
+                }
+                loadedFiles = [];
+                nextSourceIndex = 0;
+                fileInput.value = '';
+                filePreview.textContent = '';
+                grid.clear();
+                updateSummary([]);
+                dropZone.classList.remove('hidden');
+                actionArea.classList.add('hidden');
+            });
+
+            processBtn.addEventListener('click', async () => {
+                if (loadedFiles.length === 0) return;
+
+                const items = grid.getItems();
+                const hasRotation = items.some(it => ((it.rotation % 360) + 360) % 360 !== 0);
+                if (!hasRotation) {
+                    UIManager.showToast('Rotate at least one page before saving.', 'info');
+                    return;
+                }
+
+                try {
+                    UIManager.showLoading('Rotating PDF(s)...');
                     if (!window.PDFLib && !(await PDFGlobals.loadStandardLib())) {
                         throw new Error('PDF library failed to load.');
                     }
 
                     const { PDFDocument, degrees } = PDFLib;
-                    const arrayBuffer = await selectedFile.arrayBuffer();
-                    const pdfDoc = await PDFDocument.load(arrayBuffer);
+                    const itemsBySource = new Map();
+                    for (const item of items) {
+                        if (!itemsBySource.has(item.sourceIndex)) {
+                            itemsBySource.set(item.sourceIndex, []);
+                        }
+                        itemsBySource.get(item.sourceIndex).push(item);
+                    }
 
-                    const pages = pdfDoc.getPages();
-                    pages.forEach(page => {
-                        const currentRotation = page.getRotation().angle;
-                        const nextRot = ((currentRotation + rotationAngle) % 360 + 360) % 360;
-                        page.setRotation(degrees(nextRot));
-                    });
+                    if (loadedFiles.length === 1) {
+                        const entry = loadedFiles[0];
+                        const pdfDoc = await PDFDocument.load(entry.buffer);
+                        const fileItems = itemsBySource.get(entry.sourceIndex) || [];
+                        for (const item of fileItems) {
+                            const delta = ((item.rotation % 360) + 360) % 360;
+                            if (delta === 0) continue;
+                            const page = pdfDoc.getPage(item.pageIndex);
+                            const currentRotation = page.getRotation().angle;
+                            const nextRot = ((currentRotation + delta) % 360 + 360) % 360;
+                            page.setRotation(degrees(nextRot));
+                        }
+                        const pdfBytes = await pdfDoc.save();
+                        window.BangUtils.downloadBlob(pdfBytes, `rotated_${entry.file.name}`, 'application/pdf');
+                    } else {
+                        if (!window.JSZip && !(await PDFGlobals.loadZipLib())) {
+                            throw new Error('ZIP library failed to load.');
+                        }
+                        const zip = new JSZip();
+                        const usedNames = new Map();
 
-                    const pdfBytes = await pdfDoc.save();
-                    window.BangUtils.downloadBlob(pdfBytes, `rotated_${selectedFile.name}`, 'application/pdf');
+                        for (let i = 0; i < loadedFiles.length; i++) {
+                            const entry = loadedFiles[i];
+                            UIManager.showLoading(`Rotating ${entry.file.name} (${i + 1}/${loadedFiles.length})...`);
+                            await new Promise(r => setTimeout(r, 0));
+
+                            const pdfDoc = await PDFDocument.load(entry.buffer);
+                            const fileItems = itemsBySource.get(entry.sourceIndex) || [];
+                            for (const item of fileItems) {
+                                const delta = ((item.rotation % 360) + 360) % 360;
+                                if (delta === 0) continue;
+                                const page = pdfDoc.getPage(item.pageIndex);
+                                const currentRotation = page.getRotation().angle;
+                                const nextRot = ((currentRotation + delta) % 360 + 360) % 360;
+                                page.setRotation(degrees(nextRot));
+                            }
+
+                            const pdfBytes = await pdfDoc.save();
+                            const baseOut = `rotated_${entry.file.name}`;
+                            const count = (usedNames.get(baseOut) || 0) + 1;
+                            usedNames.set(baseOut, count);
+                            const uniqueName = count === 1
+                                ? baseOut
+                                : baseOut.replace(/\.pdf$/i, ` (${count}).pdf`);
+                            zip.file(uniqueName, pdfBytes);
+                        }
+
+                        UIManager.showLoading('Creating ZIP archive...');
+                        const zipContent = await zip.generateAsync({ type: 'blob' });
+                        window.BangUtils.downloadBlob(zipContent, 'rotated_pdfs.zip', 'application/zip');
+                    }
 
                     UIManager.showToast('PDF rotated successfully!', 'success');
                 } catch (error) {

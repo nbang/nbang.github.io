@@ -14,75 +14,1273 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Edit PDF - Bang's Tools</title>
+    <title>Visual PDF Editor - Bang's Tools</title>
     <meta name="description"
-        content="Add text, images, shapes or freehand annotations to a PDF document. Edit the size, font, and color of the added content." />
+        content="Add text, highlights, shapes, arrows, freehand drawings, and images directly onto PDF pages in your browser." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style>
-        body {
-            font-family: "Inter", sans-serif;
-        }
-
-        h1, h2, h3, h4, h5, h6 {
-            font-family: "Outfit", sans-serif;
-        }
+        body { font-family: "Inter", sans-serif; }
+        h1, h2, h3, h4, h5, h6 { font-family: "Outfit", sans-serif; }
+        .tool-btn.active { background-color: rgb(220 38 38); color: #ffffff; border-color: rgb(220 38 38); }
     </style>
-    <!-- Font Awesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
-    <!-- Dynamic background matching main site -->
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden"
+    data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="red" data-nav-title="Visual PDF Editor">
+
+    <!-- Dynamic background -->
     <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
-        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 blur-[100px]"></div>
-        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 blur-[100px]"></div>
+        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 dark:bg-red-900/20 blur-[100px]"></div>
+        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 dark:bg-orange-900/20 blur-[100px]"></div>
     </div>
 
-    <!-- Navigation -->
-    <nav class="container mx-auto px-4 py-6 flex items-center justify-between">
-        <a href="index.html" class="flex items-center text-gray-600 hover:text-red-600 transition-colors">
-            <i class="fa-solid fa-arrow-left mr-2"></i>
-            <span class="font-medium">All PDF Tools</span>
-        </a>
-        <div class="text-xl font-bold bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent">
-            Edit PDF
-        </div>
-        <div class="w-24"></div>
-    </nav>
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-7xl">
 
-    <main class="flex-grow container mx-auto px-4 py-8 max-w-4xl flex flex-col items-center justify-center text-center">
-        <h1 class="text-4xl md:text-5xl font-extrabold mb-6 tracking-tight text-gray-900">
-            Edit PDF
-        </h1>
-        <p class="text-xl text-gray-500 mb-12 max-w-2xl">
-            Add text, images, shapes or freehand annotations to a PDF document.
-        </p>
-
-        <!-- Coming Soon Notice -->
-        <div class="w-full max-w-2xl bg-white/80 backdrop-blur-xl rounded-3xl shadow-lg border border-purple-200 p-10">
-            <div class="w-20 h-20 mx-auto bg-purple-50 rounded-full flex items-center justify-center mb-6">
-                <i class="fa-solid fa-pen-to-square text-4xl text-purple-600"></i>
+        <!-- Hero (collapsed once a file is loaded) -->
+        <header id="heroHeader" class="text-center mb-10">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-red-100 dark:bg-red-950/60 rounded-2xl mb-4">
+                <i class="fa-solid fa-pen-to-square text-3xl text-red-600 dark:text-red-400"></i>
             </div>
-            <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 mb-4">Coming Soon</span>
-            <h2 class="text-2xl font-bold text-gray-900 mb-3">Visual PDF Editor is Under Development</h2>
-            <p class="text-gray-500 mb-8 max-w-lg mx-auto">
-                Freehand annotations and inline object editing are currently being built. Meanwhile, you can use these ready-to-use tools:
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900 mb-3">Visual PDF Editor</h1>
+            <p class="text-lg text-gray-500 max-w-2xl mx-auto">
+                Add text, highlights, shapes, arrows, freehand ink, and images directly onto any PDF page while keeping original text crisp.
             </p>
-            <div class="flex flex-wrap gap-3 justify-center">
-                <a href="sign.html" class="px-5 py-2.5 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors">Sign PDF</a>
-                <a href="watermark.html" class="px-5 py-2.5 rounded-xl bg-purple-600 text-white font-semibold hover:bg-purple-700 transition-colors">Watermark PDF</a>
-                <a href="organize.html" class="px-5 py-2.5 rounded-xl bg-teal-600 text-white font-semibold hover:bg-teal-700 transition-colors">Organize PDF</a>
+        </header>
+
+        <!-- Drop Zone -->
+        <section id="uploadSection" class="max-w-3xl mx-auto bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-8 mb-6">
+            <div id="dropZone"
+                class="border-2 border-dashed border-red-300 dark:border-red-800 rounded-2xl p-10 text-center cursor-pointer hover:border-red-500 hover:bg-red-50/30 dark:hover:bg-red-950/20 transition-all group">
+                <div class="w-16 h-16 mx-auto bg-red-50 dark:bg-red-950/50 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-file-pdf text-3xl text-red-600 dark:text-red-400"></i>
+                </div>
+                <h2 class="text-xl font-bold text-gray-900 mb-2">Select a PDF file</h2>
+                <p class="text-gray-500 mb-6">Drag &amp; drop your PDF here, or click to browse</p>
+                <button type="button"
+                    class="px-6 py-3 bg-red-600 text-white font-semibold rounded-xl shadow hover:bg-red-700 transition-colors inline-flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Browse PDF</span>
+                </button>
+                <input id="fileInput" type="file" accept=".pdf,application/pdf" class="hidden" />
             </div>
-        </div>
+        </section>
+
+        <!-- Editor Workspace -->
+        <section id="editorWorkspace" class="hidden space-y-4 animate-[fadeIn_0.3s_ease-out]">
+
+            <!-- Top Action Bar -->
+            <div class="bg-white/90 backdrop-blur-xl rounded-2xl border border-gray-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button id="changeFileBtn" type="button" title="Open another PDF"
+                        class="px-3 py-2 text-xs font-semibold rounded-xl bg-gray-100 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 transition-colors inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-folder-open"></i>
+                        <span>Open PDF</span>
+                    </button>
+                    <span id="fileNameDisplay" class="text-sm font-bold text-gray-900 truncate max-w-[180px] sm:max-w-xs">document.pdf</span>
+                </div>
+
+                <!-- Page Navigation -->
+                <div class="flex items-center gap-1.5 bg-gray-100 dark:bg-gray-900/70 rounded-xl p-1">
+                    <button id="prevPageBtn" type="button" title="Previous page"
+                        class="px-2.5 py-1.5 rounded-lg text-sm font-medium text-gray-700 hover:bg-white dark:hover:bg-gray-800 disabled:opacity-40 transition-colors">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <div class="flex items-center gap-1 px-2 text-sm font-semibold text-gray-700">
+                        <span>Page</span>
+                        <input id="pageNumInput" type="number" min="1" value="1"
+                            class="w-12 text-center py-0.5 rounded-md border border-gray-200 bg-white text-sm font-bold" />
+                        <span id="pageCountLabel">/ 1</span>
+                    </div>
+                    <button id="nextPageBtn" type="button" title="Next page"
+                        class="px-2.5 py-1.5 rounded-lg text-sm font-medium text-gray-700 hover:bg-white dark:hover:bg-gray-800 disabled:opacity-40 transition-colors">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <!-- Zoom + History + Save -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-1 bg-gray-100 dark:bg-gray-900/70 rounded-xl p-1">
+                        <button id="zoomOutBtn" type="button" title="Zoom out"
+                            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gray-700 hover:bg-white dark:hover:bg-gray-800 transition-colors">
+                            <i class="fa-solid fa-magnifying-glass-minus"></i>
+                        </button>
+                        <span id="zoomLabel" class="px-2 text-xs font-bold text-gray-700 min-w-[46px] text-center">100%</span>
+                        <button id="zoomInBtn" type="button" title="Zoom in"
+                            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gray-700 hover:bg-white dark:hover:bg-gray-800 transition-colors">
+                            <i class="fa-solid fa-magnifying-glass-plus"></i>
+                        </button>
+                    </div>
+
+                    <button id="undoBtn" type="button" title="Undo (Ctrl+Z)"
+                        class="px-3 py-2 text-xs font-semibold rounded-xl bg-gray-100 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 disabled:opacity-40 transition-colors">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </button>
+                    <button id="redoBtn" type="button" title="Redo (Ctrl+Y)"
+                        class="px-3 py-2 text-xs font-semibold rounded-xl bg-gray-100 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 disabled:opacity-40 transition-colors">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                    <button id="deleteSelectedBtn" type="button" title="Delete selected (Del)"
+                        class="px-3 py-2 text-xs font-semibold rounded-xl bg-gray-100 hover:bg-red-100 dark:hover:bg-red-950/60 text-gray-700 hover:text-red-600 disabled:opacity-40 transition-colors">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                    <button id="clearPageBtn" type="button" title="Clear current page edits"
+                        class="px-3 py-2 text-xs font-semibold rounded-xl bg-gray-100 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 transition-colors">
+                        Clear Page
+                    </button>
+
+                    <button id="savePdfBtn" type="button"
+                        class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-bold rounded-xl shadow hover:shadow-md transition-all inline-flex items-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>Save PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Drawing Tools & Properties Bar -->
+            <div class="bg-white/90 backdrop-blur-xl rounded-2xl border border-gray-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Annotation tools">
+                    <button type="button" data-tool="select"
+                        class="tool-btn active px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-pointer"></i><span>Select</span>
+                    </button>
+                    <button type="button" data-tool="text"
+                        class="tool-btn px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-font"></i><span>Text</span>
+                    </button>
+                    <button type="button" data-tool="highlight"
+                        class="tool-btn px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-highlighter"></i><span>Highlight</span>
+                    </button>
+                    <button type="button" data-tool="rect"
+                        class="tool-btn px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors inline-flex items-center gap-1.5">
+                        <i class="fa-regular fa-square"></i><span>Rectangle</span>
+                    </button>
+                    <button type="button" data-tool="arrow"
+                        class="tool-btn px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-right-long"></i><span>Arrow</span>
+                    </button>
+                    <button type="button" data-tool="line"
+                        class="tool-btn px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-minus"></i><span>Line</span>
+                    </button>
+                    <button type="button" data-tool="draw"
+                        class="tool-btn px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-pen"></i><span>Draw</span>
+                    </button>
+                    <button id="insertImageBtn" type="button"
+                        class="px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors inline-flex items-center gap-1.5">
+                        <i class="fa-regular fa-image"></i><span>Insert Image</span>
+                    </button>
+                    <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+                </div>
+
+                <!-- Contextual Properties -->
+                <div class="flex flex-wrap items-center gap-3 text-xs">
+                    <!-- Color Swatches (Standard / Highlight) -->
+                    <div id="standardColorGroup" class="flex items-center gap-1.5">
+                        <span class="font-semibold text-gray-500">Color:</span>
+                        <button type="button" class="color-swatch w-6 h-6 rounded-full bg-gray-900 border-2 border-white ring-2 ring-red-500" data-color="#111827" title="Black"></button>
+                        <button type="button" class="color-swatch w-6 h-6 rounded-full bg-red-600 border-2 border-white" data-color="#dc2626" title="Red"></button>
+                        <button type="button" class="color-swatch w-6 h-6 rounded-full bg-blue-600 border-2 border-white" data-color="#2563eb" title="Blue"></button>
+                        <button type="button" class="color-swatch w-6 h-6 rounded-full bg-emerald-600 border-2 border-white" data-color="#059669" title="Green"></button>
+                        <input id="customColorInput" type="color" value="#111827" title="Custom color"
+                            class="w-7 h-7 rounded-lg border border-gray-200 cursor-pointer p-0 bg-transparent" />
+                    </div>
+
+                    <div id="highlightColorGroup" class="hidden items-center gap-1.5">
+                        <span class="font-semibold text-gray-500">Marker:</span>
+                        <button type="button" class="hl-swatch w-6 h-6 rounded-full bg-yellow-300 border-2 border-white ring-2 ring-red-500" data-color="#fde047" title="Yellow"></button>
+                        <button type="button" class="hl-swatch w-6 h-6 rounded-full bg-green-300 border-2 border-white" data-color="#86efac" title="Green"></button>
+                        <button type="button" class="hl-swatch w-6 h-6 rounded-full bg-pink-300 border-2 border-white" data-color="#f9a8d4" title="Pink"></button>
+                        <button type="button" class="hl-swatch w-6 h-6 rounded-full bg-blue-300 border-2 border-white" data-color="#93c5fd" title="Blue"></button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <label for="strokeSizeSelect" class="font-semibold text-gray-500">Stroke:</label>
+                        <select id="strokeSizeSelect"
+                            class="px-2 py-1 rounded-lg border border-gray-200 bg-white text-xs font-semibold">
+                            <option value="2">2 px</option>
+                            <option value="3" selected>3 px</option>
+                            <option value="5">5 px</option>
+                            <option value="8">8 px</option>
+                            <option value="12">12 px</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <label for="fontSizeSelect" class="font-semibold text-gray-500">Text:</label>
+                        <select id="fontSizeSelect"
+                            class="px-2 py-1 rounded-lg border border-gray-200 bg-white text-xs font-semibold">
+                            <option value="12">12 pt</option>
+                            <option value="16" selected>16 pt</option>
+                            <option value="20">20 pt</option>
+                            <option value="28">28 pt</option>
+                            <option value="36">36 pt</option>
+                            <option value="48">48 pt</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Canvas Stage -->
+            <div id="stageContainer"
+                class="bg-gray-200/80 dark:bg-gray-900/90 rounded-2xl border border-gray-300 dark:border-gray-700 p-4 md:p-8 overflow-auto flex justify-center items-start min-h-[540px] max-h-[78vh] relative">
+                <div id="pageWrapper" class="relative inline-block shadow-xl bg-white select-none">
+                    <canvas id="baseCanvas" class="block"></canvas>
+                    <canvas id="overlayCanvas" class="absolute inset-0 cursor-crosshair touch-none"></canvas>
+
+                    <!-- Inline Text Popover -->
+                    <div id="textPopover"
+                        class="hidden absolute z-30 w-72 bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 p-3 space-y-2.5">
+                        <div class="flex items-center justify-between text-xs font-semibold text-gray-600">
+                            <span id="textPopoverTitle">Add Text</span>
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                <input id="textBoldCheckbox" type="checkbox" class="rounded text-red-600" />
+                                <span>Bold</span>
+                            </label>
+                        </div>
+                        <textarea id="textPopoverInput" rows="3" placeholder="Type text (supports Unicode)..."
+                            class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 resize-y"></textarea>
+                        <div class="flex items-center justify-end gap-2">
+                            <button id="textCancelBtn" type="button"
+                                class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-100 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700">
+                                Cancel
+                            </button>
+                            <button id="textApplyBtn" type="button"
+                                class="px-3.5 py-1.5 text-xs font-bold rounded-lg bg-red-600 hover:bg-red-700 text-white">
+                                Apply
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-xs text-center text-gray-500">
+                Tip: Double-click any text annotation in <strong>Select</strong> mode to edit its contents. Use <strong>Ctrl/Cmd+Z</strong> to undo or <strong>Delete</strong> to remove a selected item.
+            </p>
+        </section>
+
     </main>
 
-    <footer class="text-center py-8 text-gray-500 text-sm relative z-10"><div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
         <div class="mt-2">
-            Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
-        </div></footer>
+            Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 dark:hover:text-gray-200 transition-colors font-medium">bangndd@gmail.com</a>
+        </div>
+    </footer>
+
+    <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
+    <script src="utils/pdf-libs.js"></script>
+    <script src="utils/ui-manager.js"></script>
+
+    <script>
+        const ZOOM_STEPS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+
+        const state = {
+            file: null,
+            pdfBytes: null,
+            pdfjsDoc: null,
+            numPages: 0,
+            currentPage: 1,
+            zoom: 1.0,
+            pageVisWidth: 612,
+            pageVisHeight: 792,
+            tool: 'select',
+            color: '#111827',
+            highlightColor: '#fde047',
+            strokeWidth: 3,
+            fontSize: 16,
+            pageEdits: new Map(),
+            imageAssets: new Map(),
+            selectedId: null,
+            editingTextId: null,
+            pendingTextPos: null,
+            drag: null,
+            draft: null,
+            nextObjId: 1,
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            UIManager.setupDropZone('dropZone', 'fileInput', handlePdfFiles);
+            PDFGlobals.loadStandardLib();
+            PDFGlobals.loadPdfJsLib();
+
+            bindToolbar();
+            bindCanvasEvents();
+            bindKeyboard();
+        });
+
+        function getPageRecord(pageNum = state.currentPage) {
+            if (!state.pageEdits.has(pageNum)) {
+                state.pageEdits.set(pageNum, { objects: [], undoStack: [], redoStack: [] });
+            }
+            return state.pageEdits.get(pageNum);
+        }
+
+        function cloneObjects(list) {
+            return list.map(obj => (obj.points ? { ...obj, points: obj.points.map(p => ({ ...p })) } : { ...obj }));
+        }
+
+        function pushUndo(pageNum = state.currentPage) {
+            const rec = getPageRecord(pageNum);
+            rec.undoStack.push(cloneObjects(rec.objects));
+            if (rec.undoStack.length > 50) rec.undoStack.shift();
+            rec.redoStack = [];
+            updateHistoryButtons();
+        }
+
+        function bindToolbar() {
+            document.getElementById('changeFileBtn').addEventListener('click', resetEditor);
+            document.getElementById('prevPageBtn').addEventListener('click', () => goToPage(state.currentPage - 1));
+            document.getElementById('nextPageBtn').addEventListener('click', () => goToPage(state.currentPage + 1));
+
+            document.getElementById('pageNumInput').addEventListener('change', (e) => {
+                const target = parseInt(e.target.value, 10);
+                if (!Number.isNaN(target)) goToPage(target);
+                else e.target.value = state.currentPage;
+            });
+
+            document.getElementById('zoomOutBtn').addEventListener('click', () => stepZoom(-1));
+            document.getElementById('zoomInBtn').addEventListener('click', () => stepZoom(1));
+
+            document.getElementById('undoBtn').addEventListener('click', undo);
+            document.getElementById('redoBtn').addEventListener('click', redo);
+            document.getElementById('deleteSelectedBtn').addEventListener('click', deleteSelected);
+            document.getElementById('clearPageBtn').addEventListener('click', clearCurrentPage);
+            document.getElementById('savePdfBtn').addEventListener('click', saveEditedPdf);
+
+            document.querySelectorAll('.tool-btn').forEach(btn => {
+                btn.addEventListener('click', () => setTool(btn.dataset.tool));
+            });
+
+            document.getElementById('insertImageBtn').addEventListener('click', () => {
+                document.getElementById('imageInput').click();
+            });
+            document.getElementById('imageInput').addEventListener('change', handleInsertImage);
+
+            document.querySelectorAll('.color-swatch').forEach(btn => {
+                btn.addEventListener('click', () => setColor(btn.dataset.color));
+            });
+            document.getElementById('customColorInput').addEventListener('input', (e) => setColor(e.target.value));
+
+            document.querySelectorAll('.hl-swatch').forEach(btn => {
+                btn.addEventListener('click', () => setHighlightColor(btn.dataset.color));
+            });
+
+            document.getElementById('strokeSizeSelect').addEventListener('change', (e) => {
+                state.strokeWidth = parseInt(e.target.value, 10) || 3;
+            });
+            document.getElementById('fontSizeSelect').addEventListener('change', (e) => {
+                state.fontSize = parseInt(e.target.value, 10) || 16;
+                const sel = getSelectedObject();
+                if (sel && sel.type === 'text') {
+                    pushUndo();
+                    sel.fontSize = state.fontSize;
+                    renderOverlay();
+                }
+            });
+
+            document.getElementById('textApplyBtn').addEventListener('click', commitTextPopover);
+            document.getElementById('textCancelBtn').addEventListener('click', closeTextPopover);
+            document.getElementById('textPopoverInput').addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    commitTextPopover();
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeTextPopover();
+                }
+            });
+        }
+
+        function setTool(toolName) {
+            state.tool = toolName;
+            closeTextPopover();
+            if (toolName !== 'select') state.selectedId = null;
+
+            document.querySelectorAll('.tool-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tool === toolName);
+            });
+
+            const stdGroup = document.getElementById('standardColorGroup');
+            const hlGroup = document.getElementById('highlightColorGroup');
+            if (toolName === 'highlight') {
+                stdGroup.classList.add('hidden');
+                hlGroup.classList.remove('hidden');
+                hlGroup.classList.add('flex');
+            } else {
+                stdGroup.classList.remove('hidden');
+                hlGroup.classList.add('hidden');
+                hlGroup.classList.remove('flex');
+            }
+
+            const overlay = document.getElementById('overlayCanvas');
+            overlay.style.cursor = toolName === 'select' ? 'default' : toolName === 'text' ? 'text' : 'crosshair';
+            updateHistoryButtons();
+            renderOverlay();
+        }
+
+        function setColor(hex) {
+            state.color = hex;
+            document.getElementById('customColorInput').value = hex;
+            document.querySelectorAll('.color-swatch').forEach(b => {
+                b.classList.toggle('ring-2', b.dataset.color.toLowerCase() === hex.toLowerCase());
+                b.classList.toggle('ring-red-500', b.dataset.color.toLowerCase() === hex.toLowerCase());
+            });
+            const sel = getSelectedObject();
+            if (sel && sel.type !== 'highlight' && sel.type !== 'image') {
+                pushUndo();
+                sel.color = hex;
+                renderOverlay();
+            }
+        }
+
+        function setHighlightColor(hex) {
+            state.highlightColor = hex;
+            document.querySelectorAll('.hl-swatch').forEach(b => {
+                b.classList.toggle('ring-2', b.dataset.color.toLowerCase() === hex.toLowerCase());
+                b.classList.toggle('ring-red-500', b.dataset.color.toLowerCase() === hex.toLowerCase());
+            });
+            const sel = getSelectedObject();
+            if (sel && sel.type === 'highlight') {
+                pushUndo();
+                sel.color = hex;
+                renderOverlay();
+            }
+        }
+
+        async function handlePdfFiles(files) {
+            if (!files || files.length === 0) return;
+            const file = files[0];
+            if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                UIManager.showToast('Please select a valid PDF file.', 'error');
+                return;
+            }
+
+            UIManager.showLoading('Loading PDF into editor...');
+            try {
+                if (state.pdfjsDoc && typeof state.pdfjsDoc.destroy === 'function') {
+                    await state.pdfjsDoc.destroy().catch(() => {});
+                }
+
+                const buffer = await file.arrayBuffer();
+                const task = await PDFGlobals.getDocument({ data: buffer.slice(0) });
+                const pdfjsDoc = await task.promise;
+
+                state.file = file;
+                state.pdfBytes = buffer;
+                state.pdfjsDoc = pdfjsDoc;
+                state.numPages = pdfjsDoc.numPages;
+                state.currentPage = 1;
+                state.zoom = 1.0;
+                state.pageEdits = new Map();
+                state.imageAssets = new Map();
+                state.selectedId = null;
+                state.nextObjId = 1;
+
+                document.getElementById('fileNameDisplay').textContent = file.name;
+                document.getElementById('pageCountLabel').textContent = `/ ${state.numPages}`;
+                document.getElementById('pageNumInput').max = String(state.numPages);
+
+                document.getElementById('heroHeader').classList.add('hidden');
+                document.getElementById('uploadSection').classList.add('hidden');
+                document.getElementById('editorWorkspace').classList.remove('hidden');
+
+                await renderCurrentPage();
+            } catch (err) {
+                console.error(err);
+                UIManager.showToast(PDFGlobals.formatPdfError(err, file.name), 'error');
+            } finally {
+                UIManager.hideLoading();
+            }
+        }
+
+        async function renderCurrentPage() {
+            if (!state.pdfjsDoc) return;
+
+            closeTextPopover();
+            state.selectedId = null;
+            updateNavButtons();
+            updateHistoryButtons();
+
+            const page = await state.pdfjsDoc.getPage(state.currentPage);
+            try {
+                const baseVp = page.getViewport({ scale: 1 });
+                state.pageVisWidth = baseVp.width;
+                state.pageVisHeight = baseVp.height;
+
+                const vp = page.getViewport({ scale: state.zoom });
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                const baseCanvas = document.getElementById('baseCanvas');
+                const overlayCanvas = document.getElementById('overlayCanvas');
+
+                const pxW = Math.max(1, Math.round(vp.width * dpr));
+                const pxH = Math.max(1, Math.round(vp.height * dpr));
+
+                baseCanvas.width = pxW;
+                baseCanvas.height = pxH;
+                baseCanvas.style.width = `${vp.width}px`;
+                baseCanvas.style.height = `${vp.height}px`;
+
+                overlayCanvas.width = pxW;
+                overlayCanvas.height = pxH;
+                overlayCanvas.style.width = `${vp.width}px`;
+                overlayCanvas.style.height = `${vp.height}px`;
+
+                const ctx = baseCanvas.getContext('2d');
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, vp.width, vp.height);
+
+                await page.render({ canvasContext: ctx, viewport: vp }).promise;
+                renderOverlay();
+            } finally {
+                if (typeof page.cleanup === 'function') page.cleanup();
+            }
+        }
+
+        function updateNavButtons() {
+            document.getElementById('pageNumInput').value = String(state.currentPage);
+            document.getElementById('prevPageBtn').disabled = state.currentPage <= 1;
+            document.getElementById('nextPageBtn').disabled = state.currentPage >= state.numPages;
+            document.getElementById('zoomLabel').textContent = `${Math.round(state.zoom * 100)}%`;
+        }
+
+        function updateHistoryButtons() {
+            const rec = getPageRecord();
+            document.getElementById('undoBtn').disabled = rec.undoStack.length === 0;
+            document.getElementById('redoBtn').disabled = rec.redoStack.length === 0;
+            document.getElementById('deleteSelectedBtn').disabled = !state.selectedId;
+        }
+
+        async function goToPage(num) {
+            const clamped = Math.max(1, Math.min(state.numPages, num));
+            if (clamped === state.currentPage) {
+                document.getElementById('pageNumInput').value = String(clamped);
+                return;
+            }
+            state.currentPage = clamped;
+            await renderCurrentPage();
+        }
+
+        async function stepZoom(dir) {
+            let idx = ZOOM_STEPS.findIndex(z => Math.abs(z - state.zoom) < 0.01);
+            if (idx === -1) idx = 2;
+            const nextIdx = Math.max(0, Math.min(ZOOM_STEPS.length - 1, idx + dir));
+            if (nextIdx === idx) return;
+            state.zoom = ZOOM_STEPS[nextIdx];
+            await renderCurrentPage();
+        }
+
+        function undo() {
+            const rec = getPageRecord();
+            if (rec.undoStack.length === 0) return;
+            rec.redoStack.push(cloneObjects(rec.objects));
+            rec.objects = rec.undoStack.pop();
+            state.selectedId = null;
+            updateHistoryButtons();
+            renderOverlay();
+        }
+
+        function redo() {
+            const rec = getPageRecord();
+            if (rec.redoStack.length === 0) return;
+            rec.undoStack.push(cloneObjects(rec.objects));
+            rec.objects = rec.redoStack.pop();
+            state.selectedId = null;
+            updateHistoryButtons();
+            renderOverlay();
+        }
+
+        function deleteSelected() {
+            if (!state.selectedId) return;
+            const rec = getPageRecord();
+            const idx = rec.objects.findIndex(o => o.id === state.selectedId);
+            if (idx === -1) return;
+            pushUndo();
+            rec.objects.splice(idx, 1);
+            state.selectedId = null;
+            updateHistoryButtons();
+            renderOverlay();
+        }
+
+        function clearCurrentPage() {
+            const rec = getPageRecord();
+            if (rec.objects.length === 0) return;
+            pushUndo();
+            rec.objects = [];
+            state.selectedId = null;
+            updateHistoryButtons();
+            renderOverlay();
+        }
+
+        function getSelectedObject() {
+            if (!state.selectedId) return null;
+            return getPageRecord().objects.find(o => o.id === state.selectedId) || null;
+        }
+
+        function getPointerCoords(e) {
+            const overlay = document.getElementById('overlayCanvas');
+            const rect = overlay.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * state.pageVisWidth;
+            const y = ((e.clientY - rect.top) / rect.height) * state.pageVisHeight;
+            return { x, y };
+        }
+
+        function measureTextBounds(ctx, obj) {
+            const lines = (obj.text || '').split('\n');
+            const lineHeight = obj.fontSize * 1.25;
+            ctx.save();
+            ctx.font = `${obj.bold ? 'bold ' : ''}${obj.fontSize}px Inter, system-ui, sans-serif`;
+            let maxW = 24;
+            for (const line of lines) {
+                maxW = Math.max(maxW, ctx.measureText(line).width);
+            }
+            ctx.restore();
+            return {
+                x: obj.x,
+                y: obj.y,
+                w: maxW,
+                h: Math.max(lineHeight, lines.length * lineHeight),
+            };
+        }
+
+        function getObjectBounds(obj, ctx) {
+            if (obj.type === 'rect' || obj.type === 'highlight' || obj.type === 'image') {
+                const x = Math.min(obj.x, obj.x + obj.w);
+                const y = Math.min(obj.y, obj.y + obj.h);
+                return { x, y, w: Math.abs(obj.w), h: Math.abs(obj.h) };
+            }
+            if (obj.type === 'line' || obj.type === 'arrow') {
+                const x = Math.min(obj.x1, obj.x2);
+                const y = Math.min(obj.y1, obj.y2);
+                return { x, y, w: Math.max(12, Math.abs(obj.x2 - obj.x1)), h: Math.max(12, Math.abs(obj.y2 - obj.y1)) };
+            }
+            if (obj.type === 'draw') {
+                let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+                for (const p of obj.points) {
+                    if (p.x < minX) minX = p.x;
+                    if (p.y < minY) minY = p.y;
+                    if (p.x > maxX) maxX = p.x;
+                    if (p.y > maxY) maxY = p.y;
+                }
+                return { x: minX, y: minY, w: Math.max(10, maxX - minX), h: Math.max(10, maxY - minY) };
+            }
+            if (obj.type === 'text') {
+                return measureTextBounds(ctx, obj);
+            }
+            return { x: 0, y: 0, w: 0, h: 0 };
+        }
+
+        function hitTestHandles(pt, obj, ctx) {
+            const tol = 8 / state.zoom;
+            if (obj.type === 'line' || obj.type === 'arrow') {
+                if (Math.hypot(pt.x - obj.x1, pt.y - obj.y1) <= tol) return 'p1';
+                if (Math.hypot(pt.x - obj.x2, pt.y - obj.y2) <= tol) return 'p2';
+                return null;
+            }
+            if (obj.type === 'rect' || obj.type === 'highlight' || obj.type === 'image') {
+                const b = getObjectBounds(obj, ctx);
+                if (Math.hypot(pt.x - (b.x + b.w), pt.y - (b.y + b.h)) <= tol) return 'br';
+            }
+            return null;
+        }
+
+        function hitTestObject(pt, obj, ctx) {
+            if (obj.type === 'line' || obj.type === 'arrow') {
+                const tol = Math.max(8, obj.strokeWidth * 2);
+                const dx = obj.x2 - obj.x1;
+                const dy = obj.y2 - obj.y1;
+                const lenSq = dx * dx + dy * dy;
+                if (lenSq === 0) return Math.hypot(pt.x - obj.x1, pt.y - obj.y1) <= tol;
+                const t = Math.max(0, Math.min(1, ((pt.x - obj.x1) * dx + (pt.y - obj.y1) * dy) / lenSq));
+                const projX = obj.x1 + t * dx;
+                const projY = obj.y1 + t * dy;
+                return Math.hypot(pt.x - projX, pt.y - projY) <= tol;
+            }
+            if (obj.type === 'draw') {
+                const tol = Math.max(8, obj.strokeWidth * 2);
+                for (const p of obj.points) {
+                    if (Math.hypot(pt.x - p.x, pt.y - p.y) <= tol) return true;
+                }
+                return false;
+            }
+            const b = getObjectBounds(obj, ctx);
+            const pad = 4;
+            return pt.x >= b.x - pad && pt.x <= b.x + b.w + pad && pt.y >= b.y - pad && pt.y <= b.y + b.h + pad;
+        }
+
+        function bindCanvasEvents() {
+            const overlay = document.getElementById('overlayCanvas');
+
+            overlay.addEventListener('dblclick', (e) => {
+                if (state.tool !== 'select') return;
+                const pt = getPointerCoords(e);
+                const ctx = overlay.getContext('2d');
+                const objects = getPageRecord().objects;
+                for (let i = objects.length - 1; i >= 0; i--) {
+                    const obj = objects[i];
+                    if (obj.type === 'text' && hitTestObject(pt, obj, ctx)) {
+                        openTextPopover(obj.x, obj.y, obj);
+                        return;
+                    }
+                }
+            });
+
+            overlay.addEventListener('pointerdown', (e) => {
+                if (!state.pdfjsDoc) return;
+                if (e.button !== 0) return;
+                const pt = getPointerCoords(e);
+                const ctx = overlay.getContext('2d');
+
+                if (state.tool === 'text') {
+                    openTextPopover(pt.x, pt.y, null);
+                    return;
+                }
+
+                if (state.tool === 'select') {
+                    const sel = getSelectedObject();
+                    if (sel) {
+                        const handle = hitTestHandles(pt, sel, ctx);
+                        if (handle) {
+                            overlay.setPointerCapture(e.pointerId);
+                            state.drag = {
+                                mode: 'resize',
+                                handle,
+                                startPt: pt,
+                                orig: cloneObjects([sel])[0],
+                                pushed: false,
+                            };
+                            return;
+                        }
+                    }
+
+                    const objects = getPageRecord().objects;
+                    let hit = null;
+                    for (let i = objects.length - 1; i >= 0; i--) {
+                        if (hitTestObject(pt, objects[i], ctx)) {
+                            hit = objects[i];
+                            break;
+                        }
+                    }
+
+                    state.selectedId = hit ? hit.id : null;
+                    updateHistoryButtons();
+                    renderOverlay();
+
+                    if (hit) {
+                        overlay.setPointerCapture(e.pointerId);
+                        state.drag = {
+                            mode: 'move',
+                            startPt: pt,
+                            orig: cloneObjects([hit])[0],
+                            pushed: false,
+                        };
+                    }
+                    return;
+                }
+
+                overlay.setPointerCapture(e.pointerId);
+                const id = state.nextObjId++;
+
+                if (state.tool === 'rect') {
+                    state.draft = { id, type: 'rect', x: pt.x, y: pt.y, w: 0, h: 0, color: state.color, strokeWidth: state.strokeWidth };
+                } else if (state.tool === 'highlight') {
+                    state.draft = { id, type: 'highlight', x: pt.x, y: pt.y, w: 0, h: 0, color: state.highlightColor };
+                } else if (state.tool === 'line') {
+                    state.draft = { id, type: 'line', x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y, color: state.color, strokeWidth: state.strokeWidth };
+                } else if (state.tool === 'arrow') {
+                    state.draft = { id, type: 'arrow', x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y, color: state.color, strokeWidth: state.strokeWidth };
+                } else if (state.tool === 'draw') {
+                    state.draft = { id, type: 'draw', points: [{ x: pt.x, y: pt.y }], color: state.color, strokeWidth: state.strokeWidth };
+                }
+                renderOverlay();
+            });
+
+            overlay.addEventListener('pointermove', (e) => {
+                if (!state.drag && !state.draft) return;
+                const pt = getPointerCoords(e);
+
+                if (state.drag) {
+                    const obj = getSelectedObject();
+                    if (!obj) return;
+                    const dx = pt.x - state.drag.startPt.x;
+                    const dy = pt.y - state.drag.startPt.y;
+                    if (!state.drag.pushed && (Math.abs(dx) > 1 || Math.abs(dy) > 1)) {
+                        pushUndo();
+                        state.drag.pushed = true;
+                    }
+
+                    const orig = state.drag.orig;
+                    if (state.drag.mode === 'move') {
+                        if (obj.type === 'line' || obj.type === 'arrow') {
+                            obj.x1 = orig.x1 + dx;
+                            obj.y1 = orig.y1 + dy;
+                            obj.x2 = orig.x2 + dx;
+                            obj.y2 = orig.y2 + dy;
+                        } else if (obj.type === 'draw') {
+                            obj.points = orig.points.map(p => ({ x: p.x + dx, y: p.y + dy }));
+                        } else {
+                            obj.x = orig.x + dx;
+                            obj.y = orig.y + dy;
+                        }
+                    } else if (state.drag.mode === 'resize') {
+                        if (state.drag.handle === 'p1') {
+                            obj.x1 = pt.x;
+                            obj.y1 = pt.y;
+                        } else if (state.drag.handle === 'p2') {
+                            obj.x2 = pt.x;
+                            obj.y2 = pt.y;
+                        } else if (state.drag.handle === 'br') {
+                            const origRight = orig.x + orig.w;
+                            const origBottom = orig.y + orig.h;
+                            const baseX = Math.min(orig.x, origRight);
+                            const baseY = Math.min(orig.y, origBottom);
+                            if (obj.type === 'image') {
+                                const aspect = Math.abs(orig.w) / Math.max(1, Math.abs(orig.h));
+                                const newW = Math.max(16, pt.x - baseX);
+                                obj.x = baseX;
+                                obj.y = baseY;
+                                obj.w = newW;
+                                obj.h = newW / aspect;
+                            } else {
+                                obj.x = baseX;
+                                obj.y = baseY;
+                                obj.w = Math.max(8, pt.x - baseX);
+                                obj.h = Math.max(8, pt.y - baseY);
+                            }
+                        }
+                    }
+                    renderOverlay();
+                    return;
+                }
+
+                if (state.draft) {
+                    const d = state.draft;
+                    if (d.type === 'rect' || d.type === 'highlight') {
+                        d.w = pt.x - d.x;
+                        d.h = pt.y - d.y;
+                    } else if (d.type === 'line' || d.type === 'arrow') {
+                        d.x2 = pt.x;
+                        d.y2 = pt.y;
+                    } else if (d.type === 'draw') {
+                        const last = d.points[d.points.length - 1];
+                        if (Math.hypot(pt.x - last.x, pt.y - last.y) >= 2) {
+                            d.points.push({ x: pt.x, y: pt.y });
+                        }
+                    }
+                    renderOverlay();
+                }
+            });
+
+            const finishPointer = (e) => {
+                if (state.drag) {
+                    state.drag = null;
+                    if (overlay.hasPointerCapture(e.pointerId)) overlay.releasePointerCapture(e.pointerId);
+                    return;
+                }
+                if (state.draft) {
+                    const d = state.draft;
+                    state.draft = null;
+                    if (overlay.hasPointerCapture(e.pointerId)) overlay.releasePointerCapture(e.pointerId);
+
+                    let valid = true;
+                    if (d.type === 'rect' || d.type === 'highlight') {
+                        if (d.w < 0) {
+                            d.x += d.w;
+                            d.w = Math.abs(d.w);
+                        }
+                        if (d.h < 0) {
+                            d.y += d.h;
+                            d.h = Math.abs(d.h);
+                        }
+                        valid = d.w >= 4 && d.h >= 4;
+                    } else if (d.type === 'line' || d.type === 'arrow') {
+                        valid = Math.hypot(d.x2 - d.x1, d.y2 - d.y1) >= 4;
+                    } else if (d.type === 'draw') {
+                        valid = d.points.length >= 2;
+                    }
+
+                    if (valid) {
+                        pushUndo();
+                        getPageRecord().objects.push(d);
+                        updateHistoryButtons();
+                    }
+                    renderOverlay();
+                }
+            };
+
+            overlay.addEventListener('pointerup', finishPointer);
+            overlay.addEventListener('pointercancel', finishPointer);
+        }
+
+        function openTextPopover(visX, visY, existingObj) {
+            const popover = document.getElementById('textPopover');
+            const input = document.getElementById('textPopoverInput');
+            const boldBox = document.getElementById('textBoldCheckbox');
+            const title = document.getElementById('textPopoverTitle');
+
+            state.editingTextId = existingObj ? existingObj.id : null;
+            state.pendingTextPos = { x: visX, y: visY };
+
+            title.textContent = existingObj ? 'Edit Text' : 'Add Text';
+            input.value = existingObj ? existingObj.text : '';
+            boldBox.checked = existingObj ? Boolean(existingObj.bold) : false;
+
+            const cssX = Math.max(8, Math.min(state.pageVisWidth * state.zoom - 296, visX * state.zoom));
+            const cssY = Math.max(8, Math.min(state.pageVisHeight * state.zoom - 160, visY * state.zoom));
+            popover.style.left = `${cssX}px`;
+            popover.style.top = `${cssY}px`;
+            popover.classList.remove('hidden');
+            input.focus();
+        }
+
+        function closeTextPopover() {
+            document.getElementById('textPopover').classList.add('hidden');
+            state.editingTextId = null;
+            state.pendingTextPos = null;
+        }
+
+        function commitTextPopover() {
+            const text = document.getElementById('textPopoverInput').value;
+            const bold = document.getElementById('textBoldCheckbox').checked;
+            if (!text.trim()) {
+                closeTextPopover();
+                return;
+            }
+
+            if (state.editingTextId) {
+                const obj = getPageRecord().objects.find(o => o.id === state.editingTextId);
+                if (obj) {
+                    pushUndo();
+                    obj.text = text;
+                    obj.bold = bold;
+                }
+            } else if (state.pendingTextPos) {
+                pushUndo();
+                const obj = {
+                    id: state.nextObjId++,
+                    type: 'text',
+                    x: state.pendingTextPos.x,
+                    y: state.pendingTextPos.y,
+                    text,
+                    fontSize: state.fontSize,
+                    color: state.color,
+                    bold,
+                };
+                getPageRecord().objects.push(obj);
+                state.selectedId = obj.id;
+                setTool('select');
+            }
+
+            closeTextPopover();
+            updateHistoryButtons();
+            renderOverlay();
+        }
+
+        async function handleInsertImage(e) {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file || !state.pdfjsDoc) return;
+
+            try {
+                const dataUrl = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => reject(new Error('Failed to read image'));
+                    reader.readAsDataURL(file);
+                });
+
+                const img = await new Promise((resolve, reject) => {
+                    const el = new Image();
+                    el.onload = () => resolve(el);
+                    el.onerror = () => reject(new Error('Invalid image format'));
+                    el.src = dataUrl;
+                });
+
+                const assetId = `asset_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+                state.imageAssets.set(assetId, { img, width: img.naturalWidth, height: img.naturalHeight });
+
+                const maxW = state.pageVisWidth * 0.4;
+                const maxH = state.pageVisHeight * 0.4;
+                const scale = Math.min(1, maxW / Math.max(1, img.naturalWidth), maxH / Math.max(1, img.naturalHeight));
+                const drawW = Math.max(24, img.naturalWidth * scale);
+                const drawH = Math.max(24, img.naturalHeight * scale);
+
+                pushUndo();
+                const obj = {
+                    id: state.nextObjId++,
+                    type: 'image',
+                    assetId,
+                    x: (state.pageVisWidth - drawW) / 2,
+                    y: (state.pageVisHeight - drawH) / 2,
+                    w: drawW,
+                    h: drawH,
+                };
+                getPageRecord().objects.push(obj);
+                setTool('select');
+                state.selectedId = obj.id;
+                updateHistoryButtons();
+                renderOverlay();
+                UIManager.showToast('Image added. Drag to position or resize from bottom-right corner.', 'success');
+            } catch (err) {
+                console.error(err);
+                UIManager.showToast(err.message || 'Could not load image.', 'error');
+            }
+        }
+
+        function drawObjectsOnContext(ctx, objects, selectedId = null) {
+            for (const obj of objects) {
+                ctx.save();
+                if (obj.type === 'highlight') {
+                    ctx.globalAlpha = 0.36;
+                    ctx.fillStyle = obj.color;
+                    ctx.fillRect(obj.x, obj.y, obj.w, obj.h);
+                } else if (obj.type === 'rect') {
+                    ctx.strokeStyle = obj.color;
+                    ctx.lineWidth = obj.strokeWidth;
+                    ctx.lineJoin = 'round';
+                    ctx.strokeRect(obj.x, obj.y, obj.w, obj.h);
+                } else if (obj.type === 'line') {
+                    ctx.strokeStyle = obj.color;
+                    ctx.lineWidth = obj.strokeWidth;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(obj.x1, obj.y1);
+                    ctx.lineTo(obj.x2, obj.y2);
+                    ctx.stroke();
+                } else if (obj.type === 'arrow') {
+                    ctx.strokeStyle = obj.color;
+                    ctx.fillStyle = obj.color;
+                    ctx.lineWidth = obj.strokeWidth;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    const angle = Math.atan2(obj.y2 - obj.y1, obj.x2 - obj.x1);
+                    const headLen = Math.max(10, obj.strokeWidth * 3.5);
+                    ctx.beginPath();
+                    ctx.moveTo(obj.x1, obj.y1);
+                    ctx.lineTo(obj.x2 - headLen * 0.6 * Math.cos(angle), obj.y2 - headLen * 0.6 * Math.sin(angle));
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(obj.x2, obj.y2);
+                    ctx.lineTo(obj.x2 - headLen * Math.cos(angle - Math.PI / 6), obj.y2 - headLen * Math.sin(angle - Math.PI / 6));
+                    ctx.lineTo(obj.x2 - headLen * Math.cos(angle + Math.PI / 6), obj.y2 - headLen * Math.sin(angle + Math.PI / 6));
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (obj.type === 'draw') {
+                    if (obj.points.length >= 2) {
+                        ctx.strokeStyle = obj.color;
+                        ctx.lineWidth = obj.strokeWidth;
+                        ctx.lineCap = 'round';
+                        ctx.lineJoin = 'round';
+                        ctx.beginPath();
+                        ctx.moveTo(obj.points[0].x, obj.points[0].y);
+                        for (let i = 1; i < obj.points.length - 1; i++) {
+                            const midX = (obj.points[i].x + obj.points[i + 1].x) / 2;
+                            const midY = (obj.points[i].y + obj.points[i + 1].y) / 2;
+                            ctx.quadraticCurveTo(obj.points[i].x, obj.points[i].y, midX, midY);
+                        }
+                        const last = obj.points[obj.points.length - 1];
+                        ctx.lineTo(last.x, last.y);
+                        ctx.stroke();
+                    }
+                } else if (obj.type === 'text') {
+                    ctx.fillStyle = obj.color;
+                    ctx.font = `${obj.bold ? 'bold ' : ''}${obj.fontSize}px Inter, system-ui, sans-serif`;
+                    ctx.textBaseline = 'top';
+                    const lineHeight = obj.fontSize * 1.25;
+                    const lines = (obj.text || '').split('\n');
+                    lines.forEach((line, idx) => {
+                        ctx.fillText(line, obj.x, obj.y + idx * lineHeight);
+                    });
+                } else if (obj.type === 'image') {
+                    const asset = state.imageAssets.get(obj.assetId);
+                    if (asset?.img) {
+                        ctx.drawImage(asset.img, obj.x, obj.y, obj.w, obj.h);
+                    }
+                }
+                ctx.restore();
+
+                if (selectedId && obj.id === selectedId) {
+                    ctx.save();
+                    ctx.strokeStyle = '#dc2626';
+                    ctx.lineWidth = 1.5 / state.zoom;
+                    ctx.setLineDash([4 / state.zoom, 3 / state.zoom]);
+
+                    if (obj.type === 'line' || obj.type === 'arrow') {
+                        ctx.setLineDash([]);
+                        ctx.fillStyle = '#ffffff';
+                        const r = 5 / state.zoom;
+                        for (const p of [{ x: obj.x1, y: obj.y1 }, { x: obj.x2, y: obj.y2 }]) {
+                            ctx.beginPath();
+                            ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.stroke();
+                        }
+                    } else {
+                        const b = getObjectBounds(obj, ctx);
+                        const pad = 4 / state.zoom;
+                        ctx.strokeRect(b.x - pad, b.y - pad, b.w + pad * 2, b.h + pad * 2);
+
+                        if (obj.type === 'rect' || obj.type === 'highlight' || obj.type === 'image') {
+                            ctx.setLineDash([]);
+                            ctx.fillStyle = '#dc2626';
+                            const hs = 8 / state.zoom;
+                            ctx.fillRect(b.x + b.w - hs / 2, b.y + b.h - hs / 2, hs, hs);
+                        }
+                    }
+                    ctx.restore();
+                }
+            }
+        }
+
+        function renderOverlay() {
+            const overlay = document.getElementById('overlayCanvas');
+            const ctx = overlay.getContext('2d');
+            if (!ctx) return;
+
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, overlay.width, overlay.height);
+
+            ctx.setTransform(dpr * state.zoom, 0, 0, dpr * state.zoom, 0, 0);
+            const objects = getPageRecord().objects;
+            drawObjectsOnContext(ctx, objects, state.selectedId);
+            if (state.draft) {
+                drawObjectsOnContext(ctx, [state.draft], null);
+            }
+        }
+
+        function bindKeyboard() {
+            document.addEventListener('keydown', (e) => {
+                if (!state.pdfjsDoc) return;
+                const tag = e.target?.tagName;
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                    e.preventDefault();
+                    if (e.shiftKey) redo();
+                    else undo();
+                } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+                    e.preventDefault();
+                    redo();
+                } else if (e.key === 'Delete' || e.key === 'Backspace') {
+                    if (state.selectedId) {
+                        e.preventDefault();
+                        deleteSelected();
+                    }
+                } else if (e.key === 'Escape') {
+                    if (!document.getElementById('textPopover').classList.contains('hidden')) {
+                        closeTextPopover();
+                    } else if (state.selectedId) {
+                        state.selectedId = null;
+                        updateHistoryButtons();
+                        renderOverlay();
+                    }
+                }
+            });
+        }
+
+        async function saveEditedPdf() {
+            if (!state.pdfBytes || !state.file) return;
+
+            let modifiedCount = 0;
+            for (const rec of state.pageEdits.values()) {
+                if (rec.objects.length > 0) modifiedCount++;
+            }
+
+            UIManager.showLoading(modifiedCount > 0 ? 'Compositing edits onto PDF...' : 'Saving PDF...');
+            try {
+                const ok = await PDFGlobals.loadStandardLib();
+                if (!ok) return;
+
+                const pdfDoc = await PDFLib.PDFDocument.load(state.pdfBytes);
+                const pages = pdfDoc.getPages();
+
+                for (const [pageNum, rec] of state.pageEdits.entries()) {
+                    if (rec.objects.length === 0) continue;
+                    const page = pages[pageNum - 1];
+                    if (!page) continue;
+
+                    const { x: boxX, y: boxY, width, height, rotation } = PDFGlobals.getVisibleBox(page);
+                    const visW = rotation === 90 || rotation === 270 ? height : width;
+                    const visH = rotation === 90 || rotation === 270 ? width : height;
+
+                    const exportScale = Math.max(visW, visH) * 3 <= 4096 ? 3 : 2;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, Math.round(visW * exportScale));
+                    canvas.height = Math.max(1, Math.round(visH * exportScale));
+
+                    const ctx = canvas.getContext('2d');
+                    ctx.setTransform(exportScale, 0, 0, exportScale, 0, 0);
+                    drawObjectsOnContext(ctx, rec.objects, null);
+
+                    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                    if (!blob) throw new Error(`Failed to export annotations for page ${pageNum}`);
+
+                    const pngBytes = await blob.arrayBuffer();
+                    const embeddedPng = await pdfDoc.embedPng(pngBytes);
+
+                    let drawX = boxX;
+                    let drawY = boxY;
+                    if (rotation === 90) {
+                        drawX = boxX + width;
+                        drawY = boxY;
+                    } else if (rotation === 180) {
+                        drawX = boxX + width;
+                        drawY = boxY + height;
+                    } else if (rotation === 270) {
+                        drawX = boxX;
+                        drawY = boxY + height;
+                    }
+
+                    page.drawImage(embeddedPng, {
+                        x: drawX,
+                        y: drawY,
+                        width: visW,
+                        height: visH,
+                        rotate: PDFLib.degrees(rotation),
+                    });
+                }
+
+                const outBytes = await pdfDoc.save({ useObjectStreams: true });
+                window.BangUtils.downloadBlob(outBytes, `edited_${state.file.name}`, 'application/pdf');
+                UIManager.showToast('Edited PDF saved successfully!', 'success');
+            } catch (err) {
+                console.error(err);
+                UIManager.showToast(PDFGlobals.formatPdfError(err, state.file.name), 'error');
+            } finally {
+                UIManager.hideLoading();
+            }
+        }
+
+        async function resetEditor() {
+            closeTextPopover();
+            if (state.pdfjsDoc && typeof state.pdfjsDoc.destroy === 'function') {
+                await state.pdfjsDoc.destroy().catch(() => {});
+            }
+            state.file = null;
+            state.pdfBytes = null;
+            state.pdfjsDoc = null;
+            state.numPages = 0;
+            state.currentPage = 1;
+            state.pageEdits = new Map();
+            state.imageAssets = new Map();
+            state.selectedId = null;
+
+            document.getElementById('fileInput').value = '';
+            document.getElementById('editorWorkspace').classList.add('hidden');
+            document.getElementById('heroHeader').classList.remove('hidden');
+            document.getElementById('uploadSection').classList.remove('hidden');
+        }
+    </script>
 </body>
 
 </html>

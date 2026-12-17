@@ -21,7 +21,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&family=Anton&display=swap"
         rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <script src="../js/utils/common.js"></script>
+    <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
     <script src="utils/image-libs.js"></script>
     <style>
         body {
@@ -35,89 +36,150 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
+<body data-nav-back="index.html" data-nav-back-label="Image Tools" data-nav-accent="green"
+    class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
     <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
         <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-green-200/40 blur-[100px]"></div>
-        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-emerald-200/40 blur-[100px]">
-        </div>
+        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-emerald-200/40 blur-[100px]"></div>
     </div>
     <main class="flex-grow container mx-auto px-4 py-8 max-w-5xl">
-        <header class="flex items-center justify-between mb-8 animate-[fadeIn_0.6s_ease-out]">
-            <a href="index.html" class="flex items-center gap-2 text-gray-500 hover:text-green-600 transition-colors">
-                <i class="fa-solid fa-arrow-left"></i> <span class="font-medium">All Tools</span>
-            </a>
-            <h1 class="text-2xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+        <header class="text-center mb-8 animate-[fadeIn_0.6s_ease-out]">
+            <h1 class="text-3xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
                 Meme Generator</h1>
-            <div class="w-20"></div>
         </header>
 
         <div
             class="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl border border-white/50 overflow-hidden animate-[fadeIn_0.7s_ease-out] min-h-[600px] flex flex-col">
-            <!-- Upload -->
-            <div id="uploadView" class="flex-1 flex flex-col items-center justify-center p-12 text-center transition-all">
+            <!-- Upload + Starter Templates -->
+            <div id="uploadView" class="flex-1 flex flex-col items-center justify-center p-8 sm:p-12 text-center transition-all gap-8">
                 <div class="w-full max-w-xl">
                     <label for="fileInput"
-                        class="group block border-3 border-dashed border-gray-300 rounded-3xl p-16 cursor-pointer hover:border-green-500 hover:bg-green-50/50 transition-all duration-300">
+                        class="group block border-3 border-dashed border-gray-300 rounded-3xl p-12 cursor-pointer hover:border-green-500 hover:bg-green-50/50 transition-all duration-300">
                         <div
-                            class="w-20 h-20 mx-auto mb-6 bg-green-100 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                            class="w-20 h-20 mx-auto mb-5 bg-green-100 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
                             <i class="fa-regular fa-face-laugh-squint text-3xl text-green-600"></i>
                         </div>
                         <h2 class="text-3xl font-bold text-gray-700 mb-2 group-hover:text-green-600 transition-colors">
                             Select Meme Image</h2>
-                        <p class="text-gray-400 text-lg">JPG, PNG or GIF</p>
+                        <p class="text-gray-400 text-base">JPG, PNG, WebP or GIF &middot; Drop or Ctrl+V to paste</p>
                         <input type="file" id="fileInput" accept="image/*" class="hidden" />
                     </label>
+                </div>
+
+                <div class="w-full max-w-3xl text-left">
+                    <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3 text-center">Or Start From a Built-In Template</h3>
+                    <div id="templateGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
                 </div>
             </div>
 
             <!-- Workspace -->
             <div id="workspaceView" class="hidden flex-1 flex flex-col lg:flex-row h-full">
-                <div class="flex-1 p-8 bg-gray-50/50 flex flex-col items-center justify-center relative border-b lg:border-b-0 lg:border-r border-gray-200 overflow-hidden"
+                <div class="flex-1 p-6 sm:p-8 bg-gray-50/50 flex flex-col items-center justify-center relative border-b lg:border-b-0 lg:border-r border-gray-200 overflow-hidden"
                     id="canvasContainer">
+                    <div class="flex items-center gap-2 mb-4 self-end">
+                        <button id="btnUndo" type="button" disabled aria-label="Undo" title="Undo (Ctrl+Z)"
+                            class="px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-green-500 hover:text-green-600 disabled:opacity-35 disabled:pointer-events-none text-sm transition-all">
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </button>
+                        <button id="btnRedo" type="button" disabled aria-label="Redo" title="Redo (Ctrl+Y)"
+                            class="px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-green-500 hover:text-green-600 disabled:opacity-35 disabled:pointer-events-none text-sm transition-all">
+                            <i class="fa-solid fa-rotate-right"></i>
+                        </button>
+                        <button id="btnDeleteSelected" type="button" aria-label="Delete selected text box" title="Delete Selected (Del)"
+                            class="px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-red-500 hover:text-red-600 text-sm transition-all">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
                     <canvas id="canvas"></canvas>
                 </div>
-                <div class="w-full lg:w-80 p-6 flex flex-col gap-6 bg-white/50 backdrop-blur-sm">
+                <div class="w-full lg:w-80 p-6 flex flex-col gap-5 bg-white/50 backdrop-blur-sm overflow-y-auto">
                     <div>
                         <h3 class="font-bold text-gray-900 mb-4 flex items-center gap-2"><i class="fa-solid fa-font text-green-600"></i> Meme Text</h3>
 
-                        <div class="space-y-4">
+                        <div class="space-y-3.5">
                             <div>
-                                <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Top Text</label>
+                                <label for="topText" class="block text-xs font-semibold text-gray-500 uppercase mb-1">Top Text</label>
                                 <input type="text" id="topText" placeholder="TOP TEXT"
                                     class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:border-green-500 outline-none uppercase font-bold" />
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Bottom
-                                    Text</label>
+                                <label for="bottomText" class="block text-xs font-semibold text-gray-500 uppercase mb-1">Bottom Text</label>
                                 <input type="text" id="bottomText" placeholder="BOTTOM TEXT"
                                     class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:border-green-500 outline-none uppercase font-bold" />
                             </div>
 
+                            <div class="flex gap-2">
+                                <button id="btnAddText" type="button"
+                                    class="flex-1 py-2 px-3 bg-green-100 text-green-700 rounded-lg text-xs font-semibold hover:bg-green-200 transition-colors flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-plus"></i> Add Text Box
+                                </button>
+                                <button id="btnDeleteTextPanel" type="button"
+                                    class="py-2 px-3 bg-gray-100 text-gray-600 rounded-lg text-xs font-semibold hover:bg-red-100 hover:text-red-600 transition-colors">
+                                    Remove Box
+                                </button>
+                            </div>
+
                             <hr class="border-gray-200" />
+
+                            <div>
+                                <label for="fontFamily" class="block text-xs font-semibold text-gray-500 uppercase mb-1">Font</label>
+                                <select id="fontFamily"
+                                    class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:border-green-500 outline-none">
+                                    <option value="Impact, Anton, sans-serif">Impact (Classic)</option>
+                                    <option value="Arial, Helvetica, sans-serif">Arial</option>
+                                    <option value="Outfit, Inter, sans-serif">Outfit</option>
+                                    <option value="'Comic Sans MS', 'Comic Sans', cursive">Comic Sans</option>
+                                    <option value="'Courier New', Courier, monospace">Monospace</option>
+                                </select>
+                            </div>
 
                             <div class="flex gap-2">
                                 <div class="flex-1">
-                                    <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Color</label>
+                                    <label for="textColor" class="block text-xs font-semibold text-gray-500 uppercase mb-1">Color</label>
                                     <input type="color" id="textColor" value="#ffffff" class="w-full h-8 rounded cursor-pointer" />
                                 </div>
                                 <div class="flex-1">
-                                    <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Border</label>
+                                    <label for="borderColor" class="block text-xs font-semibold text-gray-500 uppercase mb-1">Stroke</label>
                                     <input type="color" id="borderColor" value="#000000" class="w-full h-8 rounded cursor-pointer" />
                                 </div>
                             </div>
 
                             <div>
                                 <div class="flex justify-between text-xs mb-1">
-                                    <span class="text-gray-500 font-medium uppercase">Font Size</span>
+                                    <label for="fontSizeRange" class="text-gray-500 font-medium uppercase">Font Size</label>
                                     <span id="fontSizeValue" class="text-green-600 font-bold">40px</span>
                                 </div>
-                                <input type="range" id="fontSizeRange" min="10" max="100" step="1" value="40"
+                                <input type="range" id="fontSizeRange" min="12" max="100" step="1" value="40"
                                     class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-green-600" />
+                            </div>
+
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <label for="strokeWidthRange" class="text-gray-500 font-medium uppercase">Stroke Width</label>
+                                    <span id="strokeWidthValue" class="text-green-600 font-bold">2px</span>
+                                </div>
+                                <input type="range" id="strokeWidthRange" min="0" max="10" step="0.5" value="2"
+                                    class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-green-600" />
+                            </div>
+
+                            <div class="flex items-center gap-2 pt-1">
+                                <input type="checkbox" id="uppercaseToggle" checked class="w-4 h-4 text-green-600 rounded focus:ring-green-500" />
+                                <label for="uppercaseToggle" class="text-sm font-medium text-gray-700">ALL CAPS</label>
                             </div>
                         </div>
                     </div>
-                    <div class="mt-auto space-y-4">
-                        <button id="btnSave"
+                    <div class="mt-auto space-y-3">
+                        <div>
+                            <label for="exportFormat" class="block text-xs font-semibold text-gray-500 uppercase mb-1">Export Format</label>
+                            <select id="exportFormat"
+                                class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:border-green-500 outline-none">
+                                <option value="auto">Auto (Match Original)</option>
+                                <option value="jpeg">JPG</option>
+                                <option value="png">PNG</option>
+                                <option value="webp">WebP</option>
+                            </select>
+                        </div>
+                        <button id="btnSave" type="button"
                             class="w-full py-3.5 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl shadow-lg shadow-green-500/30 transition-all active:scale-95 flex items-center justify-center gap-2">
                             <span id="btnText">Generate Meme</span> <i class="fa-regular fa-image"></i>
                         </button>
@@ -125,7 +187,7 @@
                             class="hidden w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg shadow-blue-500/30 transition-all active:scale-95 flex items-center justify-center gap-2">
                             Download Meme <i class="fa-solid fa-download"></i>
                         </a>
-                        <button id="btnReset" class="w-full py-2.5 text-gray-500 hover:text-gray-700 font-medium text-sm transition-colors">
+                        <button id="btnReset" type="button" class="w-full py-2.5 text-gray-500 hover:text-gray-700 font-medium text-sm transition-colors">
                             Upload Different Image
                         </button>
                     </div>
@@ -138,36 +200,227 @@
         const fileInput = document.getElementById("fileInput");
         const uploadView = document.getElementById("uploadView");
         const workspaceView = document.getElementById("workspaceView");
+        const templateGrid = document.getElementById("templateGrid");
 
         const topTextInput = document.getElementById("topText");
         const bottomTextInput = document.getElementById("bottomText");
+        const fontFamilySelect = document.getElementById("fontFamily");
         const textColor = document.getElementById("textColor");
         const borderColor = document.getElementById("borderColor");
         const fontSizeRange = document.getElementById("fontSizeRange");
         const fontSizeValue = document.getElementById("fontSizeValue");
+        const strokeWidthRange = document.getElementById("strokeWidthRange");
+        const strokeWidthValue = document.getElementById("strokeWidthValue");
+        const uppercaseToggle = document.getElementById("uppercaseToggle");
+        const exportFormatSelect = document.getElementById("exportFormat");
 
+        const btnAddText = document.getElementById("btnAddText");
+        const btnDeleteSelected = document.getElementById("btnDeleteSelected");
+        const btnDeleteTextPanel = document.getElementById("btnDeleteTextPanel");
+        const btnUndo = document.getElementById("btnUndo");
+        const btnRedo = document.getElementById("btnRedo");
         const btnSave = document.getElementById("btnSave");
         const downloadLink = document.getElementById("downloadLink");
         const btnReset = document.getElementById("btnReset");
 
-        let canvas;
+        const MAX_HISTORY = 30;
+        const IMAGE_EXT_RE = /\.(jpe?g|png|gif|webp|bmp|svg|avif|ico|tiff?)$/i;
+
+        let canvas = null;
         let originalFile = null;
-        let topObj, bottomObj;
+        let topObj = null;
+        let bottomObj = null;
+        let historyStack = [];
+        let historyIndex = -1;
+        let isRestoringHistory = false;
 
-        // Init
-        fileInput.addEventListener("change", initCanvas);
-        btnReset.addEventListener("click", () => location.reload()); // Simple reset
+        // Built-in clean SVG starter templates (no external copyrighted assets)
+        const STARTER_TEMPLATES = [
+            {
+                id: "blank-classic",
+                name: "Blank Classic",
+                svg: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#e2e8f0"/></linearGradient></defs><rect width="800" height="600" fill="url(#g1)"/><rect x="24" y="24" width="752" height="552" rx="16" fill="none" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="12 10"/></svg>',
+            },
+            {
+                id: "two-panel",
+                name: "Two-Panel Comparison",
+                svg: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="640" viewBox="0 0 800 640"><rect width="800" height="640" fill="#ffffff"/><rect x="0" y="0" width="320" height="316" fill="#fee2e2"/><rect x="0" y="324" width="320" height="316" fill="#dcfce7"/><rect x="328" y="0" width="472" height="316" fill="#f8fafc"/><rect x="328" y="324" width="472" height="316" fill="#f8fafc"/><line x1="0" y1="320" x2="800" y2="320" stroke="#1e293b" stroke-width="8"/><line x1="324" y1="0" x2="324" y2="640" stroke="#1e293b" stroke-width="8"/><circle cx="160" cy="158" r="64" fill="#ef4444"/><path d="M132 130 L188 186 M188 130 L132 186" stroke="#ffffff" stroke-width="14" stroke-linecap="round"/><circle cx="160" cy="482" r="64" fill="#22c55e"/><polyline points="128,484 150,506 194,458" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+            },
+            {
+                id: "expanding-steps",
+                name: "Expanding Steps",
+                svg: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="720" viewBox="0 0 800 720"><rect width="800" height="720" fill="#0f172a"/><rect x="8" y="8" width="480" height="226" fill="#f8fafc" rx="8"/><rect x="8" y="247" width="480" height="226" fill="#f8fafc" rx="8"/><rect x="8" y="486" width="480" height="226" fill="#f8fafc" rx="8"/><rect x="496" y="8" width="296" height="226" fill="#1e293b" rx="8"/><rect x="496" y="247" width="296" height="226" fill="#312e81" rx="8"/><rect x="496" y="486" width="296" height="226" fill="#4c1d95" rx="8"/><circle cx="644" cy="121" r="30" fill="#94a3b8"/><circle cx="644" cy="360" r="46" fill="#818cf8" opacity="0.85"/><circle cx="644" cy="360" r="22" fill="#e0e7ff"/><circle cx="644" cy="599" r="68" fill="#c084fc" opacity="0.4"/><circle cx="644" cy="599" r="44" fill="#a855f7" opacity="0.8"/><polygon points="644,540 658,584 704,599 658,614 644,658 630,614 584,599 630,584" fill="#fef08a"/></svg>',
+            },
+            {
+                id: "caption-header",
+                name: "Caption Header",
+                svg: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="700" viewBox="0 0 800 700"><rect width="800" height="700" fill="#ffffff"/><rect x="0" y="0" width="800" height="210" fill="#ffffff"/><line x1="0" y1="210" x2="800" y2="210" stroke="#e2e8f0" stroke-width="4"/><rect x="28" y="236" width="744" height="436" rx="18" fill="#1e293b"/><circle cx="400" cy="454" r="90" fill="#334155"/><polygon points="370,414 450,454 370,494" fill="#22c55e"/></svg>',
+            },
+            {
+                id: "poster-frame",
+                name: "Poster / Demotivational",
+                svg: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="700" viewBox="0 0 800 700"><rect width="800" height="700" fill="#09090b"/><rect x="74" y="54" width="652" height="420" fill="#18181b" stroke="#ffffff" stroke-width="6"/><rect x="84" y="64" width="632" height="400" fill="#27272a" stroke="#52525b" stroke-width="2"/><path d="M160 410 L310 230 L430 350 L530 260 L660 410 Z" fill="#3f3f46"/><circle cx="560" cy="150" r="36" fill="#e4e4e7"/></svg>',
+            },
+            {
+                id: "split-screen",
+                name: "Split Screen VS",
+                svg: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500"><rect x="0" y="0" width="400" height="500" fill="#dbeafe"/><rect x="400" y="0" width="400" height="500" fill="#fce7f3"/><line x1="400" y1="0" x2="400" y2="500" stroke="#111827" stroke-width="8"/><circle cx="400" cy="250" r="42" fill="#111827" stroke="#ffffff" stroke-width="5"/><text x="400" y="262" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="32" fill="#facc15">VS</text></svg>',
+            },
+        ];
 
-        // Inputs
-        topTextInput.addEventListener("input", updateText);
-        bottomTextInput.addEventListener("input", updateText);
-        textColor.addEventListener("input", updateStyle);
-        borderColor.addEventListener("input", updateStyle);
-        fontSizeRange.addEventListener("input", updateStyle);
+        function renderStarterTemplates() {
+            templateGrid.textContent = "";
+            STARTER_TEMPLATES.forEach((tpl) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "group bg-white border border-gray-200 rounded-xl p-2 hover:border-green-500 hover:shadow-md transition-all text-left";
 
+                const img = document.createElement("img");
+                img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(tpl.svg)}`;
+                img.alt = tpl.name;
+                img.className = "w-full h-24 object-cover rounded-lg mb-2 bg-gray-100";
+
+                const label = document.createElement("div");
+                label.className = "text-xs font-semibold text-gray-700 group-hover:text-green-600 truncate px-1";
+                label.textContent = tpl.name;
+
+                btn.appendChild(img);
+                btn.appendChild(label);
+                btn.addEventListener("click", () => loadTemplate(tpl));
+                templateGrid.appendChild(btn);
+            });
+        }
+        renderStarterTemplates();
+
+        function isValidImageFile(file) {
+            if (!file) return false;
+            return (file.type && file.type.startsWith("image/")) || IMAGE_EXT_RE.test(file.name || "");
+        }
+
+        function formatMemeText(val) {
+            return uppercaseToggle.checked ? val.toUpperCase() : val;
+        }
+
+        function markDirty() {
+            downloadLink.classList.add("hidden");
+            btnSave.classList.remove("hidden");
+        }
+
+        // --- History ---
+        function updateHistoryButtons() {
+            btnUndo.disabled = historyIndex <= 0;
+            btnRedo.disabled = historyIndex >= historyStack.length - 1;
+        }
+
+        function resetHistory() {
+            historyStack = [];
+            historyIndex = -1;
+            pushHistory();
+        }
+
+        function pushHistory() {
+            if (isRestoringHistory || !canvas) return;
+            const objs = canvas.getObjects();
+            const snap = {
+                json: canvas.toJSON(),
+                topIdx: topObj ? objs.indexOf(topObj) : -1,
+                bottomIdx: bottomObj ? objs.indexOf(bottomObj) : -1,
+                topText: topTextInput.value,
+                bottomText: bottomTextInput.value,
+                uppercase: uppercaseToggle.checked,
+            };
+            const serialized = JSON.stringify(snap);
+            if (historyIndex >= 0 && historyStack[historyIndex]?.serialized === serialized) {
+                return;
+            }
+            historyStack = historyStack.slice(0, historyIndex + 1);
+            historyStack.push({ snap, serialized });
+            if (historyStack.length > MAX_HISTORY) historyStack.shift();
+            historyIndex = historyStack.length - 1;
+            updateHistoryButtons();
+        }
+
+        async function restoreSnapshot(entry) {
+            if (!canvas || !entry) return;
+            isRestoringHistory = true;
+            try {
+                const { snap } = entry;
+                await canvas.loadFromJSON(snap.json);
+                const objs = canvas.getObjects();
+                topObj = snap.topIdx >= 0 ? (objs[snap.topIdx] || null) : null;
+                bottomObj = snap.bottomIdx >= 0 ? (objs[snap.bottomIdx] || null) : null;
+                topTextInput.value = snap.topText || "";
+                bottomTextInput.value = snap.bottomText || "";
+                uppercaseToggle.checked = Boolean(snap.uppercase);
+                topTextInput.classList.toggle("uppercase", uppercaseToggle.checked);
+                bottomTextInput.classList.toggle("uppercase", uppercaseToggle.checked);
+                canvas.requestRenderAll();
+                markDirty();
+            } catch (err) {
+                console.error("Failed to undo/redo:", err);
+            } finally {
+                isRestoringHistory = false;
+                updateHistoryButtons();
+            }
+        }
+
+        async function undo() {
+            if (historyIndex <= 0 || isRestoringHistory) return;
+            historyIndex -= 1;
+            await restoreSnapshot(historyStack[historyIndex]);
+        }
+
+        async function redo() {
+            if (historyIndex >= historyStack.length - 1 || isRestoringHistory) return;
+            historyIndex += 1;
+            await restoreSnapshot(historyStack[historyIndex]);
+        }
+
+        // --- Events ---
+        fileInput.addEventListener("change", (e) => {
+            if (e.target.files?.length) handleFile(e.target.files[0]);
+        });
+        btnReset.addEventListener("click", resetMeme);
+        btnUndo.addEventListener("click", undo);
+        btnRedo.addEventListener("click", redo);
+        btnAddText.addEventListener("click", addExtraTextBox);
+        btnDeleteSelected.addEventListener("click", deleteSelectedObjects);
+        btnDeleteTextPanel.addEventListener("click", deleteSelectedObjects);
         btnSave.addEventListener("click", saveImage);
 
-        // Drag Drop (Main)
+        topTextInput.addEventListener("input", () => updateSlotText("top"));
+        bottomTextInput.addEventListener("input", () => updateSlotText("bottom"));
+        topTextInput.addEventListener("change", pushHistory);
+        bottomTextInput.addEventListener("change", pushHistory);
+
+        fontFamilySelect.addEventListener("change", () => { updateStyle(); pushHistory(); });
+        textColor.addEventListener("input", updateStyle);
+        textColor.addEventListener("change", pushHistory);
+        borderColor.addEventListener("input", updateStyle);
+        borderColor.addEventListener("change", pushHistory);
+        fontSizeRange.addEventListener("input", updateStyle);
+        fontSizeRange.addEventListener("change", pushHistory);
+        strokeWidthRange.addEventListener("input", updateStyle);
+        strokeWidthRange.addEventListener("change", pushHistory);
+        uppercaseToggle.addEventListener("change", () => {
+            const caps = uppercaseToggle.checked;
+            topTextInput.classList.toggle("uppercase", caps);
+            bottomTextInput.classList.toggle("uppercase", caps);
+            if (canvas) {
+                if (topObj) topObj.set("text", caps ? topTextInput.value.toUpperCase() : topTextInput.value);
+                if (bottomObj) bottomObj.set("text", caps ? bottomTextInput.value.toUpperCase() : bottomTextInput.value);
+                canvas.getObjects().forEach((obj) => {
+                    if (obj !== topObj && obj !== bottomObj && typeof obj.text === "string" && caps) {
+                        obj.set("text", obj.text.toUpperCase());
+                    }
+                });
+                canvas.requestRenderAll();
+                markDirty();
+                pushHistory();
+            }
+        });
+        exportFormatSelect.addEventListener("change", markDirty);
+
         const dropZone = document.querySelector('label[for="fileInput"]');
         dropZone.addEventListener("dragover", (e) => {
             e.preventDefault();
@@ -180,128 +433,304 @@
         dropZone.addEventListener("drop", (e) => {
             e.preventDefault();
             dropZone.classList.remove("border-green-500", "bg-green-50/50");
-            if (e.dataTransfer.files.length) {
-                fileInput.files = e.dataTransfer.files;
-                initCanvas({ target: fileInput });
+            if (e.dataTransfer.files?.length) {
+                handleFile(e.dataTransfer.files[0]);
             }
         });
 
-        function markDirty() {
-            downloadLink.classList.add("hidden");
-            btnSave.classList.remove("hidden");
-        }
+        window.BangUtils?.UIManager?.setupPasteImage((files) => {
+            if (files.length) handleFile(files[0]);
+        });
 
-        async function initCanvas(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            originalFile = file;
-            fileInput.value = "";
-            const ok = await ImageGlobals.loadFabric();
-            if (!ok) return;
+        document.addEventListener("keydown", (e) => {
+            if (workspaceView.classList.contains("hidden")) return;
+            const target = e.target;
+            const isInput = target instanceof HTMLElement && (
+                target.tagName === "INPUT" ||
+                target.tagName === "TEXTAREA" ||
+                target.tagName === "SELECT" ||
+                target.isContentEditable
+            );
+            if (isInput) return;
 
+            const activeObj = canvas?.getActiveObject();
+            if (activeObj && activeObj.isEditing) return;
+
+            const mod = e.ctrlKey || e.metaKey;
+            if (mod && e.key.toLowerCase() === "z" && !e.shiftKey) {
+                e.preventDefault();
+                undo();
+            } else if (mod && (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))) {
+                e.preventDefault();
+                redo();
+            } else if (e.key === "Delete" || e.key === "Backspace") {
+                if (canvas && canvas.getActiveObjects().length) {
+                    e.preventDefault();
+                    deleteSelectedObjects();
+                }
+            }
+        });
+
+        function handleFile(file) {
+            if (!isValidImageFile(file)) {
+                window.BangUtils?.UIManager?.showToast("Please select a valid image file.", "error");
+                return;
+            }
             const reader = new FileReader();
             reader.onerror = () => {
                 window.BangUtils?.UIManager?.showToast("Failed to read image file.", "error");
             };
-            reader.onload = async (f) => {
-                try {
-                    const img = await fabric.FabricImage.fromURL(f.target.result);
-                    uploadView.classList.add("hidden");
-                    workspaceView.classList.remove("hidden");
-
-                    const container = document.getElementById("canvasContainer");
-                    const maxWidth = Math.max(200, container.clientWidth - 64);
-                    const maxHeight = Math.max(200, window.innerHeight * 0.6);
-
-                    let scale = 1;
-                    if (img.width > maxWidth || img.height > maxHeight) {
-                        scale = Math.min(maxWidth / img.width, maxHeight / img.height);
-                    }
-
-                    if (canvas) canvas.dispose();
-                    canvas = new fabric.Canvas("canvas");
-                    canvas.setDimensions({
-                        width: Math.max(1, Math.round(img.width * scale)),
-                        height: Math.max(1, Math.round(img.height * scale)),
-                    });
-
-                    img.set({
-                        left: 0,
-                        top: 0,
-                        originX: "left",
-                        originY: "top",
-                        scaleX: scale,
-                        scaleY: scale,
-                    });
-                    canvas.backgroundImage = img;
-                    canvas.requestRenderAll();
-
-                    await document.fonts?.ready;
-
-                    const common = {
-                        fontFamily: "Impact, Anton, sans-serif",
-                        fontWeight: "bold",
-                        fill: textColor.value,
-                        stroke: borderColor.value,
-                        strokeWidth: 2,
-                        paintFirst: "stroke",
-                        textAlign: "center",
-                        originX: "center",
-                        editable: true,
-                        fontSize: parseInt(fontSizeRange.value, 10) || 40,
-                        width: Math.max(100, canvas.width - 20),
-                    };
-
-                    topObj = new fabric.Textbox(topTextInput.value ? topTextInput.value.toUpperCase() : "TOP TEXT", {
-                        ...common,
-                        top: 10,
-                        left: canvas.width / 2,
-                        originY: "top",
-                    });
-                    bottomObj = new fabric.Textbox(bottomTextInput.value ? bottomTextInput.value.toUpperCase() : "BOTTOM TEXT", {
-                        ...common,
-                        top: canvas.height - 10,
-                        left: canvas.width / 2,
-                        originY: "bottom",
-                    });
-
-                    canvas.add(topObj, bottomObj);
-                    canvas.on("text:changed", (ev) => {
-                        if (ev.target === topObj) topTextInput.value = topObj.text || "";
-                        if (ev.target === bottomObj) bottomTextInput.value = bottomObj.text || "";
-                        markDirty();
-                    });
-                    canvas.on("object:modified", markDirty);
-                    canvas.requestRenderAll();
-                    markDirty();
-                } catch (err) {
-                    console.error(err);
-                    window.BangUtils?.UIManager?.showToast("Failed to load meme image.", "error");
-                }
-            };
+            reader.onload = (f) => initCanvasFromUrl(f.target.result, file);
             reader.readAsDataURL(file);
         }
 
-        function updateText() {
-            if (!topObj || !bottomObj) return;
-            topObj.set("text", topTextInput.value.toUpperCase());
-            bottomObj.set("text", bottomTextInput.value.toUpperCase());
+        function loadTemplate(tpl) {
+            const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(tpl.svg)}`;
+            initCanvasFromUrl(dataUrl, { name: `${tpl.id}.png`, type: "image/png" });
+        }
+
+        function resetMeme() {
+            if (canvas) {
+                canvas.dispose();
+                canvas = null;
+            }
+            originalFile = null;
+            topObj = null;
+            bottomObj = null;
+            historyStack = [];
+            historyIndex = -1;
+            updateHistoryButtons();
+
+            fileInput.value = "";
+            topTextInput.value = "";
+            bottomTextInput.value = "";
+            exportFormatSelect.value = "auto";
+            if (downloadLink.href && downloadLink.href.startsWith("blob:")) {
+                URL.revokeObjectURL(downloadLink.href);
+            }
+            downloadLink.removeAttribute("href");
+            downloadLink.classList.add("hidden");
+            btnSave.classList.remove("hidden");
+            btnSave.disabled = false;
+            btnSave.innerHTML = '<span id="btnText">Generate Meme</span> <i class="fa-regular fa-image"></i>';
+
+            workspaceView.classList.add("hidden");
+            uploadView.classList.remove("hidden");
+        }
+
+        async function initCanvasFromUrl(url, fileMeta) {
+            originalFile = fileMeta;
+            fileInput.value = "";
+            const ok = await ImageGlobals.loadFabric();
+            if (!ok) return;
+
+            isRestoringHistory = true;
+            try {
+                const img = await fabric.FabricImage.fromURL(url);
+                uploadView.classList.add("hidden");
+                workspaceView.classList.remove("hidden");
+
+                const container = document.getElementById("canvasContainer");
+                const maxWidth = Math.max(200, container.clientWidth - 64);
+                const maxHeight = Math.max(200, window.innerHeight * 0.6);
+
+                let scale = 1;
+                if (img.width > maxWidth || img.height > maxHeight) {
+                    scale = Math.min(maxWidth / img.width, maxHeight / img.height);
+                }
+
+                if (canvas) canvas.dispose();
+                canvas = new fabric.Canvas("canvas");
+                canvas.setDimensions({
+                    width: Math.max(1, Math.round(img.width * scale)),
+                    height: Math.max(1, Math.round(img.height * scale)),
+                });
+
+                img.set({
+                    left: 0,
+                    top: 0,
+                    originX: "left",
+                    originY: "top",
+                    scaleX: scale,
+                    scaleY: scale,
+                });
+                canvas.backgroundImage = img;
+                canvas.requestRenderAll();
+
+                await document.fonts?.ready;
+
+                const common = {
+                    fontFamily: fontFamilySelect.value,
+                    fontWeight: "bold",
+                    fill: textColor.value,
+                    stroke: borderColor.value,
+                    strokeWidth: parseFloat(strokeWidthRange.value) || 0,
+                    paintFirst: "stroke",
+                    textAlign: "center",
+                    originX: "center",
+                    editable: true,
+                    fontSize: parseInt(fontSizeRange.value, 10) || 40,
+                    width: Math.max(100, canvas.width - 20),
+                };
+
+                topObj = new fabric.Textbox(formatMemeText(topTextInput.value), {
+                    ...common,
+                    top: 10,
+                    left: canvas.width / 2,
+                    originY: "top",
+                });
+                bottomObj = new fabric.Textbox(formatMemeText(bottomTextInput.value), {
+                    ...common,
+                    top: canvas.height - 10,
+                    left: canvas.width / 2,
+                    originY: "bottom",
+                });
+
+                canvas.add(topObj, bottomObj);
+                canvas.on("text:changed", (ev) => {
+                    if (ev.target === topObj) topTextInput.value = topObj.text || "";
+                    if (ev.target === bottomObj) bottomTextInput.value = bottomObj.text || "";
+                    markDirty();
+                    if (!isRestoringHistory) pushHistory();
+                });
+                canvas.on("object:modified", () => {
+                    markDirty();
+                    if (!isRestoringHistory) pushHistory();
+                });
+                canvas.on("object:added", () => {
+                    markDirty();
+                    if (!isRestoringHistory) pushHistory();
+                });
+                canvas.on("object:removed", () => {
+                    markDirty();
+                    if (!isRestoringHistory) pushHistory();
+                });
+                canvas.on("selection:created", syncControlsFromSelection);
+                canvas.on("selection:updated", syncControlsFromSelection);
+
+                canvas.requestRenderAll();
+                isRestoringHistory = false;
+                resetHistory();
+                markDirty();
+            } catch (err) {
+                isRestoringHistory = false;
+                console.error(err);
+                window.BangUtils?.UIManager?.showToast("Failed to load meme image.", "error");
+            }
+        }
+
+        function syncControlsFromSelection(e) {
+            const obj = e.selected?.[0];
+            if (!obj || typeof obj.text !== "string") return;
+            if (typeof obj.fill === "string") textColor.value = obj.fill;
+            if (typeof obj.stroke === "string") borderColor.value = obj.stroke;
+            if (obj.fontSize) {
+                fontSizeRange.value = obj.fontSize;
+                fontSizeValue.textContent = `${obj.fontSize}px`;
+            }
+            if (typeof obj.strokeWidth === "number") {
+                strokeWidthRange.value = obj.strokeWidth;
+                strokeWidthValue.textContent = `${obj.strokeWidth}px`;
+            }
+            if (obj.fontFamily) fontFamilySelect.value = obj.fontFamily;
+        }
+
+        function updateSlotText(slot) {
+            if (!canvas) return;
+            if (slot === "top" && topObj) {
+                topObj.set("text", formatMemeText(topTextInput.value));
+            } else if (slot === "bottom" && bottomObj) {
+                bottomObj.set("text", formatMemeText(bottomTextInput.value));
+            }
             canvas.requestRenderAll();
             markDirty();
         }
 
         function updateStyle() {
-            if (!topObj || !bottomObj) return;
             const size = parseInt(fontSizeRange.value, 10) || 40;
-            fontSizeValue.textContent = size + "px";
+            const strokeW = parseFloat(strokeWidthRange.value);
+            fontSizeValue.textContent = `${size}px`;
+            strokeWidthValue.textContent = `${Number.isFinite(strokeW) ? strokeW : 2}px`;
 
-            [topObj, bottomObj].forEach((obj) => {
-                obj.set("fill", textColor.value);
-                obj.set("stroke", borderColor.value);
-                obj.set("fontSize", size);
+            if (!canvas) return;
+            const active = canvas.getActiveObjects().filter((o) => typeof o.text === "string");
+            const targets = active.length
+                ? active
+                : canvas.getObjects().filter((o) => typeof o.text === "string");
+
+            targets.forEach((obj) => {
+                obj.set({
+                    fill: textColor.value,
+                    stroke: borderColor.value,
+                    fontSize: size,
+                    strokeWidth: Number.isFinite(strokeW) ? strokeW : 2,
+                    fontFamily: fontFamilySelect.value,
+                });
+                obj.setCoords();
             });
             canvas.requestRenderAll();
             markDirty();
+        }
+
+        function addExtraTextBox() {
+            if (!canvas) return;
+            const strokeW = parseFloat(strokeWidthRange.value);
+            const box = new fabric.Textbox(formatMemeText("New Text"), {
+                left: canvas.width / 2,
+                top: canvas.height / 2,
+                originX: "center",
+                originY: "center",
+                fontFamily: fontFamilySelect.value,
+                fontWeight: "bold",
+                fill: textColor.value,
+                stroke: borderColor.value,
+                strokeWidth: Number.isFinite(strokeW) ? strokeW : 2,
+                paintFirst: "stroke",
+                textAlign: "center",
+                editable: true,
+                fontSize: parseInt(fontSizeRange.value, 10) || 40,
+                width: Math.max(100, canvas.width * 0.7),
+            });
+            canvas.add(box);
+            canvas.setActiveObject(box);
+            canvas.requestRenderAll();
+            markDirty();
+        }
+
+        function deleteSelectedObjects() {
+            if (!canvas) return;
+            const active = canvas.getActiveObjects();
+            if (!active.length) return;
+            isRestoringHistory = true;
+            active.forEach((obj) => {
+                if (obj === topObj) {
+                    topObj = null;
+                    topTextInput.value = "";
+                }
+                if (obj === bottomObj) {
+                    bottomObj = null;
+                    bottomTextInput.value = "";
+                }
+                canvas.remove(obj);
+            });
+            canvas.discardActiveObject();
+            canvas.requestRenderAll();
+            isRestoringHistory = false;
+            markDirty();
+            pushHistory();
+        }
+
+        function getMemeExportFormat() {
+            const choice = exportFormatSelect.value;
+            if (choice === "jpeg") return { format: "jpeg", ext: ".jpg" };
+            if (choice === "png") return { format: "png", ext: ".png" };
+            if (choice === "webp") return { format: "webp", ext: ".webp" };
+
+            const type = originalFile?.type || "";
+            const name = originalFile?.name || "";
+            if (type === "image/webp" || /\.webp$/i.test(name)) return { format: "webp", ext: ".webp" };
+            if (type === "image/png" || type === "image/gif" || /\.(png|gif)$/i.test(name)) return { format: "png", ext: ".png" };
+            return { format: "jpeg", ext: ".jpg" };
         }
 
         function saveImage() {
@@ -309,33 +738,46 @@
             btnSave.disabled = true;
             btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
 
-            const bg = canvas.backgroundImage;
-            const multiplier = bg.scaleX ? 1 / bg.scaleX : 1;
             const prevBg = canvas.backgroundColor;
-            canvas.backgroundColor = "#ffffff";
-            canvas.renderAll();
+            let appliedWhiteBg = false;
+            try {
+                const bg = canvas.backgroundImage;
+                const multiplier = bg.scaleX ? 1 / bg.scaleX : 1;
+                const { format, ext } = getMemeExportFormat();
 
-            const dataURL = canvas.toDataURL({
-                format: "jpeg",
-                quality: 0.9,
-                multiplier: multiplier,
-            });
+                if (format === "jpeg") {
+                    canvas.backgroundColor = "#ffffff";
+                    canvas.renderAll();
+                    appliedWhiteBg = true;
+                }
 
-            canvas.backgroundColor = prevBg || "";
-            canvas.renderAll();
+                const dataURL = canvas.toDataURL({
+                    format,
+                    quality: 0.92,
+                    multiplier,
+                });
 
-            const base = (originalFile?.name || "image").replace(/\.[^.]+$/, "");
-            downloadLink.href = dataURL;
-            downloadLink.download = `meme_${base}.jpg`;
+                const base = (originalFile?.name || "image").replace(/\.[^.]+$/, "");
+                downloadLink.href = dataURL;
+                downloadLink.download = `meme_${base}${ext}`;
 
-            btnSave.classList.add("hidden");
-            downloadLink.classList.remove("hidden");
-            btnSave.disabled = false;
-            btnSave.innerHTML = '<span id="btnText">Generate Meme</span> <i class="fa-regular fa-image"></i>';
+                btnSave.classList.add("hidden");
+                downloadLink.classList.remove("hidden");
+            } catch (err) {
+                console.error("Failed to generate meme:", err);
+                window.BangUtils?.UIManager?.showToast(err.message || "Failed to generate meme.", "error");
+            } finally {
+                if (appliedWhiteBg) {
+                    canvas.backgroundColor = prevBg || "";
+                    canvas.renderAll();
+                }
+                btnSave.disabled = false;
+                btnSave.innerHTML = '<span id="btnText">Generate Meme</span> <i class="fa-regular fa-image"></i>';
+            }
         }
     </script>
     <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
-        <div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
         <div class="mt-2">
             Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
         </div>

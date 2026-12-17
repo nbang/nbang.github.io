@@ -98,12 +98,37 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://github.bangndd.qzz.io/image_tools/remove_watermark.html</loc>
+    <loc>https://github.bangndd.qzz.io/image_tools/svg_edit.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://github.bangndd.qzz.io/image_tools/watermark.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://github.bangndd.qzz.io/image_tools/remove_bg.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://github.bangndd.qzz.io/image_tools/exif.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://github.bangndd.qzz.io/image_tools/favicon.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://github.bangndd.qzz.io/image_tools/color_picker.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://github.bangndd.qzz.io/image_tools/diff.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -149,7 +174,7 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://github.bangndd.qzz.io/pdf_tools/pdf_to_jpg.html</loc>
+    <loc>https://github.bangndd.qzz.io/pdf_tools/pdf_to_image.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -200,6 +225,36 @@
   </url>
   <url>
     <loc>https://github.bangndd.qzz.io/pdf_tools/watermark.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://github.bangndd.qzz.io/pdf_tools/images_to_pdf.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://github.bangndd.qzz.io/pdf_tools/redact.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://github.bangndd.qzz.io/pdf_tools/crop.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://github.bangndd.qzz.io/pdf_tools/metadata.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://github.bangndd.qzz.io/pdf_tools/extract_images.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://github.bangndd.qzz.io/pdf_tools/flatten.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

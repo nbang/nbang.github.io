@@ -76,7 +76,17 @@ module.exports = [
                 PDFGlobals: "readonly",
                 UIManager: "readonly",
                 fabric: "readonly",
-                Cropper: "readonly"
+                Cropper: "readonly",
+                PDFLib: "readonly",
+                JSZip: "readonly",
+                PDFThumbnailGrid: "readonly",
+                UPNG: "readonly",
+                exifr: "readonly",
+                heic2any: "readonly",
+                pdfjsLib: "readonly",
+                XLSX: "readonly",
+                mammoth: "readonly",
+                docx: "readonly"
             },
         },
     },

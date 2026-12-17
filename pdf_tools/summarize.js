@@ -1,11 +1,3 @@
-
-import { pipeline, env, LogLevel } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4';
-
-// Configuration
-env.allowLocalModels = false;
-env.useBrowserCache = true;
-env.logLevel = LogLevel.WARNING;
-
 // Element Refs
 const els = {
     modelSelect: document.getElementById('model-select'),
@@ -19,42 +11,29 @@ const els = {
     removeFileBtn: document.getElementById('remove-file-btn'),
     actionSection: document.getElementById('action-section'),
     summarizeBtn: document.getElementById('summarize-btn'),
+    cancelBtn: document.getElementById('cancel-btn'),
     progressContainer: document.getElementById('progress-container'),
     progressBar: document.getElementById('progress-bar'),
     status: document.getElementById('status-text'),
+    ocrHint: document.getElementById('ocr-hint'),
     result: document.getElementById('result-text'),
     copyBtn: document.getElementById('copy-btn'),
     downloadBtn: document.getElementById('download-btn'),
     clearCacheBtn: document.getElementById('clear-cache-btn'),
+    clearCacheConfirm: document.getElementById('clear-cache-confirm'),
+    confirmClearCacheBtn: document.getElementById('confirm-clear-cache-btn'),
+    cancelClearCacheBtn: document.getElementById('cancel-clear-cache-btn'),
     webgpuBadge: document.getElementById('webgpu-badge'),
 };
 
-// Models
-const MODEL_CONFIGS = {
-    'Xenova/distilbart-cnn-6-6':                       { task: 'summarization',   dtype: 'q8',    device: 'wasm'   },
-    'onnx-community/LFM2.5-350M-ONNX':                 { task: 'text-generation', dtype: 'q4',    device: 'webgpu' },
-    'HuggingFaceTB/SmolLM2-360M-Instruct':             { task: 'text-generation', dtype: 'q4f16', device: 'webgpu' },
-    'onnx-community/Falcon-H1-Tiny-90M-Instruct-ONNX': { task: 'text-generation', dtype: 'q4f16', device: 'webgpu' },
-    'onnx-community/Bonsai-1.7B-ONNX':                 { task: 'text-generation', dtype: 'q1',    device: 'webgpu' },
-    'Xenova/LaMini-Flan-T5-248M':                      { task: 'text2text-generation', dtype: 'q8',    device: 'wasm'   },
-};
-
-const DEFAULT_MODEL_CONFIG = { task: 'summarization', dtype: 'q8', device: 'wasm' };
-
-// Summary length presets (new tokens generated per summary)
-const LENGTH_PRESETS = {
-    short:  { max: 100, min: 20 },
-    medium: { max: 200, min: 50 },
-    long:   { max: 500, min: 150 },
-};
-
-let state = {
-    currentModelId: 'Xenova/distilbart-cnn-6-6', // Default matches select
-    summarizer: null,
+const state = {
+    currentModelId: 'Xenova/distilbart-cnn-6-6',
     isProcessing: false,
     pdfText: '',
 };
+
 let webgpuPromise = null;
+let worker = null;
 
 // ── UI Helpers ────────────────────────────────────────────────────────────────
 
@@ -63,11 +42,26 @@ function setStatus(text, percent) {
     if (percent !== undefined) els.progressBar.style.width = `${percent}%`;
 }
 
+function setProcessingState(processing) {
+    state.isProcessing = processing;
+    els.summarizeBtn.disabled = processing;
+    els.modelSelect.disabled = processing;
+    els.lengthSelect.disabled = processing;
+    els.removeFileBtn.disabled = processing;
+    els.dropZone.classList.toggle('pointer-events-none', processing);
+    els.dropZone.classList.toggle('opacity-60', processing);
+    els.cancelBtn.classList.toggle('hidden', !processing);
+    if (!processing) {
+        els.progressBar.classList.remove('pulse');
+    }
+}
+
 function resetUI() {
-    els.uploadContent.classList.remove('hidden');
+    els.dropZone.classList.remove('hidden');
     els.fileInfo.classList.add('hidden');
     els.fileInfo.classList.remove('flex');
     els.actionSection.classList.add('hidden');
+    els.ocrHint.classList.add('hidden');
     els.result.value = '';
     els.progressContainer.classList.add('hidden');
     els.progressBar.style.width = '0%';
@@ -104,65 +98,91 @@ async function checkWebGPU() {
     return false;
 }
 
-// ── Model loading ─────────────────────────────────────────────────────────────
-
 const shortName = f => f
     ? f.split('/').pop()
         .replace(/[_-]?(q4f16|q4|fp16|fp32|int8|quantized)(\.(onnx_data|onnx|bin))?$/i, '')
         .replace(/\.(onnx_data|onnx|bin)$/i, '')
     : '';
 
-async function initModel() {
-    if (state.summarizer && state.summarizer.modelName === state.currentModelId) return state.summarizer;
+// ── Worker Management ─────────────────────────────────────────────────────────
 
-    if (state.summarizer?.dispose) {
-        try { await state.summarizer.dispose(); } catch { /* ignore */ }
-    }
-    state.summarizer = null;
+function ensureWorker() {
+    if (worker) return worker;
 
-    const cfg = MODEL_CONFIGS[state.currentModelId] || DEFAULT_MODEL_CONFIG;
-    const hasWebGPU = webgpuPromise ? await webgpuPromise : await checkWebGPU();
-    const device = cfg.device === 'webgpu' && hasWebGPU ? 'webgpu' : 'wasm';
+    worker = new Worker(new URL('./summarize.worker.js', import.meta.url), { type: 'module' });
 
-    setStatus(`Loading model ${state.currentModelId.split('/')[1]}...`, 35);
-    els.progressBar.classList.add('pulse');
+    worker.addEventListener('message', (event) => {
+        const msg = event.data || {};
+        if (!state.isProcessing && msg.type !== 'status') return;
 
-    const progressCallback = (data) => {
-        const name = shortName(data.file);
-        if (data.status === 'initiate') {
-            setStatus(name ? `Preparing ${name}…` : 'Preparing…', 36);
-        } else if (data.status === 'download') {
-            setStatus(name ? `Downloading ${name}…` : 'Downloading…', 37);
-        } else if (data.status === 'progress') {
-            const pct = Math.min(90, 35 + ((data.progress || 0) * 0.55));
-            setStatus(name ? `Downloading ${name} (${Math.round(data.progress || 0)}%)` : `Downloading… (${Math.round(data.progress || 0)}%)`, pct);
-        } else if (data.status === 'done') {
-            setStatus(name ? `Loaded ${name}` : 'Loaded', 90);
+        if (msg.type === 'model_loading') {
+            const label = msg.modelId?.split('/')[1] || msg.modelId || 'model';
+            setStatus(`Loading model ${label}...`, 35);
+            els.progressBar.classList.add('pulse');
+        } else if (msg.type === 'model_progress') {
+            const data = msg.data || {};
+            const name = shortName(data.file);
+            if (data.status === 'initiate') {
+                setStatus(name ? `Preparing ${name}…` : 'Preparing…', 36);
+            } else if (data.status === 'download') {
+                setStatus(name ? `Downloading ${name}…` : 'Downloading…', 37);
+            } else if (data.status === 'progress') {
+                const pct = Math.min(58, 35 + ((data.progress || 0) * 0.23));
+                setStatus(
+                    name ? `Downloading ${name} (${Math.round(data.progress || 0)}%)` : `Downloading… (${Math.round(data.progress || 0)}%)`,
+                    pct
+                );
+            } else if (data.status === 'done') {
+                setStatus(name ? `Loaded ${name}` : 'Model loaded', 58);
+            }
+        } else if (msg.type === 'status') {
+            setStatus(msg.text);
+        } else if (msg.type === 'chunk_progress') {
+            els.progressBar.classList.add('pulse');
+            if (msg.stage === 'single') {
+                setStatus('Generating summary...', 75);
+            } else if (msg.stage === 'map') {
+                const pct = 60 + Math.round((msg.current / Math.max(1, msg.total)) * 28);
+                setStatus(`Summarizing chunk ${msg.current} of ${msg.total}...`, pct);
+            } else if (msg.stage === 'reduce-pass') {
+                setStatus(`Condensing summaries (pass ${msg.pass}: ${msg.current}/${msg.total})...`, 90);
+            } else if (msg.stage === 'reduce') {
+                setStatus('Synthesizing final summary...', 94);
+            }
+        } else if (msg.type === 'result') {
+            els.result.value = msg.summary || '';
+            setStatus('Done!', 100);
+            setProcessingState(false);
+            window.UIManager?.showToast('Summary generated!', 'success');
+        } else if (msg.type === 'error') {
+            console.error('Worker error:', msg.message);
+            setStatus(`Error: ${msg.message}`);
+            els.result.value = '';
+            setProcessingState(false);
+            window.UIManager?.showToast(`Summarization error: ${msg.message}`, 'error');
         }
-    };
+    });
 
-    try {
-        state.summarizer = await pipeline(cfg.task, state.currentModelId, {
-            device,
-            dtype: cfg.dtype,
-            progress_callback: progressCallback,
-        });
-    } catch (err) {
-        if (device === 'webgpu') {
-            console.warn('WebGPU pipeline failed, falling back to WASM:', err);
-            state.summarizer = await pipeline(cfg.task, state.currentModelId, {
-                device: 'wasm',
-                dtype: cfg.dtype,
-                progress_callback: progressCallback,
-            });
-        } else {
-            throw err;
-        }
+    worker.addEventListener('error', (err) => {
+        console.error('Worker crashed:', err);
+        setStatus(`Error: ${err.message || 'Worker encountered an unexpected error.'}`);
+        setProcessingState(false);
+        worker = null;
+        window.UIManager?.showToast('Summarization worker failed.', 'error');
+    });
+
+    return worker;
+}
+
+function cancelSummarization() {
+    if (!state.isProcessing) return;
+    if (worker) {
+        worker.terminate();
+        worker = null;
     }
-    state.summarizer.modelName = state.currentModelId;
-
-    els.progressBar.classList.remove('pulse');
-    return state.summarizer;
+    setProcessingState(false);
+    setStatus('Summarization cancelled.', state.pdfText ? 30 : 0);
+    window.UIManager?.showToast('Summarization cancelled.', 'info');
 }
 
 // ── PDF text extraction ───────────────────────────────────────────────────────
@@ -170,41 +190,54 @@ async function initModel() {
 async function extractTextFromPDF(file) {
     setStatus('Extracting text from PDF...', 10);
     els.progressContainer.classList.remove('hidden');
-
-    if (!window.pdfjsLib && !(await window.PDFGlobals.loadPdfJsLib())) {
-        els.status.textContent = 'Error: PDF extraction library failed to load.';
-        return;
-    }
+    els.ocrHint.classList.add('hidden');
 
     let pdf = null;
     try {
         const arrayBuffer = await file.arrayBuffer();
-        pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const loadingTask = await window.PDFGlobals.getDocument({ data: arrayBuffer });
+        pdf = await loadingTask.promise;
 
-        let fullText = '';
+        const pageTexts = [];
         const numPages = pdf.numPages;
 
         for (let i = 1; i <= numPages; i++) {
             setStatus(`Extracting page ${i} of ${numPages}...`, 10 + Math.round((i / numPages) * 20));
             const page = await pdf.getPage(i);
             const textContent = await page.getTextContent();
-            fullText += textContent.items.map(item => item.str).join(' ') + ' ';
+            let pageStr = '';
+            for (const item of textContent.items) {
+                pageStr += item.str + (item.hasEOL ? '\n' : ' ');
+            }
+            pageTexts.push(pageStr.trim());
             page.cleanup();
         }
 
-        state.pdfText = fullText.replace(/\s+/g, ' ').trim();
-        console.log(`Extracted ${state.pdfText.length} chars`);
+        state.pdfText = pageTexts
+            .filter(Boolean)
+            .join('\n\n')
+            .replace(/[ \t]+/g, ' ')
+            .replace(/ *\n */g, '\n')
+            .replace(/\n{3,}/g, '\n\n')
+            .trim();
+
         setStatus(`Ready to summarize (${numPages} pages, ~${Math.round(state.pdfText.length / 4)} tokens)`, 30);
 
         if (state.pdfText.length === 0) {
-            window.BangUtils?.UIManager?.showToast('No text found in PDF. It might be a scanned image.', 'warning');
-            els.status.textContent = 'Error: Scanned PDF detected (no text). Use OCR tool instead.';
+            window.UIManager?.showToast('No text found in PDF. It might be a scanned image.', 'warning');
+            els.status.textContent = 'Scanned PDF detected (no selectable text found).';
+            els.ocrHint.classList.remove('hidden');
             els.actionSection.classList.add('hidden');
+        } else {
+            els.actionSection.classList.remove('hidden');
         }
     } catch (error) {
         console.error(error);
         state.pdfText = '';
-        els.status.textContent = window.PDFGlobals.formatPdfError(error);
+        els.actionSection.classList.add('hidden');
+        const msg = window.PDFGlobals.formatPdfError(error, file.name);
+        els.status.textContent = msg;
+        window.UIManager?.showToast(msg, 'error');
     } finally {
         if (pdf) await pdf.destroy().catch(() => {});
     }
@@ -212,157 +245,96 @@ async function extractTextFromPDF(file) {
 
 // ── Summarization ─────────────────────────────────────────────────────────────
 
-async function summarizeChat(text, lengthSetting, maxNewTokens) {
-    const messages = [
-        { role: 'system', content: 'You are a helpful assistant that summarizes text concisely.' },
-        { role: 'user', content: `Summarize the following text in a ${lengthSetting} paragraph:\n\n${text}` },
-    ];
-    const output = await state.summarizer(messages, {
-        max_new_tokens: maxNewTokens,
-        do_sample: false,
-        repetition_penalty: 1.15,
-    });
-    const gen = output[0]?.generated_text;
-    return Array.isArray(gen) ? (gen.at(-1)?.content || '') : String(gen || '');
-}
-
-async function summarizeSeq2Seq(text, maxNewTokens, minNewTokens, task) {
-    const inputText = task === 'text2text-generation' ? `Summarize: ${text}` : text;
-    const approxTokens = Math.max(10, Math.floor(text.length / 4));
-    const safeMin = Math.min(minNewTokens, Math.max(5, Math.floor(approxTokens * 0.4)));
-    const output = await state.summarizer(inputText, {
-        max_new_tokens: maxNewTokens,
-        min_new_tokens: safeMin,
-        truncation: true,
-        repetition_penalty: 1.15,
-    });
-    return output[0]?.summary_text ?? output[0]?.generated_text ?? '';
-}
-
 async function runSummarization() {
     if (!state.pdfText || state.isProcessing) return;
-    state.isProcessing = true;
-    els.summarizeBtn.disabled = true;
-    els.modelSelect.disabled = true;
+
+    setProcessingState(true);
     els.result.value = '';
-
-    const lengthSetting = els.lengthSelect.value;
-    const { max: maxNewTokens, min: minNewTokens } = LENGTH_PRESETS[lengthSetting] || LENGTH_PRESETS.medium;
-
-    const cfg = MODEL_CONFIGS[state.currentModelId] || DEFAULT_MODEL_CONFIG;
-    const isChatModel = cfg.task === 'text-generation';
+    els.progressContainer.classList.remove('hidden');
+    els.progressBar.classList.add('pulse');
+    setStatus('Initializing worker...', 32);
 
     try {
-        await initModel();
-
-        setStatus('Generating summary...', 90);
-        els.progressBar.classList.add('pulse');
-
-        const MAX_CHARS = isChatModel ? 12000 : 3500;
-        const truncated = state.pdfText.length > MAX_CHARS;
-        const textToProcess = truncated ? state.pdfText.substring(0, MAX_CHARS) : state.pdfText;
-
-        let summary = isChatModel
-            ? await summarizeChat(textToProcess, lengthSetting, maxNewTokens)
-            : await summarizeSeq2Seq(textToProcess, maxNewTokens, minNewTokens, cfg.task);
-
-        if (truncated) {
-            summary += `\n\n(Note: The document was too long, so this summary is based on the first ~${Math.round(MAX_CHARS / 4)} tokens.)`;
-        }
-
-        els.result.value = summary;
-        setStatus('Done!', 100);
+        const hasWebGPU = webgpuPromise ? await webgpuPromise : await checkWebGPU();
+        const activeWorker = ensureWorker();
+        activeWorker.postMessage({
+            type: 'summarize',
+            payload: {
+                text: state.pdfText,
+                modelId: state.currentModelId,
+                lengthSetting: els.lengthSelect.value,
+                hasWebGPU,
+            },
+        });
     } catch (error) {
         console.error(error);
-        els.status.textContent = 'Error: ' + error.message;
-        els.result.value = 'An error occurred during summarization. Please check console.';
-    } finally {
-        state.isProcessing = false;
-        els.summarizeBtn.disabled = false;
-        els.modelSelect.disabled = false;
-        els.progressBar.classList.remove('pulse');
+        setStatus(`Error: ${error.message}`);
+        setProcessingState(false);
+        window.UIManager?.showToast(error.message, 'error');
     }
 }
 
 // ── File handling ─────────────────────────────────────────────────────────────
 
 async function handleFile(file) {
-    if (!file) return;
+    if (!file || state.isProcessing) return;
     if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-        window.BangUtils?.UIManager?.showToast('Please upload a PDF file.', 'error');
+        window.UIManager?.showToast('Please upload a PDF file.', 'error');
         return;
     }
 
     state.pdfText = '';
-    els.uploadContent.classList.add('hidden');
+    els.dropZone.classList.add('hidden');
     els.fileInfo.classList.remove('hidden');
     els.fileInfo.classList.add('flex');
     els.uploadedFilename.textContent = file.name;
     els.uploadedFilesize.textContent = window.PDFGlobals.formatBytes(file.size);
-
-    els.actionSection.classList.remove('hidden');
     els.result.value = '';
 
     await extractTextFromPDF(file);
 }
 
 // Event Listeners
-els.modelSelect.addEventListener('change', async (e) => {
+els.modelSelect.addEventListener('change', (e) => {
     if (state.isProcessing) return;
     state.currentModelId = e.target.value;
-    if (state.summarizer?.dispose) {
-        try { await state.summarizer.dispose(); } catch { /* ignore */ }
+    if (worker) {
+        worker.postMessage({ type: 'dispose' });
     }
-    state.summarizer = null;
-    setStatus(`Model switched to ${e.target.options[e.target.selectedIndex].text.split('(')[0]}`);
+    setStatus(`Model switched to ${e.target.options[e.target.selectedIndex].text.split('—')[0].trim()}`);
 });
 
 els.summarizeBtn.addEventListener('click', runSummarization);
+els.cancelBtn.addEventListener('click', cancelSummarization);
 
-// Drag & Drop / File Input
-els.dropZone.addEventListener('click', (e) => {
-    if (!e.target.closest('button')) els.fileInput.click();
-});
-
-els.dropZone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    els.dropZone.querySelector('.upload-area')?.classList.add('border-red-500', 'bg-red-50');
-});
-
-els.dropZone.addEventListener('dragleave', () => {
-    els.dropZone.querySelector('.upload-area')?.classList.remove('border-red-500', 'bg-red-50');
-});
-
-els.dropZone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    els.dropZone.querySelector('.upload-area')?.classList.remove('border-red-500', 'bg-red-50');
-    handleFile(e.dataTransfer.files[0]);
-});
-
-els.fileInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    els.fileInput.value = '';
-    handleFile(file);
-});
+// Setup drop zone via shared BangUtils.UIManager (handles dragleave flicker properly)
+window.BangUtils.UIManager.setupDropZone('drop-zone', 'file-input', (files) => {
+    if (!state.isProcessing && files?.length) {
+        handleFile(files[0]);
+    }
+}, 'teal');
 
 els.removeFileBtn.addEventListener('click', (e) => {
     e.stopPropagation();
+    if (state.isProcessing) return;
     els.fileInput.value = '';
     state.pdfText = '';
     resetUI();
 });
 
 let copyTimer = null;
-const copyIconHTML = '<i class="fa-regular fa-copy"></i>';
+const copyIconHTML = '<i class="fa-regular fa-copy text-lg"></i>';
 els.copyBtn.addEventListener('click', async () => {
     if (!els.result.value) return;
     try {
         await navigator.clipboard.writeText(els.result.value);
         els.copyBtn.innerHTML = '<i class="fa-solid fa-check text-green-500 text-lg"></i>';
+        window.UIManager?.showToast('Summary copied to clipboard!', 'success');
         clearTimeout(copyTimer);
         copyTimer = setTimeout(() => { els.copyBtn.innerHTML = copyIconHTML; }, 2000);
     } catch (err) {
         console.error('Clipboard copy failed:', err);
+        window.UIManager?.showToast('Could not copy to clipboard.', 'error');
     }
 });
 
@@ -371,8 +343,20 @@ els.downloadBtn.addEventListener('click', () => {
     window.BangUtils.downloadBlob(els.result.value, 'summary.txt', 'text/plain;charset=utf-8');
 });
 
-els.clearCacheBtn.addEventListener('click', async () => {
-    if (!confirm('Clear AI model cache? You will need to download models again.')) return;
+// Inline two-click confirmation for clearing shared model cache
+els.clearCacheBtn.addEventListener('click', () => {
+    els.clearCacheConfirm.classList.remove('hidden');
+    els.clearCacheConfirm.classList.add('flex');
+});
+
+els.cancelClearCacheBtn.addEventListener('click', () => {
+    els.clearCacheConfirm.classList.add('hidden');
+    els.clearCacheConfirm.classList.remove('flex');
+});
+
+els.confirmClearCacheBtn.addEventListener('click', async () => {
+    els.clearCacheConfirm.classList.add('hidden');
+    els.clearCacheConfirm.classList.remove('flex');
     try {
         const keys = await caches.keys();
         const modelKeys = keys.filter(k =>
@@ -380,9 +364,11 @@ els.clearCacheBtn.addEventListener('click', async () => {
         );
         await Promise.all(modelKeys.map(k => caches.delete(k)));
         indexedDB.deleteDatabase('TransformersChunkedCache');
-        alert('Model cache cleared. Reloading...');
-        location.reload();
-    } catch (e) { alert('Error clearing cache: ' + e.message); }
+        window.UIManager?.showToast('All cached AI models cleared. Reloading...', 'success');
+        setTimeout(() => location.reload(), 900);
+    } catch (e) {
+        window.UIManager?.showToast('Error clearing cache: ' + e.message, 'error');
+    }
 });
 
 // Wait for Service Worker to control the page before loading models,
@@ -409,7 +395,6 @@ window.addEventListener('load', async () => {
         webgpuPromise = checkWebGPU();
         await waitForServiceWorker();
         await window.PDFGlobals.loadPdfJsLib();
-        console.log('Summarizer Initialized');
     } catch (error) {
         console.error('Initialization error:', error);
         els.status.textContent = 'Error initializing libraries.';

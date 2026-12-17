@@ -14,14 +14,15 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Convert Webpage to Image. Paste HTML code and download as JPG or PNG." />
+    <meta name="description" content="Convert HTML and CSS code to PNG, JPG, or WebP images locally in your browser." />
     <title>HTML to Image - Bang's Tools</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <script src="https://unpkg.com/@zumer/snapdom@latest/dist/snapdom.js"></script>
-    <script src="../js/utils/common.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@zumer/snapdom@3.10.0/dist/snapdom.js"></script>
+    <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
     <style>
         body {
             font-family: "Inter", sans-serif;
@@ -34,110 +35,244 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden"
+    data-nav-back="index.html" data-nav-back-label="Image Tools" data-nav-accent="cyan">
     <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
         <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-cyan-200/40 blur-[100px]"></div>
         <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-sky-200/40 blur-[100px]"></div>
     </div>
     <main class="flex-grow container mx-auto px-4 py-8 max-w-6xl">
-        <header class="flex items-center justify-between mb-8 animate-[fadeIn_0.6s_ease-out]">
-            <a href="index.html" class="flex items-center gap-2 text-gray-500 hover:text-cyan-600 transition-colors">
-                <i class="fa-solid fa-arrow-left"></i> <span class="font-medium">All Tools</span>
-            </a>
-            <h1 class="text-2xl font-bold bg-gradient-to-r from-cyan-600 to-sky-600 bg-clip-text text-transparent">HTML
-                to Image</h1>
-            <div class="w-20"></div>
+        <header class="text-center mb-8 animate-[fadeIn_0.6s_ease-out]">
+            <h1 class="text-3xl md:text-4xl font-extrabold mb-2 tracking-tight bg-gradient-to-r from-cyan-600 to-sky-600 bg-clip-text text-transparent">
+                HTML to Image
+            </h1>
+            <p class="text-gray-500 text-sm md:text-base">
+                Render HTML &amp; CSS snippets to PNG, JPG, or WebP images locally in your browser.
+            </p>
         </header>
 
-        <div
-            class="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl border border-white/50 overflow-hidden animate-[fadeIn_0.7s_ease-out] min-h-[600px] flex flex-col lg:flex-row">
+        <div class="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl border border-white/50 overflow-hidden animate-[fadeIn_0.7s_ease-out] min-h-[600px] flex flex-col lg:flex-row">
             <!-- Input Area -->
             <div class="w-full lg:w-1/2 p-6 flex flex-col border-b lg:border-b-0 lg:border-r border-gray-200">
-                <h3 class="font-bold text-gray-900 mb-4 flex items-center gap-2"><i class="fa-solid fa-code text-cyan-600"></i> HTML Source</h3>
-                <p class="text-xs text-gray-500 mb-2">Paste your HTML/CSS code below.</p>
-                <textarea id="htmlInput"
-                    class="w-full flex-grow p-4 bg-gray-50 border border-gray-200 rounded-xl font-mono text-sm focus:border-cyan-500 outline-none resize-none mb-4"
+                <label for="htmlInput" class="font-bold text-gray-900 mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-code text-cyan-600"></i> HTML &amp; CSS Source
+                </label>
+                <p class="text-xs text-gray-500 mb-3">Paste your HTML and inline or &lt;style&gt; CSS code below.</p>
+                <textarea id="htmlInput" aria-label="HTML and CSS source code"
+                    class="w-full flex-grow min-h-[300px] p-4 bg-gray-50 border border-gray-200 rounded-xl font-mono text-sm focus:border-cyan-500 outline-none resize-y mb-4"
                     placeholder="<div style='background: red; padding: 20px; color: white;'><h1>Hello World</h1></div>"></textarea>
-                <button onclick="renderPreview()" class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-white font-bold rounded-xl transition-all">
+                <button id="btnPreview" type="button"
+                    class="w-full py-3 bg-gray-800 hover:bg-gray-900 text-white font-bold rounded-xl transition-all cursor-pointer">
                     <i class="fa-solid fa-play mr-2"></i> Update Preview
                 </button>
             </div>
 
             <!-- Preview Area -->
             <div class="w-full lg:w-1/2 p-6 flex flex-col bg-gray-50/50">
-                <h3 class="font-bold text-gray-900 mb-4 flex items-center gap-2"><i class="fa-regular fa-image text-cyan-600"></i> Preview</h3>
-                <div class="flex-grow flex items-center justify-center bg-white border border-gray-200 rounded-xl p-4 overflow-auto shadow-inner mb-4"
+                <h2 class="font-bold text-gray-900 mb-3 flex items-center gap-2">
+                    <i class="fa-regular fa-image text-cyan-600"></i> Isolated Preview
+                </h2>
+                <div class="flex-grow flex items-center justify-center bg-white border border-gray-200 rounded-xl p-4 overflow-auto shadow-inner mb-4 min-h-[300px]"
                     id="previewContainerWrapper">
-                    <!-- This is the container we will render -->
-                    <div id="previewContainer" class="bg-white inline-block"></div>
+                    <iframe id="previewFrame"
+                        sandbox="allow-same-origin"
+                        title="Isolated HTML preview"
+                        aria-label="Isolated HTML preview"
+                        class="border-0 bg-transparent block max-w-none"></iframe>
                 </div>
 
-                <button id="btnConvert"
-                    class="w-full py-3.5 bg-cyan-600 hover:bg-cyan-700 text-white font-bold rounded-xl shadow-lg shadow-cyan-500/30 transition-all active:scale-95 flex items-center justify-center gap-2">
-                    <span id="btnText">Convert to Image</span> <i class="fa-solid fa-bolt"></i>
+                <!-- Export Options -->
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div>
+                        <label for="formatSelect" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Format</label>
+                        <select id="formatSelect" aria-label="Output image format"
+                            class="w-full px-3 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-800 focus:outline-none focus:border-cyan-500 cursor-pointer">
+                            <option value="png" selected>PNG (Lossless / Transparent)</option>
+                            <option value="jpg">JPG (White Background)</option>
+                            <option value="webp">WebP (Compact)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="scaleSelect" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Scale</label>
+                        <select id="scaleSelect" aria-label="Output image scale"
+                            class="w-full px-3 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-800 focus:outline-none focus:border-cyan-500 cursor-pointer">
+                            <option value="1">1x (Standard)</option>
+                            <option value="2" selected>2x (Retina / HiDPI)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button id="btnConvert" type="button"
+                    class="w-full py-3.5 bg-cyan-600 hover:bg-cyan-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-lg shadow-cyan-500/30 transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
+                    <span id="btnText">Convert to Image</span> <i id="btnIcon" class="fa-solid fa-bolt"></i>
                 </button>
                 <a id="downloadLink"
                     class="hidden w-full py-3.5 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl shadow-lg shadow-green-500/30 transition-all active:scale-95 flex items-center justify-center gap-2">
-                    Download JPG <i class="fa-solid fa-download"></i>
+                    <span id="downloadText">Download PNG</span> <i class="fa-solid fa-download"></i>
                 </a>
             </div>
         </div>
     </main>
 
+    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
+        <div class="mt-2">
+            Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
+        </div>
+    </footer>
+
     <script>
         const htmlInput = document.getElementById("htmlInput");
-        const previewContainer = document.getElementById("previewContainer");
+        const previewWrapper = document.getElementById("previewContainerWrapper");
+        const previewFrame = document.getElementById("previewFrame");
+        const formatSelect = document.getElementById("formatSelect");
+        const scaleSelect = document.getElementById("scaleSelect");
+        const btnPreview = document.getElementById("btnPreview");
         const btnConvert = document.getElementById("btnConvert");
+        const btnText = document.getElementById("btnText");
+        const btnIcon = document.getElementById("btnIcon");
         const downloadLink = document.getElementById("downloadLink");
+        const downloadText = document.getElementById("downloadText");
 
-        // Initial example
+        let currentBlobUrl = null;
+        let frameLoadPromise = Promise.resolve();
+
+        function revokeDownloadUrl() {
+            if (currentBlobUrl && currentBlobUrl.startsWith("blob:")) {
+                URL.revokeObjectURL(currentBlobUrl);
+            }
+            currentBlobUrl = null;
+        }
+
+        function invalidateDownload() {
+            revokeDownloadUrl();
+            downloadLink.removeAttribute("href");
+            downloadLink.classList.add("hidden");
+            btnConvert.classList.remove("hidden");
+        }
+
+        function sizePreviewFrame() {
+            const doc = previewFrame.contentDocument;
+            const root = doc?.getElementById("capture-root");
+            if (!root) return;
+
+            const wrapperWidth = Math.max(240, (previewWrapper.clientWidth || 500) - 32);
+            previewFrame.style.width = `${wrapperWidth}px`;
+            previewFrame.style.height = "1px";
+
+            const rect = root.getBoundingClientRect();
+            const width = Math.max(1, Math.ceil(Math.max(root.scrollWidth, rect.width)));
+            previewFrame.style.width = `${width}px`;
+
+            const updatedRect = root.getBoundingClientRect();
+            const height = Math.max(1, Math.ceil(Math.max(root.scrollHeight, updatedRect.height)));
+            previewFrame.style.height = `${height}px`;
+        }
+
+        function buildSrcdoc(rawHtml) {
+            const sanitized = window.BangUtils.sanitizeHtml(rawHtml, { allowStyle: true });
+            return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: transparent; }
+#capture-root { display: inline-block; }
+</style>
+</head>
+<body><div id="capture-root">${sanitized}</div></body>
+</html>`;
+        }
+
+        function renderPreview() {
+            invalidateDownload();
+            frameLoadPromise = new Promise((resolve) => {
+                previewFrame.addEventListener("load", () => {
+                    sizePreviewFrame();
+                    resolve();
+                }, { once: true });
+                previewFrame.srcdoc = buildSrcdoc(htmlInput.value);
+            });
+        }
+
         htmlInput.value = `<div style="width: 400px; height: 300px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; border-radius: 12px; font-family: sans-serif;">
     <h1 style="font-size: 32px; margin-bottom: 10px;">Hello World</h1>
     <p style="opacity: 0.8;">Generated with Bang's Tools</p>
 </div>`;
         renderPreview();
 
-        function renderPreview() {
-            previewContainer.innerHTML = window.BangUtils.sanitizeHtml(htmlInput.value, { allowStyle: true });
-            // Reset download button
-            btnConvert.classList.remove("hidden");
-            downloadLink.classList.add("hidden");
-        }
+        btnPreview.addEventListener("click", renderPreview);
+        htmlInput.addEventListener("input", invalidateDownload);
+        formatSelect.addEventListener("change", invalidateDownload);
+        scaleSelect.addEventListener("change", invalidateDownload);
+        window.addEventListener("pagehide", revokeDownloadUrl);
 
-        btnConvert.addEventListener("click", () => {
+        btnConvert.addEventListener("click", async () => {
             if (typeof snapdom === "undefined") {
                 window.BangUtils.UIManager.showToast("Renderer library failed to load. Please refresh.", "error");
                 return;
             }
-            btnConvert.disabled = true;
-            btnConvert.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Rendering...';
+            if (!htmlInput.value.trim()) {
+                window.BangUtils.UIManager.showToast("Please enter some HTML code first.", "warning");
+                return;
+            }
 
-            snapdom.toJpg(previewContainer, {
-                dpr: 2, // High DPI
-                backgroundColor: '#FFFFFF', // JPG fallback background
-                quality: 0.9
-            }).then((img) => {
-                const url = img.src;
-                downloadLink.href = url;
-                downloadLink.download = "html_render.jpg";
+            btnConvert.disabled = true;
+            btnText.textContent = "Rendering...";
+            btnIcon.className = "fa-solid fa-spinner fa-spin";
+
+            try {
+                await frameLoadPromise;
+                sizePreviewFrame();
+                const captureRoot = previewFrame.contentDocument?.getElementById("capture-root");
+                if (!captureRoot) {
+                    throw new Error("Preview frame is not ready.");
+                }
+
+                const format = formatSelect.value;
+                const scale = Number(scaleSelect.value) || 2;
+                const options = {
+                    dpr: scale,
+                    scale: 1,
+                };
+                if (format === "jpg") {
+                    options.backgroundColor = "#FFFFFF";
+                    options.quality = 0.92;
+                } else if (format === "webp") {
+                    options.quality = 0.92;
+                }
+
+                const methodMap = {
+                    png: "toPng",
+                    jpg: "toJpg",
+                    webp: "toWebp",
+                };
+                const img = await snapdom[methodMap[format]](captureRoot, options);
+                const response = await fetch(img.src);
+                const blob = await response.blob();
+                if (img.src.startsWith("blob:")) {
+                    URL.revokeObjectURL(img.src);
+                }
+
+                revokeDownloadUrl();
+                currentBlobUrl = URL.createObjectURL(blob);
+                downloadLink.href = currentBlobUrl;
+                downloadLink.download = `html_render.${format}`;
+                downloadText.textContent = `Download ${format.toUpperCase()}`;
 
                 btnConvert.classList.add("hidden");
                 downloadLink.classList.remove("hidden");
-            }).catch((err) => {
+            } catch (err) {
                 console.error(err);
                 window.BangUtils.UIManager.showToast("Failed to render image: " + (err?.message || err), "error");
-            }).finally(() => {
+            } finally {
                 btnConvert.disabled = false;
-                btnConvert.innerHTML = 'Convert to Image <i class="fa-solid fa-bolt"></i>';
-            });
+                btnText.textContent = "Convert to Image";
+                btnIcon.className = "fa-solid fa-bolt";
+            }
         });
     </script>
-    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
-        <div>&copy; 2026 Bang's Tools. All rights reserved.</div>
-        <div class="mt-2">
-            Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
-        </div>
-    </footer>
 </body>
 
 </html>

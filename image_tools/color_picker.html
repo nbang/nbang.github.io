@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-2QJTEKK89H"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag("js", new Date());
+        gtag("config", "G-2QJTEKK89H");
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Pick exact pixel colors with a zoomed loupe or EyeDropper API, and extract dominant color palettes locally in your browser." />
+    <title>Color Picker &amp; Palette Extractor - Bang's Tools</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body { font-family: "Inter", sans-serif; }
+        h1, h2, h3, h4, h5, h6 { font-family: "Outfit", sans-serif; }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden" data-nav-back="index.html" data-nav-back-label="Image Tools" data-nav-accent="pink" data-nav-title="Color Picker &amp; Palette">
+
+    <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-45">
+        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-pink-200/40 blur-[100px]"></div>
+        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-rose-200/40 blur-[100px]"></div>
+    </div>
+
+    <main class="flex-grow container mx-auto px-4 py-10 max-w-6xl">
+        <header class="text-center mb-10">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-pink-100 dark:bg-pink-900/40 rounded-2xl mb-4">
+                <i class="fa-solid fa-eye-dropper text-3xl text-pink-600 dark:text-pink-400"></i>
+            </div>
+            <h1 class="text-4xl font-extrabold tracking-tight text-gray-900 mb-2">Color Picker &amp; Palette Extractor</h1>
+            <p class="text-lg text-gray-500">Inspect pixels with a zoomed loupe, use native EyeDropper, and extract dominant palettes — or press <kbd class="px-2 py-0.5 text-xs font-mono bg-gray-100 border border-gray-200 rounded">Ctrl+V</kbd>.</p>
+        </header>
+
+        <!-- Upload / Action Bar -->
+        <section class="bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-6 md:p-8 mb-6">
+            <div id="drop-zone" class="border-2 border-dashed border-gray-200 rounded-2xl p-8 text-center cursor-pointer hover:border-pink-400 hover:bg-pink-50/30 transition-all">
+                <i class="fa-solid fa-palette text-4xl text-pink-500/80 mb-3 block"></i>
+                <p class="text-gray-600 font-medium mb-1">Drag &amp; drop an image here, paste with Ctrl+V, or</p>
+                <p class="text-xs text-gray-400 mb-4">Supports PNG, JPG, WebP, SVG</p>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button type="button" class="px-5 py-2.5 bg-pink-600 text-white text-sm font-semibold rounded-xl hover:bg-pink-700 transition-colors">
+                        Browse Image
+                    </button>
+                    <button type="button" id="eyedropper-btn" class="hidden px-5 py-2.5 bg-gray-900 text-white text-sm font-semibold rounded-xl hover:bg-gray-800 transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-eye-dropper"></i> Screen EyeDropper
+                    </button>
+                </div>
+                <input id="file-input" type="file" accept="image/*" class="hidden" />
+            </div>
+        </section>
+
+        <!-- Workspace -->
+        <div id="workspace" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Interactive Canvas + Loupe -->
+            <section class="lg:col-span-2 bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-6 flex flex-col">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <h2 class="text-lg font-bold text-gray-800">Hover to Zoom · Click to Pick</h2>
+                    <span id="cursor-coords" class="text-xs font-mono text-gray-400">Move cursor over image</span>
+                </div>
+
+                <div id="canvas-stage" class="relative flex-grow flex items-center justify-center rounded-2xl bg-gray-100 border border-gray-200 overflow-hidden p-2 min-h-[320px]">
+                    <canvas id="main-canvas" class="max-w-full max-h-[62vh] w-auto h-auto cursor-crosshair rounded-lg"></canvas>
+
+                    <!-- Floating Loupe -->
+                    <div id="loupe-box" class="hidden pointer-events-none absolute z-30 rounded-2xl border-2 border-white shadow-xl bg-gray-900 p-1.5">
+                        <canvas id="loupe-canvas" width="132" height="132" class="rounded-xl block"></canvas>
+                        <div class="mt-1 flex items-center justify-center gap-1.5 text-[11px] font-mono text-white">
+                            <span id="loupe-swatch" class="inline-block w-3 h-3 rounded border border-white/50"></span>
+                            <span id="loupe-hex">#000000</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Picked Color & Recent Picks -->
+            <section class="bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-6 flex flex-col gap-5">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-800 mb-3">Selected Color</h2>
+                    <div id="picked-swatch" class="w-full h-24 rounded-2xl border border-gray-200 shadow-inner mb-4 transition-colors" style="background-color: #ec4899;"></div>
+                    <div class="space-y-2">
+                        <button type="button" data-copy-format="hex" class="copy-format-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-xs transition-colors">
+                            <span class="font-semibold text-gray-500">HEX</span>
+                            <span id="val-hex" class="font-mono font-bold text-gray-800">#EC4899</span>
+                            <i class="fa-regular fa-copy text-gray-400"></i>
+                        </button>
+                        <button type="button" data-copy-format="rgb" class="copy-format-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-xs transition-colors">
+                            <span class="font-semibold text-gray-500">RGB</span>
+                            <span id="val-rgb" class="font-mono font-bold text-gray-800">rgb(236, 72, 153)</span>
+                            <i class="fa-regular fa-copy text-gray-400"></i>
+                        </button>
+                        <button type="button" data-copy-format="hsl" class="copy-format-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-xs transition-colors">
+                            <span class="font-semibold text-gray-500">HSL</span>
+                            <span id="val-hsl" class="font-mono font-bold text-gray-800">hsl(330, 81%, 60%)</span>
+                            <i class="fa-regular fa-copy text-gray-400"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Recent Picks</h3>
+                    <div id="recent-picks" class="flex flex-wrap gap-2 min-h-[32px]">
+                        <span class="text-xs text-gray-400">Click image pixels to save picks.</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Extracted Dominant Palette -->
+        <section id="palette-panel" class="hidden mt-6 bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-6 md:p-8">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-800">Dominant Color Palette</h2>
+                    <p class="text-xs text-gray-500">Extracted automatically via median-cut quantization. Click any swatch or value to copy.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <label class="flex items-center gap-2 text-xs font-semibold text-gray-600">
+                        <span>Colors:</span>
+                        <select id="palette-count" class="px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-mono">
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8" selected>8</option>
+                            <option value="9">9</option>
+                            <option value="10">10</option>
+                        </select>
+                    </label>
+                    <button type="button" id="copy-css-btn" class="px-4 py-2 bg-pink-600 text-white text-xs font-semibold rounded-xl hover:bg-pink-700 transition-colors flex items-center gap-1.5">
+                        <i class="fa-brands fa-css3-alt"></i> Copy CSS Variables
+                    </button>
+                    <button type="button" id="copy-json-btn" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-xl transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-code"></i> Copy JSON
+                    </button>
+                </div>
+            </div>
+
+            <div id="palette-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4"></div>
+        </section>
+    </main>
+
+    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. Your files are processed locally in your browser.</div>
+        <div class="mt-2">
+            Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
+        </div>
+    </footer>
+
+    <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
+    <script>
+        const els = {
+            eyedropperBtn: document.getElementById('eyedropper-btn'),
+            workspace: document.getElementById('workspace'),
+            canvasStage: document.getElementById('canvas-stage'),
+            mainCanvas: document.getElementById('main-canvas'),
+            loupeBox: document.getElementById('loupe-box'),
+            loupeCanvas: document.getElementById('loupe-canvas'),
+            loupeSwatch: document.getElementById('loupe-swatch'),
+            loupeHex: document.getElementById('loupe-hex'),
+            cursorCoords: document.getElementById('cursor-coords'),
+            pickedSwatch: document.getElementById('picked-swatch'),
+            valHex: document.getElementById('val-hex'),
+            valRgb: document.getElementById('val-rgb'),
+            valHsl: document.getElementById('val-hsl'),
+            recentPicks: document.getElementById('recent-picks'),
+            palettePanel: document.getElementById('palette-panel'),
+            paletteCount: document.getElementById('palette-count'),
+            paletteGrid: document.getElementById('palette-grid'),
+            copyCssBtn: document.getElementById('copy-css-btn'),
+            copyJsonBtn: document.getElementById('copy-json-btn'),
+        };
+
+        const mainCtx = els.mainCanvas.getContext('2d', { willReadFrequently: true });
+        const loupeCtx = els.loupeCanvas.getContext('2d');
+
+        const state = {
+            picked: { hex: '#EC4899', rgb: 'rgb(236, 72, 153)', hsl: 'hsl(330, 81%, 60%)' },
+            recent: [],
+            palette: [],
+            hasImage: false,
+        };
+
+        function rgbToHex(r, g, b) {
+            return `#${[r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+        }
+
+        function hexToRgb(hex) {
+            const clean = hex.replace('#', '');
+            const full = clean.length === 3
+                ? clean.split('').map(c => c + c).join('')
+                : clean;
+            const num = parseInt(full, 16);
+            return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+        }
+
+        function rgbToHsl(r, g, b) {
+            const rn = r / 255;
+            const gn = g / 255;
+            const bn = b / 255;
+            const max = Math.max(rn, gn, bn);
+            const min = Math.min(rn, gn, bn);
+            let h = 0;
+            let s = 0;
+            const l = (max + min) / 2;
+
+            if (max !== min) {
+                const d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
+                else if (max === gn) h = (bn - rn) / d + 2;
+                else h = (rn - gn) / d + 4;
+                h /= 6;
+            }
+            return {
+                h: Math.round(h * 360),
+                s: Math.round(s * 100),
+                l: Math.round(l * 100),
+            };
+        }
+
+        function makeColorFormats(r, g, b) {
+            const hex = rgbToHex(r, g, b);
+            const rgb = `rgb(${r}, ${g}, ${b})`;
+            const { h, s, l } = rgbToHsl(r, g, b);
+            const hsl = `hsl(${h}, ${s}%, ${l}%)`;
+            return { r, g, b, hex, rgb, hsl };
+        }
+
+        function setPickedColor(r, g, b, addToRecent = true) {
+            const color = makeColorFormats(r, g, b);
+            state.picked = color;
+            els.pickedSwatch.style.backgroundColor = color.hex;
+            els.valHex.textContent = color.hex;
+            els.valRgb.textContent = color.rgb;
+            els.valHsl.textContent = color.hsl;
+
+            if (addToRecent) {
+                state.recent = [color, ...state.recent.filter(c => c.hex !== color.hex)].slice(0, 12);
+                renderRecentPicks();
+            }
+        }
+
+        function renderRecentPicks() {
+            els.recentPicks.textContent = '';
+            if (!state.recent.length) {
+                const hint = document.createElement('span');
+                hint.className = 'text-xs text-gray-400';
+                hint.textContent = 'Click image pixels to save picks.';
+                els.recentPicks.appendChild(hint);
+                return;
+            }
+            state.recent.forEach(color => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.title = `${color.hex} — Click to select`;
+                btn.className = 'w-7 h-7 rounded-lg border border-gray-300 shadow-sm hover:scale-110 transition-transform';
+                btn.style.backgroundColor = color.hex;
+                btn.addEventListener('click', () => setPickedColor(color.r, color.g, color.b, false));
+                els.recentPicks.appendChild(btn);
+            });
+        }
+
+        function medianCutQuantize(pixels, targetCount) {
+            if (!pixels.length) return [];
+            const buckets = [pixels];
+            while (buckets.length < targetCount) {
+                let bestIdx = -1;
+                let bestSpan = -1;
+                let bestChannel = 0;
+
+                for (let i = 0; i < buckets.length; i++) {
+                    const bucket = buckets[i];
+                    if (bucket.length < 2) continue;
+                    let minR = 255, maxR = 0, minG = 255, maxG = 0, minB = 255, maxB = 0;
+                    for (let j = 0; j < bucket.length; j++) {
+                        const [r, g, b] = bucket[j];
+                        if (r < minR) minR = r;
+                        if (r > maxR) maxR = r;
+                        if (g < minG) minG = g;
+                        if (g > maxG) maxG = g;
+                        if (b < minB) minB = b;
+                        if (b > maxB) maxB = b;
+                    }
+                    const spanR = maxR - minR;
+                    const spanG = maxG - minG;
+                    const spanB = maxB - minB;
+                    const maxSpan = Math.max(spanR, spanG, spanB);
+                    if (maxSpan > bestSpan) {
+                        bestSpan = maxSpan;
+                        bestIdx = i;
+                        bestChannel = spanR >= spanG && spanR >= spanB ? 0 : (spanG >= spanB ? 1 : 2);
+                    }
+                }
+
+                if (bestIdx === -1 || bestSpan === 0) break;
+                const splitBucket = buckets.splice(bestIdx, 1)[0];
+                splitBucket.sort((a, b) => a[bestChannel] - b[bestChannel]);
+                const mid = Math.floor(splitBucket.length / 2);
+                buckets.push(splitBucket.slice(0, mid), splitBucket.slice(mid));
+            }
+
+            return buckets
+                .filter(b => b.length > 0)
+                .map(b => {
+                    let sr = 0, sg = 0, sb = 0;
+                    for (let i = 0; i < b.length; i++) {
+                        sr += b[i][0];
+                        sg += b[i][1];
+                        sb += b[i][2];
+                    }
+                    const n = b.length;
+                    return {
+                        ...makeColorFormats(Math.round(sr / n), Math.round(sg / n), Math.round(sb / n)),
+                        count: n,
+                    };
+                })
+                .sort((a, b) => b.count - a.count);
+        }
+
+        function extractPalette() {
+            if (!state.hasImage) return;
+            const maxSampleDim = 120;
+            const scale = Math.min(1, maxSampleDim / Math.max(els.mainCanvas.width, els.mainCanvas.height));
+            const sw = Math.max(1, Math.round(els.mainCanvas.width * scale));
+            const sh = Math.max(1, Math.round(els.mainCanvas.height * scale));
+
+            const off = document.createElement('canvas');
+            off.width = sw;
+            off.height = sh;
+            const offCtx = off.getContext('2d');
+            offCtx.drawImage(els.mainCanvas, 0, 0, sw, sh);
+            const data = offCtx.getImageData(0, 0, sw, sh).data;
+
+            const opaquePixels = [];
+            const allPixels = [];
+            for (let i = 0; i < data.length; i += 4) {
+                const rgb = [data[i], data[i + 1], data[i + 2]];
+                allPixels.push(rgb);
+                if (data[i + 3] >= 128) opaquePixels.push(rgb);
+            }
+
+            const count = Number(els.paletteCount.value) || 8;
+            const sourcePixels = opaquePixels.length ? opaquePixels : allPixels;
+            state.palette = medianCutQuantize(sourcePixels, count);
+            renderPalette();
+        }
+
+        async function copyValue(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                window.BangUtils.UIManager.showToast(`Copied ${text}`, 'success');
+            } catch {
+                window.BangUtils.UIManager.showToast('Clipboard copy failed.', 'error');
+            }
+        }
+
+        function renderPalette() {
+            els.paletteGrid.textContent = '';
+            state.palette.forEach((color, idx) => {
+                const card = document.createElement('div');
+                card.className = 'rounded-2xl border border-gray-200 bg-gray-50 overflow-hidden shadow-xs hover:shadow-md transition-shadow';
+
+                const swatch = document.createElement('button');
+                swatch.type = 'button';
+                swatch.className = 'w-full h-20 block cursor-pointer relative group';
+                swatch.style.backgroundColor = color.hex;
+                swatch.title = `Select ${color.hex}`;
+                swatch.addEventListener('click', () => setPickedColor(color.r, color.g, color.b, true));
+
+                const badge = document.createElement('span');
+                badge.className = 'absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/55 text-white text-[10px] font-mono';
+                badge.textContent = `#${idx + 1}`;
+                swatch.appendChild(badge);
+                card.appendChild(swatch);
+
+                const body = document.createElement('div');
+                body.className = 'p-3 space-y-1.5';
+
+                [
+                    { label: 'HEX', val: color.hex },
+                    { label: 'RGB', val: color.rgb },
+                    { label: 'HSL', val: color.hsl },
+                ].forEach(entry => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'w-full flex items-center justify-between text-[11px] px-2 py-1 rounded-lg hover:bg-white transition-colors text-left';
+                    btn.addEventListener('click', () => copyValue(entry.val));
+
+                    const lSpan = document.createElement('span');
+                    lSpan.className = 'text-gray-400 font-semibold mr-2';
+                    lSpan.textContent = entry.label;
+
+                    const vSpan = document.createElement('span');
+                    vSpan.className = 'font-mono text-gray-800 truncate';
+                    vSpan.textContent = entry.val;
+
+                    btn.appendChild(lSpan);
+                    btn.appendChild(vSpan);
+                    body.appendChild(btn);
+                });
+
+                card.appendChild(body);
+                els.paletteGrid.appendChild(card);
+            });
+            els.palettePanel.classList.remove('hidden');
+        }
+
+        function getCanvasCoords(clientX, clientY) {
+            const rect = els.mainCanvas.getBoundingClientRect();
+            const x = Math.min(els.mainCanvas.width - 1, Math.max(0, Math.floor(((clientX - rect.left) / rect.width) * els.mainCanvas.width)));
+            const y = Math.min(els.mainCanvas.height - 1, Math.max(0, Math.floor(((clientY - rect.top) / rect.height) * els.mainCanvas.height)));
+            return { x, y };
+        }
+
+        function updateLoupe(clientX, clientY) {
+            if (!state.hasImage) return;
+            const { x, y } = getCanvasCoords(clientX, clientY);
+            const patch = mainCtx.getImageData(x - 5, y - 5, 11, 11).data;
+            const cell = 12;
+
+            loupeCtx.clearRect(0, 0, 132, 132);
+            for (let py = 0; py < 11; py++) {
+                for (let px = 0; px < 11; px++) {
+                    const idx = (py * 11 + px) * 4;
+                    const a = patch[idx + 3] / 255;
+                    loupeCtx.fillStyle = a > 0
+                        ? `rgba(${patch[idx]}, ${patch[idx + 1]}, ${patch[idx + 2]}, ${a})`
+                        : ((px + py) % 2 === 0 ? '#374151' : '#1f2937');
+                    loupeCtx.fillRect(px * cell, py * cell, cell, cell);
+                }
+            }
+
+            // Center crosshair pixel outline
+            loupeCtx.strokeStyle = '#ffffff';
+            loupeCtx.lineWidth = 2;
+            loupeCtx.strokeRect(5 * cell + 1, 5 * cell + 1, cell - 2, cell - 2);
+            loupeCtx.strokeStyle = '#000000';
+            loupeCtx.lineWidth = 1;
+            loupeCtx.strokeRect(5 * cell, 5 * cell, cell, cell);
+
+            const centerIdx = (5 * 11 + 5) * 4;
+            const r = patch[centerIdx];
+            const g = patch[centerIdx + 1];
+            const b = patch[centerIdx + 2];
+            const hex = rgbToHex(r, g, b);
+
+            els.loupeSwatch.style.backgroundColor = hex;
+            els.loupeHex.textContent = hex;
+            els.cursorCoords.textContent = `x: ${x}, y: ${y} · ${hex}`;
+
+            // Position loupe inside stage
+            const stageRect = els.canvasStage.getBoundingClientRect();
+            const boxW = 148;
+            const boxH = 168;
+            let left = clientX - stageRect.left + 18;
+            let top = clientY - stageRect.top + 18;
+            if (left + boxW > stageRect.width) left = clientX - stageRect.left - boxW - 18;
+            if (top + boxH > stageRect.height) top = clientY - stageRect.top - boxH - 18;
+            els.loupeBox.style.left = `${Math.max(8, left)}px`;
+            els.loupeBox.style.top = `${Math.max(8, top)}px`;
+            els.loupeBox.classList.remove('hidden');
+
+            return { r, g, b };
+        }
+
+        function loadFile(files) {
+            const file = Array.from(files).find(f => f.type.startsWith('image/'));
+            if (!file) {
+                window.BangUtils.UIManager.showToast('Please select a valid image file.', 'warning');
+                return;
+            }
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+                els.mainCanvas.width = img.naturalWidth;
+                els.mainCanvas.height = img.naturalHeight;
+                mainCtx.clearRect(0, 0, els.mainCanvas.width, els.mainCanvas.height);
+                mainCtx.drawImage(img, 0, 0);
+                state.hasImage = true;
+                els.workspace.classList.remove('hidden');
+                extractPalette();
+                if (state.palette.length) {
+                    const top = state.palette[0];
+                    setPickedColor(top.r, top.g, top.b, false);
+                }
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                window.BangUtils.UIManager.showToast('Could not load image.', 'error');
+            };
+            img.src = url;
+        }
+
+        async function openScreenEyeDropper() {
+            if (!('EyeDropper' in window)) return;
+            try {
+                const dropper = new window.EyeDropper();
+                const res = await dropper.open();
+                const { r, g, b } = hexToRgb(res.sRGBHex);
+                setPickedColor(r, g, b, true);
+                els.workspace.classList.remove('hidden');
+                window.BangUtils.UIManager.showToast(`Picked ${res.sRGBHex.toUpperCase()}`, 'success');
+            } catch {
+                // User cancelled EyeDropper
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const { UIManager } = window.BangUtils;
+            UIManager.setupDropZone('drop-zone', 'file-input', loadFile, 'pink');
+            UIManager.setupPasteImage(loadFile);
+
+            if ('EyeDropper' in window) {
+                els.eyedropperBtn.classList.remove('hidden');
+                els.eyedropperBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    openScreenEyeDropper();
+                });
+            }
+
+            els.mainCanvas.addEventListener('mousemove', e => updateLoupe(e.clientX, e.clientY));
+            els.mainCanvas.addEventListener('mouseleave', () => {
+                els.loupeBox.classList.add('hidden');
+            });
+            els.mainCanvas.addEventListener('click', e => {
+                const pixel = updateLoupe(e.clientX, e.clientY);
+                if (pixel) {
+                    setPickedColor(pixel.r, pixel.g, pixel.b, true);
+                    UIManager.showToast(`Picked ${rgbToHex(pixel.r, pixel.g, pixel.b)}`, 'info');
+                }
+            });
+
+            document.querySelectorAll('.copy-format-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const fmt = btn.dataset.copyFormat;
+                    if (state.picked[fmt]) copyValue(state.picked[fmt]);
+                });
+            });
+
+            els.paletteCount.addEventListener('change', extractPalette);
+
+            els.copyCssBtn.addEventListener('click', () => {
+                if (!state.palette.length) return;
+                const lines = state.palette.map((c, idx) => `    --palette-${idx + 1}: ${c.hex};`);
+                copyValue(`:root {\n${lines.join('\n')}\n}`);
+            });
+
+            els.copyJsonBtn.addEventListener('click', () => {
+                if (!state.palette.length) return;
+                const payload = state.palette.map(c => ({ hex: c.hex, rgb: c.rgb, hsl: c.hsl }));
+                copyValue(JSON.stringify(payload, null, 2));
+            });
+        });
+    </script>
+</body>
+
+</html>

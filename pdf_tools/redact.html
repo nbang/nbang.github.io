@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-2QJTEKK89H"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+            dataLayer.push(arguments);
+        }
+        gtag("js", new Date());
+        gtag("config", "G-2QJTEKK89H");
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>True Redact PDF - Bang's Tools</title>
+    <meta name="description" content="Permanently redact sensitive areas in PDFs by rasterizing redacted pages locally in your browser." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body { font-family: "Inter", sans-serif; }
+        h1, h2, h3, h4, h5, h6 { font-family: "Outfit", sans-serif; }
+    </style>
+</head>
+
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 min-h-screen flex flex-col relative overflow-x-hidden"
+    data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="red" data-nav-title="True Redact PDF">
+
+    <!-- Dynamic background -->
+    <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
+        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 dark:bg-red-900/20 blur-[100px]"></div>
+        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 dark:bg-orange-900/20 blur-[100px]"></div>
+    </div>
+
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-6xl">
+
+        <!-- Hero -->
+        <header class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-red-100 dark:bg-red-900/40 rounded-2xl mb-4">
+                <i class="fa-solid fa-user-secret text-3xl text-red-600 dark:text-red-400"></i>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900 dark:text-gray-100 mb-3">True Redact PDF</h1>
+            <p class="text-lg text-gray-500 dark:text-gray-400 max-w-2xl mx-auto">
+                Draw redaction boxes over sensitive information. Redacted pages are permanently flattened at 2× resolution so underlying text cannot be recovered.
+            </p>
+        </header>
+
+        <!-- Upload Area -->
+        <section id="uploadSection" class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl border border-white/50 dark:border-gray-700/50 shadow-sm p-8 mb-6 max-w-4xl mx-auto">
+            <div id="dropZone" class="border-2 border-dashed border-red-300 dark:border-red-700/60 rounded-2xl p-10 text-center cursor-pointer hover:border-red-500 hover:bg-red-50/30 dark:hover:bg-red-900/10 transition-all group">
+                <div class="w-16 h-16 bg-red-50 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-file-shield text-3xl text-red-600 dark:text-red-400"></i>
+                </div>
+                <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Select a PDF to redact</h2>
+                <p class="text-gray-500 dark:text-gray-400 text-sm mb-5">Drag &amp; drop your PDF here, or click to browse</p>
+                <button type="button" class="px-6 py-3 bg-red-600 text-white font-semibold rounded-xl hover:bg-red-700 transition-colors inline-flex items-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-plus"></i>
+                    Select PDF
+                </button>
+                <input id="fileInput" type="file" accept=".pdf,application/pdf" class="hidden" />
+            </div>
+        </section>
+
+        <!-- Workspace Section -->
+        <section id="workspaceSection" class="hidden space-y-6">
+            <!-- Top Toolbar -->
+            <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl border border-white/50 dark:border-gray-700/50 shadow-sm p-5">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-900/30 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-file-pdf text-lg text-red-600 dark:text-red-400"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 id="fileName" class="font-bold text-gray-900 dark:text-gray-100 truncate text-sm sm:text-base">document.pdf</h2>
+                            <p id="fileMeta" class="text-xs text-gray-500 dark:text-gray-400"></p>
+                        </div>
+                    </div>
+
+                    <!-- Page Navigation -->
+                    <div class="flex items-center gap-2">
+                        <button id="prevPageBtn" type="button" class="px-3 py-2 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-sm font-medium transition-colors disabled:opacity-40">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <span id="pageIndicator" class="px-3 py-1.5 text-sm font-semibold text-gray-700 dark:text-gray-200 tabular-nums">Page 1 / 1</span>
+                        <button id="nextPageBtn" type="button" class="px-3 py-2 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-sm font-medium transition-colors disabled:opacity-40">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+
+                    <button id="clearFileBtn" type="button" class="px-4 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-colors">
+                        <i class="fa-solid fa-xmark mr-1"></i> Change File
+                    </button>
+                </div>
+
+                <!-- Drawing Tools -->
+                <div class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Redaction Color:</span>
+                        <div class="flex items-center gap-2" id="colorPalette">
+                            <button type="button" data-color="#000000" class="color-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-red-500 bg-gray-900 text-white text-xs font-semibold">
+                                <span class="w-3 h-3 rounded-full bg-black border border-white/40 inline-block"></span>
+                                Black
+                            </button>
+                            <button type="button" data-color="#FFFFFF" class="color-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-gray-200 dark:border-gray-600 bg-white text-gray-800 text-xs font-semibold">
+                                <span class="w-3 h-3 rounded-full bg-white border border-gray-400 inline-block"></span>
+                                White
+                            </button>
+                            <button type="button" data-color="#4B5563" class="color-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-gray-200 dark:border-gray-600 bg-gray-600 text-white text-xs font-semibold">
+                                <span class="w-3 h-3 rounded-full bg-gray-600 border border-white/40 inline-block"></span>
+                                Gray
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="pageBoxCount" class="text-xs font-medium px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                            0 boxes on page
+                        </span>
+                        <button id="undoBtn" type="button" class="px-3.5 py-2 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-xs font-semibold transition-colors inline-flex items-center gap-1.5 disabled:opacity-40">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            Undo
+                        </button>
+                        <button id="clearPageBtn" type="button" class="px-3.5 py-2 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-red-100 dark:hover:bg-red-900/40 hover:text-red-700 dark:hover:text-red-300 text-xs font-semibold transition-colors inline-flex items-center gap-1.5 disabled:opacity-40">
+                            <i class="fa-solid fa-eraser"></i>
+                            Clear Page
+                        </button>
+                        <button id="exportBtn" type="button" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold shadow-sm transition-colors inline-flex items-center gap-2">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            Apply &amp; Download PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Export Summary Banner -->
+            <div id="exportSummary" class="hidden bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800/50 rounded-2xl p-4 text-sm text-green-900 dark:text-green-200"></div>
+
+            <!-- Main Canvas + Sidebar -->
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+                <!-- Interactive Canvas Area -->
+                <div class="lg:col-span-3 bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl border border-white/50 dark:border-gray-700/50 shadow-sm p-4 sm:p-6">
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-mouse-pointer text-red-500"></i>
+                        <span>Click and drag directly on the page to draw opaque redaction rectangles.</span>
+                    </p>
+                    <div class="flex justify-center overflow-auto bg-gray-100 dark:bg-gray-900/80 rounded-2xl p-3 sm:p-4 border border-gray-200 dark:border-gray-700">
+                        <div id="canvasStage" class="relative inline-block shadow-lg bg-white select-none">
+                            <canvas id="pdfCanvas" class="block max-w-full h-auto"></canvas>
+                            <canvas id="overlayCanvas" class="absolute inset-0 w-full h-full cursor-crosshair touch-none"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Redaction Overview Sidebar -->
+                <aside class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl border border-white/50 dark:border-gray-700/50 shadow-sm p-5 space-y-4">
+                    <div>
+                        <h3 class="font-bold text-gray-900 dark:text-gray-100 text-base">Redaction Summary</h3>
+                        <p id="totalRedactionCount" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">0 boxes across 0 pages</p>
+                    </div>
+
+                    <div id="redactedPagesList" class="space-y-2 max-h-80 overflow-y-auto">
+                        <p class="text-xs text-gray-400 dark:text-gray-500 italic">No redactions drawn yet.</p>
+                    </div>
+
+                    <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200/70 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-200 space-y-1">
+                        <p class="font-semibold"><i class="fa-solid fa-lock mr-1"></i> True Redaction Guarantee</p>
+                        <p>Pages with boxes are rasterized at 2× scale with solid boxes burned into pixels. Unredacted pages remain vector-lossless.</p>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-center py-8 text-gray-500 dark:text-gray-400 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+        <div class="mt-1 text-xs text-gray-400 dark:text-gray-500">Your files are processed locally in your browser.</div>
+        <div class="mt-2">
+            Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 dark:hover:text-gray-200 transition-colors font-medium">bangndd@gmail.com</a>
+        </div>
+    </footer>
+
+    <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
+    <script src="utils/pdf-libs.js"></script>
+    <script src="utils/ui-manager.js"></script>
+    <script>
+        let selectedFile = null;
+        let pdfBytes = null;
+        let pdfjsDoc = null;
+        let totalPages = 0;
+        let currentPage = 1;
+        let activeColor = '#000000';
+        const redactions = new Map(); // pageNum -> Array<{ x, y, w, h, color }> (normalized 0..1)
+
+        let isDrawing = false;
+        let dragStart = null;
+        let dragCurrent = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            UIManager.setupDropZone('dropZone', 'fileInput', handleFiles);
+            PDFGlobals.loadStandardLib();
+
+            document.getElementById('clearFileBtn').addEventListener('click', resetTool);
+            document.getElementById('prevPageBtn').addEventListener('click', () => goToPage(currentPage - 1));
+            document.getElementById('nextPageBtn').addEventListener('click', () => goToPage(currentPage + 1));
+            document.getElementById('undoBtn').addEventListener('click', undoLastBox);
+            document.getElementById('clearPageBtn').addEventListener('click', clearPageBoxes);
+            document.getElementById('exportBtn').addEventListener('click', exportRedactedPdf);
+
+            document.querySelectorAll('.color-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    activeColor = btn.dataset.color || '#000000';
+                    document.querySelectorAll('.color-btn').forEach(b => {
+                        const selected = b === btn;
+                        b.classList.toggle('border-red-500', selected);
+                        b.classList.toggle('border-gray-200', !selected);
+                        b.classList.toggle('dark:border-gray-600', !selected);
+                    });
+                });
+            });
+
+            setupOverlayDrawing();
+        });
+
+        async function handleFiles(files) {
+            if (!files || !files.length) return;
+            const file = files[0];
+            if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                UIManager.showToast('Please select a PDF file.', 'error');
+                return;
+            }
+
+            try {
+                UIManager.showLoading('Loading PDF...');
+                const buf = await file.arrayBuffer();
+                const loadingTask = await PDFGlobals.getDocument(new Uint8Array(buf.slice(0)));
+                const doc = await loadingTask.promise;
+
+                if (pdfjsDoc) {
+                    try { await pdfjsDoc.destroy(); } catch { /* ignore */ }
+                }
+
+                selectedFile = file;
+                pdfBytes = buf;
+                pdfjsDoc = doc;
+                totalPages = doc.numPages;
+                currentPage = 1;
+                redactions.clear();
+
+                document.getElementById('fileName').textContent = file.name;
+                document.getElementById('fileMeta').textContent = `${totalPages} page${totalPages === 1 ? '' : 's'} • ${PDFGlobals.formatBytes(file.size)}`;
+                document.getElementById('uploadSection').classList.add('hidden');
+                document.getElementById('workspaceSection').classList.remove('hidden');
+                document.getElementById('exportSummary').classList.add('hidden');
+
+                await renderCurrentPage();
+                updateSummaryPanel();
+            } catch (err) {
+                console.error(err);
+                UIManager.showToast(PDFGlobals.formatPdfError(err, file.name), 'error');
+            } finally {
+                UIManager.hideLoading();
+            }
+        }
+
+        function resetTool() {
+            if (pdfjsDoc) {
+                try { pdfjsDoc.destroy(); } catch { /* ignore */ }
+            }
+            selectedFile = null;
+            pdfBytes = null;
+            pdfjsDoc = null;
+            totalPages = 0;
+            currentPage = 1;
+            redactions.clear();
+            document.getElementById('fileInput').value = '';
+            document.getElementById('workspaceSection').classList.add('hidden');
+            document.getElementById('uploadSection').classList.remove('hidden');
+            document.getElementById('exportSummary').classList.add('hidden');
+        }
+
+        async function goToPage(pageNum) {
+            if (!pdfjsDoc || pageNum < 1 || pageNum > totalPages || pageNum === currentPage) return;
+            currentPage = pageNum;
+            await renderCurrentPage();
+            updateSummaryPanel();
+        }
+
+        async function renderCurrentPage() {
+            if (!pdfjsDoc) return;
+            const page = await pdfjsDoc.getPage(currentPage);
+            const baseVp = page.getViewport({ scale: 1 });
+            const targetScale = Math.min(2.0, Math.max(1.0, 820 / Math.max(1, baseVp.width)));
+            const viewport = page.getViewport({ scale: targetScale });
+
+            const pdfCanvas = document.getElementById('pdfCanvas');
+            const overlayCanvas = document.getElementById('overlayCanvas');
+            pdfCanvas.width = Math.floor(viewport.width);
+            pdfCanvas.height = Math.floor(viewport.height);
+            overlayCanvas.width = pdfCanvas.width;
+            overlayCanvas.height = pdfCanvas.height;
+
+            const ctx = pdfCanvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, pdfCanvas.width, pdfCanvas.height);
+            await page.render({ canvasContext: ctx, viewport }).promise;
+
+            document.getElementById('pageIndicator').textContent = `Page ${currentPage} / ${totalPages}`;
+            document.getElementById('prevPageBtn').disabled = currentPage <= 1;
+            document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
+
+            drawOverlay();
+        }
+
+        function getNormalizedPos(overlay, clientX, clientY) {
+            const rect = overlay.getBoundingClientRect();
+            const x = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+            const y = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
+            return { x, y };
+        }
+
+        function setupOverlayDrawing() {
+            const overlay = document.getElementById('overlayCanvas');
+
+            overlay.addEventListener('pointerdown', e => {
+                if (!pdfjsDoc || e.button !== 0) return;
+                e.preventDefault();
+                overlay.setPointerCapture(e.pointerId);
+                isDrawing = true;
+                dragStart = getNormalizedPos(overlay, e.clientX, e.clientY);
+                dragCurrent = dragStart;
+                drawOverlay();
+            });
+
+            overlay.addEventListener('pointermove', e => {
+                if (!isDrawing) return;
+                dragCurrent = getNormalizedPos(overlay, e.clientX, e.clientY);
+                drawOverlay();
+            });
+
+            const finishDraw = e => {
+                if (!isDrawing) return;
+                isDrawing = false;
+                if (overlay.hasPointerCapture(e.pointerId)) {
+                    overlay.releasePointerCapture(e.pointerId);
+                }
+                const end = getNormalizedPos(overlay, e.clientX, e.clientY);
+                const x = Math.min(dragStart.x, end.x);
+                const y = Math.min(dragStart.y, end.y);
+                const w = Math.abs(end.x - dragStart.x);
+                const h = Math.abs(end.y - dragStart.y);
+
+                const rect = overlay.getBoundingClientRect();
+                if (w * rect.width >= 4 && h * rect.height >= 4) {
+                    const list = redactions.get(currentPage) || [];
+                    list.push({ x, y, w, h, color: activeColor });
+                    redactions.set(currentPage, list);
+                }
+                dragStart = null;
+                dragCurrent = null;
+                drawOverlay();
+                updateSummaryPanel();
+            };
+
+            overlay.addEventListener('pointerup', finishDraw);
+            overlay.addEventListener('pointercancel', finishDraw);
+        }
+
+        function drawOverlay() {
+            const overlay = document.getElementById('overlayCanvas');
+            const ctx = overlay.getContext('2d');
+            const cw = overlay.width;
+            const ch = overlay.height;
+            ctx.clearRect(0, 0, cw, ch);
+
+            const boxes = redactions.get(currentPage) || [];
+            for (const box of boxes) {
+                ctx.save();
+                ctx.fillStyle = box.color;
+                ctx.fillRect(box.x * cw, box.y * ch, box.w * cw, box.h * ch);
+                ctx.strokeStyle = box.color === '#FFFFFF' ? '#ef4444' : 'rgba(239, 68, 68, 0.85)';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(box.x * cw, box.y * ch, box.w * cw, box.h * ch);
+                ctx.restore();
+            }
+
+            if (isDrawing && dragStart && dragCurrent) {
+                const x = Math.min(dragStart.x, dragCurrent.x) * cw;
+                const y = Math.min(dragStart.y, dragCurrent.y) * ch;
+                const w = Math.abs(dragCurrent.x - dragStart.x) * cw;
+                const h = Math.abs(dragCurrent.y - dragStart.y) * ch;
+                ctx.save();
+                ctx.fillStyle = activeColor;
+                ctx.globalAlpha = 0.7;
+                ctx.fillRect(x, y, w, h);
+                ctx.globalAlpha = 1;
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 4]);
+                ctx.strokeRect(x, y, w, h);
+                ctx.restore();
+            }
+
+            document.getElementById('pageBoxCount').textContent = `${boxes.length} box${boxes.length === 1 ? '' : 'es'} on page`;
+            document.getElementById('undoBtn').disabled = boxes.length === 0;
+            document.getElementById('clearPageBtn').disabled = boxes.length === 0;
+        }
+
+        function undoLastBox() {
+            const boxes = redactions.get(currentPage);
+            if (!boxes || !boxes.length) return;
+            boxes.pop();
+            if (!boxes.length) redactions.delete(currentPage);
+            drawOverlay();
+            updateSummaryPanel();
+        }
+
+        function clearPageBoxes() {
+            if (!redactions.has(currentPage)) return;
+            redactions.delete(currentPage);
+            drawOverlay();
+            updateSummaryPanel();
+        }
+
+        function updateSummaryPanel() {
+            const listEl = document.getElementById('redactedPagesList');
+            listEl.textContent = '';
+
+            let totalBoxes = 0;
+            const pageEntries = [];
+            for (let p = 1; p <= totalPages; p++) {
+                const boxes = redactions.get(p);
+                if (boxes && boxes.length > 0) {
+                    totalBoxes += boxes.length;
+                    pageEntries.push({ page: p, count: boxes.length });
+                }
+            }
+
+            document.getElementById('totalRedactionCount').textContent =
+                `${totalBoxes} box${totalBoxes === 1 ? '' : 'es'} across ${pageEntries.length} page${pageEntries.length === 1 ? '' : 's'}`;
+
+            if (!pageEntries.length) {
+                const empty = document.createElement('p');
+                empty.className = 'text-xs text-gray-400 dark:text-gray-500 italic';
+                empty.textContent = 'No redactions drawn yet.';
+                listEl.appendChild(empty);
+                return;
+            }
+
+            for (const entry of pageEntries) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const active = entry.page === currentPage;
+                btn.className = `w-full px-3 py-2 rounded-xl text-left text-xs font-medium flex items-center justify-between transition-colors ${
+                    active
+                        ? 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800'
+                        : 'bg-gray-50 dark:bg-gray-900/50 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                }`;
+                const label = document.createElement('span');
+                label.textContent = `Page ${entry.page}`;
+                const badge = document.createElement('span');
+                badge.className = 'px-2 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-bold';
+                badge.textContent = String(entry.count);
+                btn.appendChild(label);
+                btn.appendChild(badge);
+                btn.addEventListener('click', () => goToPage(entry.page));
+                listEl.appendChild(btn);
+            }
+        }
+
+        async function exportRedactedPdf() {
+            if (!pdfBytes || !pdfjsDoc) return;
+
+            let anyRedaction = false;
+            for (const boxes of redactions.values()) {
+                if (boxes.length > 0) {
+                    anyRedaction = true;
+                    break;
+                }
+            }
+            if (!anyRedaction) {
+                UIManager.showToast('Draw at least one redaction rectangle before exporting.', 'warning');
+                return;
+            }
+
+            UIManager.showLoading('Permanently redacting PDF...');
+            try {
+                const ok = await PDFGlobals.loadStandardLib();
+                if (!ok) return;
+
+                const { PDFDocument } = window.PDFLib;
+                const srcPdf = await PDFDocument.load(pdfBytes);
+                const outPdf = await PDFDocument.create();
+
+                const rasterizedPages = [];
+                const losslessPages = [];
+
+                const workCanvas = document.createElement('canvas');
+                const workCtx = workCanvas.getContext('2d');
+
+                for (let p = 1; p <= totalPages; p++) {
+                    const boxes = redactions.get(p);
+                    if (boxes && boxes.length > 0) {
+                        UIManager.showLoading(`Rasterizing & redacting page ${p} of ${totalPages}...`);
+                        const jsPage = await pdfjsDoc.getPage(p);
+                        const vp1 = jsPage.getViewport({ scale: 1 });
+                        const maxDim = Math.max(vp1.width, vp1.height, 1);
+                        const exportScale = Math.min(2, 4096 / maxDim);
+                        const vpExport = jsPage.getViewport({ scale: exportScale });
+
+                        workCanvas.width = Math.max(1, Math.floor(vpExport.width));
+                        workCanvas.height = Math.max(1, Math.floor(vpExport.height));
+
+                        workCtx.fillStyle = '#ffffff';
+                        workCtx.fillRect(0, 0, workCanvas.width, workCanvas.height);
+                        await jsPage.render({ canvasContext: workCtx, viewport: vpExport }).promise;
+
+                        // Burn opaque redaction boxes directly onto the rasterized canvas
+                        for (const box of boxes) {
+                            workCtx.fillStyle = box.color;
+                            workCtx.fillRect(
+                                box.x * workCanvas.width,
+                                box.y * workCanvas.height,
+                                box.w * workCanvas.width,
+                                box.h * workCanvas.height
+                            );
+                        }
+
+                        const pngBlob = await new Promise((resolve, reject) => {
+                            workCanvas.toBlob(b => (b ? resolve(b) : reject(new Error('Failed to encode redacted page'))), 'image/png');
+                        });
+                        const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+                        const embedded = await outPdf.embedPng(pngBytes);
+
+                        const outPage = outPdf.addPage([vp1.width, vp1.height]);
+                        outPage.drawImage(embedded, {
+                            x: 0,
+                            y: 0,
+                            width: vp1.width,
+                            height: vp1.height,
+                        });
+                        rasterizedPages.push(p);
+                    } else {
+                        const [copied] = await outPdf.copyPages(srcPdf, [p - 1]);
+                        outPdf.addPage(copied);
+                        losslessPages.push(p);
+                    }
+                }
+
+                const outBytes = await outPdf.save({ useObjectStreams: true });
+                const base = (selectedFile?.name || 'document.pdf').replace(/\.pdf$/i, '');
+                window.BangUtils.downloadBlob(outBytes, `redacted_${base}.pdf`, 'application/pdf');
+
+                const summaryEl = document.getElementById('exportSummary');
+                summaryEl.textContent = '';
+                const title = document.createElement('p');
+                title.className = 'font-bold mb-1';
+                title.textContent = 'Redacted PDF downloaded!';
+                const detail1 = document.createElement('p');
+                detail1.textContent = `Permanently rasterized & redacted pages (${rasterizedPages.length}): ${rasterizedPages.join(', ')}`;
+                const detail2 = document.createElement('p');
+                detail2.textContent = losslessPages.length
+                    ? `Losslessly copied unchanged pages (${losslessPages.length}): ${losslessPages.join(', ')}`
+                    : 'All pages were rasterized & redacted.';
+                summaryEl.appendChild(title);
+                summaryEl.appendChild(detail1);
+                summaryEl.appendChild(detail2);
+                summaryEl.classList.remove('hidden');
+
+                UIManager.showToast('Redacted PDF exported!', 'success');
+            } catch (err) {
+                console.error(err);
+                UIManager.showToast(PDFGlobals.formatPdfError(err), 'error');
+            } finally {
+                UIManager.hideLoading();
+            }
+        }
+    </script>
+</body>
+
+</html>

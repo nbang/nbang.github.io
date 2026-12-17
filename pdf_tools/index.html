@@ -14,7 +14,7 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Free online PDF tools to merge, split, compress, convert, rotate, unlock and watermark PDFs." />
+    <meta name="description" content="Free client-side PDF tools: merge, split, compress, convert, OCR, redact, crop, edit, sign, protect, unlock, metadata, and AI summarize." />
     <title>PDF Tools - Bang's Tools</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -29,199 +29,310 @@
             font-family: "Outfit", sans-serif;
         }
     </style>
-    <!-- Font Awesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
-    <!-- Dynamic background matching main site -->
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden"
+    data-nav-back="../index.html" data-nav-back-label="All Tools" data-nav-accent="red">
     <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
         <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 blur-[100px]"></div>
         <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 blur-[100px]"></div>
     </div>
 
-    <main class="flex-grow container mx-auto px-4 py-12 max-w-6xl">
-        <header class="text-center mb-12 animate-[fadeIn_0.6s_ease-out] relative">
-            <a href="../index.html" class="absolute left-0 top-0 text-gray-400 hover:text-gray-600 transition-colors">
-                <i class="fa-solid fa-arrow-left text-xl"></i>
-            </a>
+    <main class="flex-grow container mx-auto px-4 py-10 max-w-6xl">
+        <header class="text-center mb-10 animate-[fadeIn_0.6s_ease-out]">
             <h1 class="text-4xl md:text-5xl font-extrabold mb-4 pb-2 tracking-tight bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent">
                 PDF Tools
             </h1>
-            <p class="text-xl text-gray-500">Every tool you need to work with PDFs in one place.</p>
+            <p class="text-xl text-gray-500">Every tool you need to organize, convert, edit, secure, and analyze PDFs locally.</p>
         </header>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            <!-- Optimize Tools -->
-            <a href="merge.html"
-                class="group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.7s_ease-out]">
+        <div class="max-w-3xl mx-auto mb-8 space-y-4">
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+                <label for="toolSearch" class="sr-only">Search PDF tools</label>
+                <input id="toolSearch" type="text" placeholder="Search PDF tools (e.g. merge, ocr, redact, crop, sign)..."
+                    class="w-full pl-11 pr-4 py-3 rounded-2xl bg-white/80 backdrop-blur-xl border border-white/50 shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 text-gray-700 placeholder-gray-400 transition-all" />
+            </div>
+            <div id="categoryTabs" class="flex gap-2 overflow-x-auto pb-1 justify-start sm:justify-center">
+                <button type="button" data-cat="all" class="cat-tab px-4 py-1.5 rounded-full text-sm font-medium bg-red-600 text-white shadow-sm whitespace-nowrap transition-all">All</button>
+                <button type="button" data-cat="organize" class="cat-tab px-4 py-1.5 rounded-full text-sm font-medium bg-white/80 text-gray-600 hover:bg-white border border-white/50 whitespace-nowrap transition-all">Organize</button>
+                <button type="button" data-cat="optimize" class="cat-tab px-4 py-1.5 rounded-full text-sm font-medium bg-white/80 text-gray-600 hover:bg-white border border-white/50 whitespace-nowrap transition-all">Optimize</button>
+                <button type="button" data-cat="convert" class="cat-tab px-4 py-1.5 rounded-full text-sm font-medium bg-white/80 text-gray-600 hover:bg-white border border-white/50 whitespace-nowrap transition-all">Convert</button>
+                <button type="button" data-cat="edit" class="cat-tab px-4 py-1.5 rounded-full text-sm font-medium bg-white/80 text-gray-600 hover:bg-white border border-white/50 whitespace-nowrap transition-all">Edit &amp; Sign</button>
+                <button type="button" data-cat="security" class="cat-tab px-4 py-1.5 rounded-full text-sm font-medium bg-white/80 text-gray-600 hover:bg-white border border-white/50 whitespace-nowrap transition-all">Security</button>
+                <button type="button" data-cat="ai" class="cat-tab px-4 py-1.5 rounded-full text-sm font-medium bg-white/80 text-gray-600 hover:bg-white border border-white/50 whitespace-nowrap transition-all">AI &amp; Scan</button>
+            </div>
+        </div>
+
+        <div id="toolsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <a href="merge.html" data-cat="organize" data-keywords="combine join reorder drag drop"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
                 <div class="w-16 h-16 mx-auto mb-4 bg-red-50 rounded-full flex items-center justify-center group-hover:bg-red-100 transition-colors">
                     <i class="fa-solid fa-object-group text-2xl text-red-600"></i>
                 </div>
                 <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-red-600 transition-colors">Merge PDF</h3>
-                <p class="text-sm text-gray-500">Combine PDFs in the order you want with the easiest PDF merger available.</p>
+                <p class="text-sm text-gray-500">Combine multiple PDFs in any order with drag-and-drop sorting and page counts.</p>
             </a>
 
-            <a href="split.html"
-                class="group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.7s_ease-out]">
+            <a href="split.html" data-cat="organize" data-keywords="extract pages range chunks zip"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
                 <div class="w-16 h-16 mx-auto mb-4 bg-red-50 rounded-full flex items-center justify-center group-hover:bg-red-100 transition-colors">
                     <i class="fa-solid fa-scissors text-2xl text-red-600"></i>
                 </div>
                 <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-red-600 transition-colors">Split PDF</h3>
-                <p class="text-sm text-gray-500">Separate one page or a whole set for easy conversion into independent PDF files.</p>
+                <p class="text-sm text-gray-500">Pick pages visually, extract custom ranges, split by interval, or export every page.</p>
             </a>
 
-            <a href="compress.html"
-                class="group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.7s_ease-out]">
-                <div class="w-16 h-16 mx-auto mb-4 bg-red-50 rounded-full flex items-center justify-center group-hover:bg-red-100 transition-colors">
-                    <i class="fa-solid fa-compress text-2xl text-red-600"></i>
-                </div>
-                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-red-600 transition-colors">Compress PDF</h3>
-                <p class="text-sm text-gray-500">Reduce file size while optimizing for maximal PDF quality.</p>
-            </a>
-
-            <!-- Convert To PDF -->
-            <a href="convert_to_pdf.html"
-                class="group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.8s_ease-out]">
-                <div class="w-16 h-16 mx-auto mb-4 bg-red-50 rounded-full flex items-center justify-center group-hover:bg-red-100 transition-colors">
-                    <i class="fa-solid fa-file-pdf text-2xl text-red-600"></i>
-                </div>
-                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-red-600 transition-colors">Convert to PDF</h3>
-                <p class="text-sm text-gray-500">Convert Word, Excel, PowerPoint, HTML, and Images to PDF instantly.</p>
-            </a>
-
-            <!-- Convert From PDF -->
-            <a href="pdf_to_image.html"
-                class="group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.9s_ease-out]">
-                <div class="w-16 h-16 mx-auto mb-4 bg-yellow-50 rounded-full flex items-center justify-center group-hover:bg-yellow-100 transition-colors">
-                    <i class="fa-solid fa-image text-2xl text-yellow-600"></i>
-                </div>
-                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-yellow-600 transition-colors">PDF to Image</h3>
-                <p class="text-sm text-gray-500">Convert each PDF page into an image. Choose from JPG or PNG format.</p>
-            </a>
-
-            <a href="pdf_to_word.html"
-                class="group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.9s_ease-out]">
-                <div class="w-16 h-16 mx-auto mb-4 bg-blue-50 rounded-full flex items-center justify-center group-hover:bg-blue-100 transition-colors">
-                    <i class="fa-solid fa-file-word text-2xl text-blue-600"></i>
-                </div>
-                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors">PDF to Word</h3>
-                <p class="text-sm text-gray-500">Convert your PDF to WORD documents with incredible accuracy.</p>
-            </a>
-
-
-
-            <!-- Adjust & Security -->
-            <a href="rotate.html"
-                class="group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_1.0s_ease-out]">
-                <div class="w-16 h-16 mx-auto mb-4 bg-purple-50 rounded-full flex items-center justify-center group-hover:bg-purple-100 transition-colors">
-                    <i class="fa-solid fa-rotate-right text-2xl text-purple-600"></i>
-                </div>
-                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-purple-600 transition-colors">Rotate PDF</h3>
-                <p class="text-sm text-gray-500">Rotate your PDFs the way you need them. You can even rotate multiple PDFs at once!</p>
-            </a>
-
-            <a href="page_numbers.html"
-                class="group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_1.0s_ease-out]">
-                <div class="w-16 h-16 mx-auto mb-4 bg-purple-50 rounded-full flex items-center justify-center group-hover:bg-purple-100 transition-colors">
-                    <i class="fa-solid fa-list-ol text-2xl text-purple-600"></i>
-                </div>
-                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-purple-600 transition-colors">Page Numbers</h3>
-                <p class="text-sm text-gray-500">Add page numbers into PDFs with ease. Choose your positions, dimensions, typography.</p>
-            </a>
-
-            <a href="watermark.html"
-                class="group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_1.0s_ease-out]">
-                <div class="w-16 h-16 mx-auto mb-4 bg-purple-50 rounded-full flex items-center justify-center group-hover:bg-purple-100 transition-colors">
-                    <i class="fa-solid fa-stamp text-2xl text-purple-600"></i>
-                </div>
-                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-purple-600 transition-colors">Watermark PDF</h3>
-                <p class="text-sm text-gray-500">Stamp an image or text over your PDF in seconds. Choose the typography, transparency and position.</p>
-            </a>
-
-            <a href="edit.html"
-                class="group relative block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_1.0s_ease-out]">
-                <span class="absolute top-3 right-3 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700">Coming Soon</span>
-                <div class="w-16 h-16 mx-auto mb-4 bg-purple-50 rounded-full flex items-center justify-center group-hover:bg-purple-100 transition-colors">
-                    <i class="fa-solid fa-pen-to-square text-2xl text-purple-600"></i>
-                </div>
-                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-purple-600 transition-colors">Edit PDF</h3>
-                <p class="text-sm text-gray-500">Add text, images, shapes or freehand annotations to a PDF document. Edit the size, font, and color of the added
-                    content.</p>
-            </a>
-
-            <a href="unlock.html"
-                class="group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_1.1s_ease-out]">
-                <div class="w-16 h-16 mx-auto mb-4 bg-gray-50 rounded-full flex items-center justify-center group-hover:bg-gray-100 transition-colors">
-                    <i class="fa-solid fa-unlock text-2xl text-gray-600"></i>
-                </div>
-                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-gray-600 transition-colors">Unlock PDF</h3>
-                <p class="text-sm text-gray-500">Remove PDF password security, giving you the freedom to use your PDFs as you want.</p>
-            </a>
-
-            <a href="protect.html"
-                class="group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_1.1s_ease-out]">
-                <div class="w-16 h-16 mx-auto mb-4 bg-gray-50 rounded-full flex items-center justify-center group-hover:bg-gray-100 transition-colors">
-                    <i class="fa-solid fa-lock text-2xl text-gray-600"></i>
-                </div>
-                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-gray-600 transition-colors">Protect PDF</h3>
-                <p class="text-sm text-gray-500">Protect PDF files with a password. Encrypt PDF documents to prevent unauthorized access.</p>
-            </a>
-
-            <a href="sign.html"
-                class="group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_1.1s_ease-out]">
-                <div class="w-16 h-16 mx-auto mb-4 bg-gray-50 rounded-full flex items-center justify-center group-hover:bg-gray-100 transition-colors">
-                    <i class="fa-solid fa-file-signature text-2xl text-gray-600"></i>
-                </div>
-                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-gray-600 transition-colors">Sign PDF</h3>
-                <p class="text-sm text-gray-500">Sign a document and request signatures. Draw your signature or sign PDF files.</p>
-            </a>
-
-            <!-- Advanced -->
-            <a href="organize.html"
-                class="group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_1.2s_ease-out]">
+            <a href="organize.html" data-cat="organize" data-keywords="reorder delete duplicate blank page thumbnails"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
                 <div class="w-16 h-16 mx-auto mb-4 bg-teal-50 rounded-full flex items-center justify-center group-hover:bg-teal-100 transition-colors">
                     <i class="fa-solid fa-sort text-2xl text-teal-600"></i>
                 </div>
                 <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-teal-600 transition-colors">Organize PDF</h3>
-                <p class="text-sm text-gray-500">Sort, add and delete PDF pages. Drag and drop the pages to reorder them.</p>
+                <p class="text-sm text-gray-500">Drag and drop page thumbnails to reorder, rotate, duplicate, delete, or add blank pages.</p>
             </a>
 
-            <a href="repair.html"
-                class="group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_1.2s_ease-out]">
+            <a href="rotate.html" data-cat="organize" data-keywords="orientation landscape portrait batch pages"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-purple-50 rounded-full flex items-center justify-center group-hover:bg-purple-100 transition-colors">
+                    <i class="fa-solid fa-rotate-right text-2xl text-purple-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-purple-600 transition-colors">Rotate PDF</h3>
+                <p class="text-sm text-gray-500">Rotate individual pages or entire PDFs in bulk with live visual thumbnails.</p>
+            </a>
+
+            <a href="crop.html" data-cat="organize" data-keywords="trim margins cropbox visual"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-orange-50 rounded-full flex items-center justify-center group-hover:bg-orange-100 transition-colors">
+                    <i class="fa-solid fa-crop-simple text-2xl text-orange-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-orange-600 transition-colors">Crop PDF</h3>
+                <p class="text-sm text-gray-500">Visually trim PDF page margins on single pages, all pages, or custom page ranges.</p>
+            </a>
+
+            <a href="compress.html" data-cat="optimize" data-keywords="reduce size shrink optimize dpi"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-red-50 rounded-full flex items-center justify-center group-hover:bg-red-100 transition-colors">
+                    <i class="fa-solid fa-compress text-2xl text-red-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-red-600 transition-colors">Compress PDF</h3>
+                <p class="text-sm text-gray-500">Reduce PDF file size using lossless stream packing or configurable raster compression.</p>
+            </a>
+
+            <a href="repair.html" data-cat="optimize" data-keywords="fix corrupt recover damaged"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
                 <div class="w-16 h-16 mx-auto mb-4 bg-teal-50 rounded-full flex items-center justify-center group-hover:bg-teal-100 transition-colors">
                     <i class="fa-solid fa-screwdriver-wrench text-2xl text-teal-600"></i>
                 </div>
                 <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-teal-600 transition-colors">Repair PDF</h3>
-                <p class="text-sm text-gray-500">Repair a damaged PDF and recover data from corrupt PDF. Fix PDF files with our Repair tool.</p>
+                <p class="text-sm text-gray-500">Rebuild damaged PDF cross-references and recover readable pages from corrupt files.</p>
             </a>
 
-            <a href="scan.html"
-                class="group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_1.2s_ease-out]">
+            <a href="flatten.html" data-cat="optimize" data-keywords="forms annotations rasterize lock"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-amber-50 rounded-full flex items-center justify-center group-hover:bg-amber-100 transition-colors">
+                    <i class="fa-solid fa-layer-group text-2xl text-amber-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-amber-600 transition-colors">Flatten PDF</h3>
+                <p class="text-sm text-gray-500">Flatten interactive form fields or rasterize annotations and layers into static pages.</p>
+            </a>
+
+            <a href="convert_to_pdf.html" data-cat="convert" data-keywords="docx word excel xlsx csv html print"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-red-50 rounded-full flex items-center justify-center group-hover:bg-red-100 transition-colors">
+                    <i class="fa-solid fa-file-pdf text-2xl text-red-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-red-600 transition-colors">Convert to PDF</h3>
+                <p class="text-sm text-gray-500">Preview and save Word (.docx), Excel (.xlsx, .csv), HTML, and images as PDF.</p>
+            </a>
+
+            <a href="images_to_pdf.html" data-cat="convert" data-keywords="jpg png webp gif photo album"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-rose-50 rounded-full flex items-center justify-center group-hover:bg-rose-100 transition-colors">
+                    <i class="fa-solid fa-images text-2xl text-rose-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-rose-600 transition-colors">Images to PDF</h3>
+                <p class="text-sm text-gray-500">Combine multiple JPG, PNG, WebP, or GIF images into a custom-sized PDF.</p>
+            </a>
+
+            <a href="pdf_to_image.html" data-cat="convert" data-keywords="jpg png webp render export zip"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-yellow-50 rounded-full flex items-center justify-center group-hover:bg-yellow-100 transition-colors">
+                    <i class="fa-solid fa-image text-2xl text-yellow-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-yellow-600 transition-colors">PDF to Image</h3>
+                <p class="text-sm text-gray-500">Render PDF pages to PNG, JPG, or WebP images with custom resolution and page ranges.</p>
+            </a>
+
+            <a href="pdf_to_word.html" data-cat="convert" data-keywords="docx text extract word"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-blue-50 rounded-full flex items-center justify-center group-hover:bg-blue-100 transition-colors">
+                    <i class="fa-solid fa-file-word text-2xl text-blue-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors">PDF to Word</h3>
+                <p class="text-sm text-gray-500">Extract selectable PDF text into an editable .docx document locally in your browser.</p>
+            </a>
+
+            <a href="extract_images.html" data-cat="convert" data-keywords="images embedded photos zip png"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-emerald-50 rounded-full flex items-center justify-center group-hover:bg-emerald-100 transition-colors">
+                    <i class="fa-solid fa-file-image text-2xl text-emerald-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-emerald-600 transition-colors">Extract Images</h3>
+                <p class="text-sm text-gray-500">Pull embedded photos and graphics out of a PDF as PNGs or a single ZIP archive.</p>
+            </a>
+
+            <a href="edit.html" data-cat="edit" data-keywords="annotate text highlight draw shapes arrow image"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-purple-50 rounded-full flex items-center justify-center group-hover:bg-purple-100 transition-colors">
+                    <i class="fa-solid fa-pen-to-square text-2xl text-purple-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-purple-600 transition-colors">Edit PDF</h3>
+                <p class="text-sm text-gray-500">Annotate PDF pages visually with text, highlights, shapes, freehand drawing, and images.</p>
+            </a>
+
+            <a href="sign.html" data-cat="edit" data-keywords="signature draw type upload place"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center group-hover:bg-gray-200 transition-colors">
+                    <i class="fa-solid fa-file-signature text-2xl text-gray-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-gray-600 transition-colors">Sign PDF</h3>
+                <p class="text-sm text-gray-500">Draw, type, or upload your signature and place it interactively on any PDF page.</p>
+            </a>
+
+            <a href="page_numbers.html" data-cat="edit" data-keywords="header footer numbering date template"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-purple-50 rounded-full flex items-center justify-center group-hover:bg-purple-100 transition-colors">
+                    <i class="fa-solid fa-list-ol text-2xl text-purple-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-purple-600 transition-colors">Page Numbers &amp; Headers</h3>
+                <p class="text-sm text-gray-500">Add customizable page numbers, headers, and footers with Unicode support.</p>
+            </a>
+
+            <a href="watermark.html" data-cat="edit" data-keywords="stamp text image tile opacity"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-purple-50 rounded-full flex items-center justify-center group-hover:bg-purple-100 transition-colors">
+                    <i class="fa-solid fa-stamp text-2xl text-purple-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-purple-600 transition-colors">Watermark PDF</h3>
+                <p class="text-sm text-gray-500">Stamp text or image watermarks with custom fonts, colors, opacity, angles, and tiling.</p>
+            </a>
+
+            <a href="unlock.html" data-cat="security" data-keywords="decrypt password remove restriction"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center group-hover:bg-gray-200 transition-colors">
+                    <i class="fa-solid fa-unlock text-2xl text-gray-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-gray-600 transition-colors">Unlock PDF</h3>
+                <p class="text-sm text-gray-500">Remove PDF password protection or owner restrictions when you hold access.</p>
+            </a>
+
+            <a href="protect.html" data-cat="security" data-keywords="encrypt password permissions lock"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center group-hover:bg-gray-200 transition-colors">
+                    <i class="fa-solid fa-lock text-2xl text-gray-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-gray-600 transition-colors">Protect PDF</h3>
+                <p class="text-sm text-gray-500">Encrypt PDF files with user/owner passwords and granular print/copy permissions.</p>
+            </a>
+
+            <a href="redact.html" data-cat="security" data-keywords="blackout censor sensitive privacy"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-slate-100 rounded-full flex items-center justify-center group-hover:bg-slate-200 transition-colors">
+                    <i class="fa-solid fa-user-secret text-2xl text-slate-700"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-slate-700 transition-colors">Redact PDF</h3>
+                <p class="text-sm text-gray-500">Permanently black out sensitive regions by rasterizing only redacted pages.</p>
+            </a>
+
+            <a href="metadata.html" data-cat="security" data-keywords="properties title author strip clean xmp"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-cyan-50 rounded-full flex items-center justify-center group-hover:bg-cyan-100 transition-colors">
+                    <i class="fa-solid fa-tags text-2xl text-cyan-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-cyan-600 transition-colors">Metadata Editor</h3>
+                <p class="text-sm text-gray-500">Inspect, edit, or strip hidden PDF author, title, dates, and XMP metadata.</p>
+            </a>
+
+            <a href="ocr.html" data-cat="ai" data-keywords="ocr searchable text scanned tesseract paddleocr pp-ocrv5"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
+                <div class="w-16 h-16 mx-auto mb-4 bg-sky-50 rounded-full flex items-center justify-center group-hover:bg-sky-100 transition-colors">
+                    <i class="fa-solid fa-magnifying-glass-chart text-2xl text-sky-600"></i>
+                </div>
+                <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-sky-600 transition-colors">PDF OCR</h3>
+                <p class="text-sm text-gray-500">Make scanned PDFs searchable and extract text locally with Tesseract or PP-OCRv5.</p>
+            </a>
+
+            <a href="scan.html" data-cat="ai" data-keywords="camera scan photos document enhance"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
                 <div class="w-16 h-16 mx-auto mb-4 bg-teal-50 rounded-full flex items-center justify-center group-hover:bg-teal-100 transition-colors">
-                    <i class="fa-solid fa-print text-2xl text-teal-600"></i>
+                    <i class="fa-solid fa-camera text-2xl text-teal-600"></i>
                 </div>
                 <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-teal-600 transition-colors">Scan to PDF</h3>
-                <p class="text-sm text-gray-500">Capture document scans from your mobile device and send them instantly to your browser.</p>
+                <p class="text-sm text-gray-500">Capture pages via camera or upload photos, enhance contrast, and save as PDF.</p>
             </a>
 
-            <a href="summarize.html"
-                class="group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_1.2s_ease-out]">
+            <a href="summarize.html" data-cat="ai" data-keywords="summarize ai local summary map reduce"
+                class="tool-card group block bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-xl border border-white/50 transition-all duration-300 transform hover:-translate-y-1 p-6 text-center animate-[fadeIn_0.5s_ease-out]">
                 <div class="w-16 h-16 mx-auto mb-4 bg-teal-50 rounded-full flex items-center justify-center group-hover:bg-teal-100 transition-colors">
                     <i class="fa-solid fa-wand-magic-sparkles text-2xl text-teal-600"></i>
                 </div>
                 <h3 class="text-lg font-bold text-gray-900 mb-2 group-hover:text-teal-600 transition-colors">Summarize PDF</h3>
-                <p class="text-sm text-gray-500">Summarize long PDF documents locally using AI. Extract key insights in seconds.</p>
+                <p class="text-sm text-gray-500">Summarize multi-page PDFs locally using chunked AI models in a Web Worker.</p>
             </a>
+        </div>
 
-
+        <div id="noResults" class="hidden py-16 text-center text-gray-400">
+            <i class="fa-solid fa-magnifying-glass text-4xl mb-3 block opacity-30"></i>
+            <p class="text-base">No PDF tools match your filter.</p>
         </div>
     </main>
 
-    <footer class="text-center py-8 text-gray-500 text-sm relative z-10"><div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
         <div class="mt-2">
             Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
-        </div></footer>
+        </div>
+    </footer>
+
+    <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
+    <script>
+        let activeCat = 'all';
+        let query = '';
+
+        function filterCards() {
+            let visible = 0;
+            document.querySelectorAll('.tool-card').forEach(card => {
+                const catMatch = activeCat === 'all' || card.dataset.cat === activeCat;
+                const text = `${card.textContent} ${card.dataset.keywords || ''}`.toLowerCase();
+                const qMatch = !query || text.includes(query);
+                const show = catMatch && qMatch;
+                card.classList.toggle('hidden', !show);
+                if (show) visible++;
+            });
+            document.getElementById('noResults').classList.toggle('hidden', visible > 0);
+        }
+
+        document.getElementById('toolSearch').addEventListener('input', e => {
+            query = e.target.value.trim().toLowerCase();
+            filterCards();
+        });
+
+        document.querySelectorAll('.cat-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeCat = btn.dataset.cat;
+                document.querySelectorAll('.cat-tab').forEach(b => {
+                    const active = b.dataset.cat === activeCat;
+                    b.className = active
+                        ? 'cat-tab px-4 py-1.5 rounded-full text-sm font-medium bg-red-600 text-white shadow-sm whitespace-nowrap transition-all'
+                        : 'cat-tab px-4 py-1.5 rounded-full text-sm font-medium bg-white/80 text-gray-600 hover:bg-white border border-white/50 whitespace-nowrap transition-all';
+                });
+                filterCards();
+            });
+        });
+    </script>
 </body>
 
 </html>

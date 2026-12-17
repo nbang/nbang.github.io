@@ -33,24 +33,13 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
+<body data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="red" data-nav-title="Merge PDF"
+    class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
     <!-- Dynamic background matching main site -->
     <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
         <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 blur-[100px]"></div>
         <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 blur-[100px]"></div>
     </div>
-
-    <!-- Navigation -->
-    <nav class="container mx-auto px-4 py-6 flex items-center justify-between">
-        <a href="index.html" class="flex items-center text-gray-600 hover:text-red-600 transition-colors">
-            <i class="fa-solid fa-arrow-left mr-2"></i>
-            <span class="font-medium">All PDF Tools</span>
-        </a>
-        <div class="text-xl font-bold bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent">
-            Merge PDF
-        </div>
-        <div class="w-24"></div> <!-- Spacer for centering -->
-    </nav>
 
     <main class="flex-grow container mx-auto px-4 py-8 max-w-4xl flex flex-col items-center justify-center text-center">
         <h1 class="text-4xl md:text-5xl font-extrabold mb-6 tracking-tight text-gray-900">
@@ -69,7 +58,7 @@
                 </div>
                 <h3 class="text-2xl font-bold text-gray-900 mb-2">Select PDF files</h3>
                 <p class="text-gray-500 mb-8">or drop PDFs here</p>
-                <button
+                <button type="button"
                     class="bg-red-600 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center">
                     <i class="fa-solid fa-plus mr-2"></i>
                     Select PDF files
@@ -77,20 +66,31 @@
             </div>
             <input type="file" class="hidden" multiple accept=".pdf" id="fileInput" />
         </div>
-    
+
         <!-- Action Area (Hidden by default) -->
-        <div id="actionArea" class="hidden w-full max-w-2xl mt-8 animate-[fadeIn_0.5s_ease-out]">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-xl font-bold text-gray-800">Selected Files</h3>
+        <div id="actionArea" class="hidden w-full max-w-2xl mt-8 animate-[fadeIn_0.5s_ease-out] rounded-3xl transition-all p-2 border-2 border-transparent">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                <div class="text-left">
+                    <h3 class="text-xl font-bold text-gray-800">Selected Files</h3>
+                    <p id="totalSummary" class="text-xs text-gray-500">Drag rows to reorder or drop more PDFs here</p>
+                </div>
                 <div class="flex items-center gap-4">
-                    <button id="addMoreBtn" class="text-red-600 hover:text-red-700 font-medium text-sm flex items-center gap-1">
+                    <button type="button" id="addMoreBtn" class="text-red-600 hover:text-red-700 font-medium text-sm flex items-center gap-1">
                         <i class="fa-solid fa-plus"></i> Add More PDFs
                     </button>
-                    <button id="clearBtn" class="text-gray-500 hover:text-red-700 font-medium text-sm">Clear All</button>
+                    <button type="button" id="clearBtn" class="text-gray-500 hover:text-red-700 font-medium text-sm">Clear All</button>
                 </div>
             </div>
-            <div id="filePreview" class="mb-8 text-left max-h-72 overflow-y-auto"></div>
-            <button id="mergeBtn"
+
+            <div id="filePreview" class="mb-6 text-left max-h-80 overflow-y-auto p-1 rounded-2xl"></div>
+
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-6 text-left">
+                <label for="outputFilenameInput" class="block text-sm font-medium text-gray-700 mb-1.5">Output Filename</label>
+                <input type="text" id="outputFilenameInput" value="merged_document.pdf" placeholder="merged_document.pdf"
+                    class="w-full border-2 border-gray-200 rounded-xl p-2.5 text-sm outline-none focus:border-red-500" />
+            </div>
+
+            <button type="button" id="mergeBtn"
                 class="bg-red-600 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center justify-center">
                 <span id="btnText">Merge PDF</span>
                 <i class="fa-solid fa-arrow-right ml-3"></i>
@@ -98,29 +98,99 @@
         </div>
     </main>
 
-    <footer class="text-center py-8 text-gray-500 text-sm relative z-10"><div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
         <div class="mt-2">
             Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
-        </div></footer>
+        </div>
+    </footer>
 
     <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
     <script src="utils/pdf-libs.js"></script>
     <script src="utils/ui-manager.js"></script>
     <script>
-        let selectedFiles = [];
+        let selectedItems = [];
+        let dragSrcIndex = null;
+        let nextItemId = 1;
 
         document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
             const fileInput = document.getElementById('fileInput');
             const actionArea = document.getElementById('actionArea');
             const filePreview = document.getElementById('filePreview');
+            const totalSummary = document.getElementById('totalSummary');
+            const outputFilenameInput = document.getElementById('outputFilenameInput');
             const mergeBtn = document.getElementById('mergeBtn');
             const clearBtn = document.getElementById('clearBtn');
             const addMoreBtn = document.getElementById('addMoreBtn');
 
-            // Initialize UI immediately
             UIManager.setupDropZone('dropZone', 'fileInput', handleFiles);
-            PDFGlobals.loadStandardLib();
+            const libPromise = PDFGlobals.loadStandardLib();
+
+            // Allow dropping additional PDFs onto the active list area when dropZone is hidden
+            actionArea.addEventListener('dragover', e => {
+                if (dragSrcIndex !== null) return;
+                if (e.dataTransfer?.types && Array.from(e.dataTransfer.types).includes('Files')) {
+                    e.preventDefault();
+                    actionArea.classList.add('border-red-400', 'bg-red-50/30');
+                }
+            });
+
+            actionArea.addEventListener('dragleave', e => {
+                if (e.relatedTarget && actionArea.contains(e.relatedTarget)) return;
+                actionArea.classList.remove('border-red-400', 'bg-red-50/30');
+            });
+
+            actionArea.addEventListener('drop', e => {
+                actionArea.classList.remove('border-red-400', 'bg-red-50/30');
+                if (dragSrcIndex !== null) return;
+                if (e.dataTransfer?.files?.length) {
+                    e.preventDefault();
+                    handleFiles(e.dataTransfer.files);
+                }
+            });
+
+            async function inspectPageCount(item) {
+                try {
+                    await libPromise;
+                    if (!window.PDFLib) return;
+                    const buf = await item.file.arrayBuffer();
+                    const pdf = await PDFLib.PDFDocument.load(buf, { ignoreEncryption: true });
+                    item.pageCount = pdf.getPageCount();
+                    item.encrypted = pdf.isEncrypted;
+                } catch {
+                    item.pageCount = null;
+                    item.error = true;
+                }
+                if (selectedItems.some(entry => entry.id === item.id)) {
+                    updateSummary();
+                    const metaEl = document.getElementById(`file-meta-${item.id}`);
+                    if (metaEl) metaEl.textContent = formatFileMeta(item);
+                }
+            }
+
+            function formatFileMeta(item) {
+                const size = PDFGlobals.formatBytes(item.file.size);
+                if (typeof item.pageCount === 'number') {
+                    const pagesLabel = `${item.pageCount} ${item.pageCount === 1 ? 'page' : 'pages'}`;
+                    return item.encrypted ? `${size} • ${pagesLabel} (encrypted)` : `${size} • ${pagesLabel}`;
+                }
+                if (item.error) return `${size} • unreadable PDF`;
+                return `${size} • reading pages...`;
+            }
+
+            function updateSummary() {
+                const count = selectedItems.length;
+                const knownPages = selectedItems.reduce((sum, item) => sum + (typeof item.pageCount === 'number' ? item.pageCount : 0), 0);
+                const allLoaded = selectedItems.every(item => typeof item.pageCount === 'number' || item.error);
+                if (count === 0) {
+                    totalSummary.textContent = 'Drag rows to reorder or drop more PDFs here';
+                    return;
+                }
+                const pageNote = allLoaded && knownPages > 0 ? ` • ${knownPages} total pages` : '';
+                totalSummary.textContent = `${count} ${count === 1 ? 'file' : 'files'}${pageNote} • Drag rows to reorder or drop more PDFs`;
+            }
 
             function handleFiles(files) {
                 const newFiles = Array.from(files).filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
@@ -130,18 +200,75 @@
                     return;
                 }
 
-                selectedFiles = [...selectedFiles, ...newFiles];
+                const newItems = newFiles.map(file => ({
+                    id: nextItemId++,
+                    file,
+                    pageCount: undefined,
+                    encrypted: false,
+                    error: false,
+                }));
+
+                selectedItems = [...selectedItems, ...newItems];
                 updateUI();
+                newItems.forEach(item => inspectPageCount(item));
             }
 
             function renderMergeList() {
                 filePreview.textContent = '';
-                selectedFiles.forEach((file, index) => {
+                selectedItems.forEach((item, index) => {
+                    const { file } = item;
                     const row = document.createElement('div');
-                    row.className = 'bg-white p-3 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between gap-3 mb-2';
+                    row.className = 'bg-white p-3 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between gap-3 mb-2 cursor-grab active:cursor-grabbing transition-all';
+                    row.draggable = true;
+
+                    row.addEventListener('dragstart', e => {
+                        dragSrcIndex = index;
+                        row.classList.add('opacity-50');
+                        if (e.dataTransfer) {
+                            e.dataTransfer.effectAllowed = 'move';
+                            e.dataTransfer.setData('text/plain', String(index));
+                        }
+                    });
+
+                    row.addEventListener('dragover', e => {
+                        if (dragSrcIndex === null || dragSrcIndex === index) return;
+                        e.preventDefault();
+                        row.classList.add('border-red-400', 'bg-red-50/40');
+                    });
+
+                    row.addEventListener('dragleave', () => {
+                        row.classList.remove('border-red-400', 'bg-red-50/40');
+                    });
+
+                    row.addEventListener('drop', e => {
+                        row.classList.remove('border-red-400', 'bg-red-50/40');
+                        if (dragSrcIndex === null) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (dragSrcIndex !== index) {
+                            const [moved] = selectedItems.splice(dragSrcIndex, 1);
+                            selectedItems.splice(index, 0, moved);
+                            dragSrcIndex = null;
+                            renderMergeList();
+                            return;
+                        }
+                        dragSrcIndex = null;
+                    });
+
+                    row.addEventListener('dragend', () => {
+                        dragSrcIndex = null;
+                        row.classList.remove('opacity-50');
+                        document.querySelectorAll('#filePreview > div').forEach(el => {
+                            el.classList.remove('border-red-400', 'bg-red-50/40');
+                        });
+                    });
 
                     const left = document.createElement('div');
                     left.className = 'flex items-center min-w-0';
+
+                    const grip = document.createElement('i');
+                    grip.className = 'fa-solid fa-grip-vertical text-gray-300 mr-2.5 shrink-0';
+                    grip.setAttribute('aria-hidden', 'true');
 
                     const badge = document.createElement('span');
                     badge.className = 'w-6 h-6 rounded-full bg-red-50 text-red-600 text-xs font-bold flex items-center justify-center mr-3 shrink-0';
@@ -157,12 +284,14 @@
                     nameEl.className = 'text-sm font-medium text-gray-700 truncate';
                     nameEl.textContent = file.name;
 
-                    const sizeEl = document.createElement('p');
-                    sizeEl.className = 'text-xs text-gray-400';
-                    sizeEl.textContent = PDFGlobals.formatBytes(file.size);
+                    const metaEl = document.createElement('p');
+                    metaEl.id = `file-meta-${item.id}`;
+                    metaEl.className = 'text-xs text-gray-400';
+                    metaEl.textContent = formatFileMeta(item);
 
                     info.appendChild(nameEl);
-                    info.appendChild(sizeEl);
+                    info.appendChild(metaEl);
+                    left.appendChild(grip);
                     left.appendChild(badge);
                     left.appendChild(icon);
                     left.appendChild(info);
@@ -174,10 +303,11 @@
                     upBtn.type = 'button';
                     upBtn.className = 'p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 disabled:opacity-30';
                     upBtn.title = 'Move up';
+                    upBtn.setAttribute('aria-label', `Move ${file.name} up`);
                     upBtn.disabled = index === 0;
                     upBtn.innerHTML = '<i class="fa-solid fa-arrow-up text-xs"></i>';
                     upBtn.addEventListener('click', () => {
-                        [selectedFiles[index - 1], selectedFiles[index]] = [selectedFiles[index], selectedFiles[index - 1]];
+                        [selectedItems[index - 1], selectedItems[index]] = [selectedItems[index], selectedItems[index - 1]];
                         renderMergeList();
                     });
 
@@ -185,10 +315,11 @@
                     downBtn.type = 'button';
                     downBtn.className = 'p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 disabled:opacity-30';
                     downBtn.title = 'Move down';
-                    downBtn.disabled = index === selectedFiles.length - 1;
+                    downBtn.setAttribute('aria-label', `Move ${file.name} down`);
+                    downBtn.disabled = index === selectedItems.length - 1;
                     downBtn.innerHTML = '<i class="fa-solid fa-arrow-down text-xs"></i>';
                     downBtn.addEventListener('click', () => {
-                        [selectedFiles[index + 1], selectedFiles[index]] = [selectedFiles[index], selectedFiles[index + 1]];
+                        [selectedItems[index + 1], selectedItems[index]] = [selectedItems[index], selectedItems[index + 1]];
                         renderMergeList();
                     });
 
@@ -196,9 +327,10 @@
                     rmBtn.type = 'button';
                     rmBtn.className = 'p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50';
                     rmBtn.title = 'Remove file';
+                    rmBtn.setAttribute('aria-label', `Remove ${file.name}`);
                     rmBtn.innerHTML = '<i class="fa-solid fa-xmark text-xs"></i>';
                     rmBtn.addEventListener('click', () => {
-                        selectedFiles.splice(index, 1);
+                        selectedItems.splice(index, 1);
                         updateUI();
                     });
 
@@ -209,10 +341,11 @@
                     row.appendChild(controls);
                     filePreview.appendChild(row);
                 });
+                updateSummary();
             }
 
             function updateUI() {
-                if (selectedFiles.length > 0) {
+                if (selectedItems.length > 0) {
                     dropZone.classList.add('hidden');
                     actionArea.classList.remove('hidden');
                     renderMergeList();
@@ -220,21 +353,27 @@
                     dropZone.classList.remove('hidden');
                     actionArea.classList.add('hidden');
                     filePreview.textContent = '';
+                    updateSummary();
                 }
             }
 
             addMoreBtn.addEventListener('click', () => fileInput.click());
 
             clearBtn.addEventListener('click', () => {
-                selectedFiles = [];
+                selectedItems = [];
                 fileInput.value = '';
                 updateUI();
             });
 
             mergeBtn.addEventListener('click', async () => {
-                if (selectedFiles.length < 2) {
+                if (selectedItems.length < 2) {
                     UIManager.showToast('Please select at least 2 PDF files to merge.', 'info');
                     return;
+                }
+
+                let outName = (outputFilenameInput.value || '').trim() || 'merged_document.pdf';
+                if (!outName.toLowerCase().endsWith('.pdf')) {
+                    outName += '.pdf';
                 }
 
                 try {
@@ -246,7 +385,9 @@
                     const { PDFDocument } = PDFLib;
                     const mergedPdf = await PDFDocument.create();
 
-                    for (const file of selectedFiles) {
+                    for (let i = 0; i < selectedItems.length; i++) {
+                        const { file } = selectedItems[i];
+                        UIManager.showLoading(`Merging file ${i + 1} of ${selectedItems.length}: ${file.name}...`);
                         try {
                             const arrayBuffer = await file.arrayBuffer();
                             const pdf = await PDFDocument.load(arrayBuffer);
@@ -257,8 +398,9 @@
                         }
                     }
 
+                    UIManager.showLoading('Finalizing merged PDF...');
                     const mergedPdfBytes = await mergedPdf.save();
-                    window.BangUtils.downloadBlob(mergedPdfBytes, 'merged_document.pdf', 'application/pdf');
+                    window.BangUtils.downloadBlob(mergedPdfBytes, outName, 'application/pdf');
 
                     UIManager.showToast('PDFs merged successfully!', 'success');
                 } catch (error) {

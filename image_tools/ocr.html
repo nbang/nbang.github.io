@@ -14,50 +14,42 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="AI In-Browser OCR - Extract text from images locally using powerful models like Florence-2 and SmolVLM with WebGPU." />
+    <meta name="description" content="AI In-Browser OCR - Extract text from images locally using Tesseract.js, PP-OCRv5, Florence-2, SmolVLM, and LFM2-VL." />
     <title>Image OCR - Bang's Tools</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+    <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <style>
         body { font-family: "Inter", sans-serif; }
         h1, h2, h3, h4, h5, h6 { font-family: "Outfit", sans-serif; }
-        
+
         @keyframes pulse-ring {
             0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); }
             70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
             100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
         }
         .animate-pulse-ring { animation: pulse-ring 2s infinite; }
-        
-        /* Markdown generated content styles */
+
         .prose pre { background-color: #f3f4f6; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; }
         .prose code { color: #f43f5e; background-color: #fff1f2; padding: 0.2rem 0.4rem; border-radius: 0.25rem; font-size: 0.875em; }
     </style>
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden"
+    data-nav-back="index.html" data-nav-back-label="Image Tools" data-nav-accent="sky">
     <!-- Dynamic background -->
     <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
         <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-sky-200/40 blur-[100px]"></div>
         <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-indigo-200/40 blur-[100px]"></div>
     </div>
 
-    <!-- Navigation -->
-    <nav class="container mx-auto px-4 py-6 flex justify-between items-center z-10">
-        <a href="../index.html" class="flex items-center gap-2 group">
-            <div class="w-8 h-8 rounded-lg bg-white/50 backdrop-blur flex items-center justify-center group-hover:bg-white transition-all shadow-sm">
-                <i class="fa-solid fa-arrow-left text-gray-600 group-hover:text-gray-900"></i>
-            </div>
-            <span class="font-medium text-gray-600 group-hover:text-gray-900 transition-colors">Back to Tools</span>
-        </a>
-    </nav>
-
     <main class="flex-grow container mx-auto px-4 py-8 max-w-4xl">
-        <header class="text-center mb-12 animate-[fadeIn_0.6s_ease-out]">
+        <header class="text-center mb-10 animate-[fadeIn_0.6s_ease-out]">
             <h1 class="text-4xl md:text-5xl font-extrabold mb-4 pb-2 tracking-tight bg-gradient-to-r from-sky-600 to-indigo-600 bg-clip-text text-transparent">
                 Image OCR
             </h1>
@@ -68,13 +60,18 @@
 
         <div class="bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl border border-white/50 p-6 md:p-8 transition-all relative overflow-hidden">
             <!-- Loading Overlay -->
-            <div id="loading-overlay" class="absolute inset-0 bg-white/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center hidden transition-opacity duration-300">
+            <div id="loading-overlay" role="dialog" aria-modal="true" aria-labelledby="loading-title"
+                class="absolute inset-0 bg-white/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center hidden transition-opacity duration-300 px-6">
                 <div class="w-16 h-16 border-4 border-sky-100 border-t-sky-600 rounded-full animate-spin mb-4"></div>
                 <h3 class="text-xl font-semibold text-gray-800" id="loading-title">Loading Model...</h3>
                 <p class="text-gray-500 mt-2 text-center max-w-xs h-10 overflow-hidden flex items-center justify-center leading-snug" id="loading-message">This usually takes a few seconds.</p>
                 <div class="w-64 h-2 bg-gray-100 rounded-full mt-4 overflow-hidden">
                     <div id="progress-bar-overlay" class="h-full bg-sky-500 transition-all duration-300 w-0"></div>
                 </div>
+                <button id="cancel-btn" type="button" aria-label="Cancel model loading or OCR"
+                    class="mt-6 px-5 py-2 text-sm font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl transition-colors flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i> Cancel
+                </button>
             </div>
 
             <!-- Controls Section -->
@@ -83,28 +80,37 @@
                 <div class="relative group">
                     <label for="model-select" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2 ml-1">AI Model</label>
                     <div class="relative">
-                        <select id="model-select" class="w-full pl-5 pr-10 py-3 bg-gray-50/50 border border-gray-200 rounded-xl text-gray-800 font-medium appearance-none focus:outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10 transition-all cursor-pointer hover:bg-white hover:border-gray-300">
+                        <select id="model-select" aria-label="Select OCR AI model"
+                            class="w-full pl-5 pr-10 py-3 bg-gray-50/50 border border-gray-200 rounded-xl text-gray-800 font-medium appearance-none focus:outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10 transition-all cursor-pointer hover:bg-white hover:border-gray-300">
                             <option value="tesseract" selected>Tesseract.js — Multi-language (WASM)</option>
-                            <option value="florence2">Florence-2 Base (Microsoft) — ~393 MB</option>
+                            <option value="ppocrv5">PP-OCRv5 (PaddleOCR) — ~15–25 MB (Fast &amp; Accurate)</option>
+                            <option value="florence2">Florence-2 Base (Microsoft) — ~198 MB</option>
                             <option value="smolvlm">SmolVLM 256M (HuggingFace) — ~189 MB</option>
-                            <option value="granite">Granite Docling 258M (IBM) — ~264 MB</option>
                             <option value="lfm2vl">LFM2-VL 450M (LiquidAI) — ~548 MB</option>
                         </select>
                         <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-gray-400">
                             <i class="fa-solid fa-chevron-down text-sm"></i>
                         </div>
                     </div>
-                    <p class="text-xs text-gray-400 mt-1.5 ml-1" id="model-desc">Standard powerful OCR model.</p>
-                    <div id="webgpu-badge" class="hidden mt-2 ml-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"></div>
+                    <p class="text-xs text-gray-400 mt-1.5 ml-1" id="model-desc">Classic WASM OCR — fast, reliable, supports 11 languages.</p>
+                    <div class="flex flex-wrap items-center gap-2 mt-2 ml-1">
+                        <div id="webgpu-badge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"></div>
+                        <button id="load-model-btn" type="button" aria-label="Preload selected model"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fa-solid fa-download"></i>
+                            <span id="load-model-label">Load Model</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Language / Status -->
                 <div class="flex flex-col justify-end pb-1">
-                    <!-- Language Select (Hidden by default, shown for Tesseract) -->
-                    <div id="language-container" class="mb-3 hidden">
+                    <!-- Language Select (Shown for Tesseract) -->
+                    <div id="language-container" class="mb-3">
                         <label for="language-select" class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2 ml-1">Language</label>
                         <div class="relative">
-                            <select id="language-select" class="w-full pl-5 pr-10 py-3 bg-gray-50/50 border border-gray-200 rounded-xl text-gray-800 font-medium appearance-none focus:outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10 transition-all cursor-pointer hover:bg-white hover:border-gray-300">
+                            <select id="language-select" aria-label="Select Tesseract OCR language"
+                                class="w-full pl-5 pr-10 py-3 bg-gray-50/50 border border-gray-200 rounded-xl text-gray-800 font-medium appearance-none focus:outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10 transition-all cursor-pointer hover:bg-white hover:border-gray-300">
                                 <!-- Populated by JS -->
                             </select>
                             <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-gray-400">
@@ -113,11 +119,11 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-between h-12 px-1">
-                        <span id="status-text" class="text-sm font-medium text-sky-600 hidden flex items-center gap-2">
-                            Ready
+                    <div class="flex items-center justify-between h-12 px-1 gap-3">
+                        <span id="status-text" class="text-sm font-medium text-sky-600 flex items-center gap-2">
+                            Model loads on first OCR run
                         </span>
-                        <span id="timer" class="text-xs text-gray-400 font-mono hidden">0.0s</span>
+                        <span id="timer" class="text-xs text-gray-500 font-mono hidden shrink-0" aria-label="Elapsed OCR time">0.0s</span>
                     </div>
                 </div>
             </section>
@@ -130,22 +136,27 @@
             <!-- Main Content Grid -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                 <!-- Drop Zone / Preview Card -->
-                <section class="relative group h-full flex flex-col" id="drop-zone">
+                <section class="relative group h-full flex flex-col">
                     <div class="flex items-center justify-between mb-4">
                         <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
                             <i class="fa-solid fa-image text-sky-500"></i> Input Image
                         </h2>
+                        <button id="rerun-btn" type="button" disabled aria-label="Re-run OCR on current image"
+                            class="px-3 py-1.5 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                            <i class="fa-solid fa-rotate-right"></i> Re-run OCR
+                        </button>
                     </div>
-                    
-                    <input type="file" id="file-input" accept="image/*" disabled hidden />
-                    <div class="relative border-2 border-dashed border-gray-200 rounded-2xl p-4 text-center cursor-pointer hover:border-sky-400 hover:bg-sky-50/30 transition-all flex flex-col items-center justify-center flex-grow min-h-[320px] bg-gray-50/30 overflow-hidden">
-                        
+
+                    <input type="file" id="file-input" accept="image/*" aria-label="Upload image for OCR" hidden />
+                    <div id="drop-zone" role="button" tabindex="0" aria-label="Drop zone: click, drag and drop, or paste an image"
+                        class="relative border-2 border-dashed border-gray-200 rounded-2xl p-4 text-center cursor-pointer hover:border-sky-400 hover:bg-sky-50/30 transition-all flex flex-col items-center justify-center flex-grow min-h-[320px] bg-gray-50/30 overflow-hidden focus:outline-none focus:ring-4 focus:ring-sky-500/20">
+
                         <div class="upload-content flex flex-col items-center z-10 transition-opacity duration-300">
                             <div class="w-16 h-16 mb-4 bg-white rounded-2xl shadow-sm flex items-center justify-center group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300 border border-gray-100">
                                 <i class="fa-solid fa-cloud-arrow-up text-3xl text-sky-500/80"></i>
                             </div>
                             <h3 class="text-lg font-semibold text-gray-700 mb-1">Upload Image</h3>
-                            <p class="text-sm text-gray-400 mb-4">Drag & drop or click</p>
+                            <p class="text-sm text-gray-400 mb-4">Drag &amp; drop, click, or paste (Ctrl+V)</p>
                             <div class="flex gap-2">
                                 <span class="px-2 py-1 bg-gray-100 rounded text-[10px] text-gray-500 font-mono">PNG</span>
                                 <span class="px-2 py-1 bg-gray-100 rounded text-[10px] text-gray-500 font-mono">JPG</span>
@@ -153,40 +164,52 @@
                             </div>
                         </div>
 
-                        <img id="image-preview" class="hidden absolute inset-0 w-full h-full object-contain p-2 z-20 bg-gray-50/50 backdrop-blur-sm transition-all duration-500" alt="Preview" />
+                        <img id="image-preview" class="hidden absolute inset-0 w-full h-full object-contain p-2 z-20 bg-gray-50/50 backdrop-blur-sm transition-all duration-500" alt="Uploaded preview" />
                     </div>
                 </section>
 
                 <!-- Output Section / Result Card -->
                 <section class="h-full flex flex-col">
                     <div class="flex justify-between items-center mb-4">
-                        <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                        <label for="result-text" class="text-lg font-bold text-gray-800 flex items-center gap-2">
                             <i class="fa-solid fa-align-left text-indigo-500"></i> Extracted Result
-                        </h2>
-                        <div class="flex gap-2">
-                            <button id="copy-btn" class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="Copy Text">
+                        </label>
+                        <div class="flex gap-1.5">
+                            <button id="download-btn" type="button" disabled aria-label="Download extracted text as .txt"
+                                class="px-2.5 py-1.5 text-xs font-semibold text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                title="Download .txt">
+                                <i class="fa-solid fa-download"></i> .txt
+                            </button>
+                            <button id="copy-btn" type="button" aria-label="Copy extracted text"
+                                class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
+                                title="Copy Text">
                                 <i class="fa-regular fa-copy"></i>
                             </button>
                         </div>
                     </div>
-                    <textarea id="result-text" readonly placeholder="Result will appear here..."
+                    <textarea id="result-text" readonly aria-label="Extracted OCR text" placeholder="Result will appear here..."
                         class="w-full flex-grow min-h-[320px] bg-gray-50 border border-gray-200 rounded-2xl p-6 text-gray-800 focus:outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 transition-all text-base leading-relaxed font-mono resize-none shadow-inner"></textarea>
                 </section>
             </div>
-            
+
             <section class="flex flex-col items-center pt-8 mt-8 border-t border-gray-100/50">
-                <button id="clear-cache-btn"
-                    class="group flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-all border border-transparent hover:border-red-100">
+                <button id="clear-cache-btn" type="button" aria-label="Reset browser model cache"
+                    class="group flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-full transition-all border border-transparent hover:border-red-100 cursor-pointer">
                     <i class="fa-solid fa-trash-can group-hover:animate-bounce"></i>
-                    Reset Browser Cache
+                    <span id="clear-cache-label">Reset Browser Cache</span>
                 </button>
-                <p class="text-xs text-gray-300 mt-2">Use this if the models get stuck.</p>
+                <p class="text-xs text-gray-400 mt-2 text-center max-w-md">
+                    Clears cached OCR and HuggingFace models (including Summarize PDF models). Use this if models get stuck.
+                </p>
             </section>
         </div>
     </main>
-    
-    <footer class="text-center py-8 text-gray-400 text-sm">
-        <p>&copy; 2026 Bang's Tools. Local Privacy First.</p>
+
+    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
+        <div class="mt-2">
+            Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
+        </div>
     </footer>
 
     <!-- Modules -->

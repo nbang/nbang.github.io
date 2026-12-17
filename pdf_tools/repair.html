@@ -33,24 +33,12 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
+<body data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="red" class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
     <!-- Dynamic background matching main site -->
     <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
         <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 blur-[100px]"></div>
         <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 blur-[100px]"></div>
     </div>
-
-    <!-- Navigation -->
-    <nav class="container mx-auto px-4 py-6 flex items-center justify-between">
-        <a href="index.html" class="flex items-center text-gray-600 hover:text-red-600 transition-colors">
-            <i class="fa-solid fa-arrow-left mr-2"></i>
-            <span class="font-medium">All PDF Tools</span>
-        </a>
-        <div class="text-xl font-bold bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent">
-            Repair PDF
-        </div>
-        <div class="w-24"></div>
-    </nav>
 
     <main class="flex-grow container mx-auto px-4 py-8 max-w-4xl flex flex-col items-center justify-center text-center">
         <h1 class="text-4xl md:text-5xl font-extrabold mb-6 tracking-tight text-gray-900">
@@ -69,7 +57,7 @@
                 </div>
                 <h3 class="text-2xl font-bold text-gray-900 mb-2">Select PDF file</h3>
                 <p class="text-gray-500 mb-8">or drop PDF here</p>
-                <button
+                <button type="button"
                     class="bg-red-600 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center">
                     <i class="fa-solid fa-plus mr-2"></i>
                     Select PDF file
@@ -77,14 +65,26 @@
             </div>
             <input type="file" class="hidden" accept=".pdf" id="fileInput" />
         </div>
-    
+
         <!-- Action Area (Hidden by default) -->
         <div id="actionArea" class="hidden w-full max-w-2xl mt-8 animate-[fadeIn_0.5s_ease-out]">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-xl font-bold text-gray-800">Selected File</h3>
-                <button id="clearBtn" class="text-red-500 hover:text-red-700 font-medium text-sm">Clear</button>
+                <button type="button" id="clearBtn" class="text-red-500 hover:text-red-700 font-medium text-sm">Clear</button>
             </div>
             <div id="filePreview" class="mb-6 text-left"></div>
+
+            <div id="repairWarningBanner" role="alert"
+                class="hidden mb-6 bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 rounded-2xl p-4 text-left text-amber-900 dark:text-amber-200">
+                <div class="flex items-start gap-3">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-600 dark:text-amber-400 mt-0.5 text-lg"></i>
+                    <div class="text-sm">
+                        <p class="font-bold mb-1">Recovered via Page Rasterization</p>
+                        <p id="repairWarningBody"></p>
+                        <p id="repairSkippedPages" class="hidden mt-1 font-medium"></p>
+                    </div>
+                </div>
+            </div>
 
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-8 text-left">
                 <h4 class="font-bold text-gray-800 mb-4">Repair Options</h4>
@@ -97,7 +97,7 @@
                 </div>
             </div>
 
-            <button id="processBtn"
+            <button type="button" id="processBtn"
                 class="bg-red-600 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center justify-center">
                 <span id="btnText">Repair PDF</span>
                 <i class="fa-solid fa-file-medical ml-3"></i>
@@ -106,13 +106,15 @@
     </main>
 
     <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
-        <div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+        <div>Your files are processed locally in your browser.</div>
+        <div class="mt-2">&copy; 2026 Bang's Tools. All rights reserved.</div>
         <div class="mt-2">
             Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
         </div>
     </footer>
 
     <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
     <script src="utils/pdf-libs.js"></script>
     <script src="utils/ui-manager.js"></script>
     <script>
@@ -124,10 +126,20 @@
             const filePreview = document.getElementById('filePreview');
             const processBtn = document.getElementById('processBtn');
             const clearBtn = document.getElementById('clearBtn');
+            const warningBanner = document.getElementById('repairWarningBanner');
+            const warningBody = document.getElementById('repairWarningBody');
+            const warningSkipped = document.getElementById('repairSkippedPages');
 
             // Initialize UI immediately
             UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
             PDFGlobals.loadStandardLib();
+
+            function hideWarningBanner() {
+                warningBanner.classList.add('hidden');
+                warningBody.textContent = '';
+                warningSkipped.textContent = '';
+                warningSkipped.classList.add('hidden');
+            }
 
             function handleFile(files) {
                 if (files.length === 0) return;
@@ -139,6 +151,7 @@
                 }
 
                 selectedFile = file;
+                hideWarningBanner();
                 updateUI();
             }
 
@@ -151,6 +164,7 @@
                     dropZone.classList.remove('hidden');
                     actionArea.classList.add('hidden');
                     selectedFile = null;
+                    hideWarningBanner();
                 }
             }
 
@@ -160,37 +174,59 @@
             });
 
             async function recoverWithPdfJs(arrayBuffer) {
-                if (!window.pdfjsLib && !(await PDFGlobals.loadPdfJsLib())) {
-                    throw new Error('PDF recovery engine failed to load.');
-                }
-                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                const loadingTask = await PDFGlobals.getDocument({ data: arrayBuffer });
+                const pdf = await loadingTask.promise;
                 try {
                     const outDoc = await PDFLib.PDFDocument.create();
+                    const recoveredPages = [];
+                    const skippedPages = [];
+
                     for (let i = 1; i <= pdf.numPages; i++) {
                         UIManager.showLoading(`Recovering page ${i} of ${pdf.numPages}...`);
-                        const page = await pdf.getPage(i);
-                        const baseVp = page.getViewport({ scale: 1 });
-                        const renderVp = page.getViewport({ scale: 1.5 });
-                        const canvas = document.createElement('canvas');
-                        canvas.width = Math.max(1, Math.round(renderVp.width));
-                        canvas.height = Math.max(1, Math.round(renderVp.height));
-                        const ctx = canvas.getContext('2d');
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(0, 0, canvas.width, canvas.height);
-                        await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
-                        const jpgBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
-                        page.cleanup();
-                        canvas.width = 0;
-                        canvas.height = 0;
-                        if (!jpgBlob) continue;
-                        const jpgImg = await outDoc.embedJpg(await jpgBlob.arrayBuffer());
-                        const outPage = outDoc.addPage([baseVp.width, baseVp.height]);
-                        outPage.drawImage(jpgImg, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+                        let page = null;
+                        let canvas = null;
+                        try {
+                            page = await pdf.getPage(i);
+                            const baseVp = page.getViewport({ scale: 1 });
+                            const renderVp = page.getViewport({ scale: 1.5 });
+                            canvas = document.createElement('canvas');
+                            canvas.width = Math.max(1, Math.round(renderVp.width));
+                            canvas.height = Math.max(1, Math.round(renderVp.height));
+                            const ctx = canvas.getContext('2d');
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(0, 0, canvas.width, canvas.height);
+                            await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
+                            const jpgBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+                            if (!jpgBlob) {
+                                skippedPages.push(i);
+                                continue;
+                            }
+                            const jpgImg = await outDoc.embedJpg(await jpgBlob.arrayBuffer());
+                            const outPage = outDoc.addPage([baseVp.width, baseVp.height]);
+                            outPage.drawImage(jpgImg, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+                            recoveredPages.push(i);
+                        } catch (pageErr) {
+                            console.warn(`Failed to recover page ${i}:`, pageErr);
+                            skippedPages.push(i);
+                        } finally {
+                            if (page) page.cleanup();
+                            if (canvas) {
+                                canvas.width = 0;
+                                canvas.height = 0;
+                            }
+                        }
                     }
+
                     if (outDoc.getPageCount() === 0) {
                         throw new Error('No recoverable pages found.');
                     }
-                    return await outDoc.save();
+
+                    return {
+                        bytes: await outDoc.save(),
+                        totalPages: pdf.numPages,
+                        recoveredPages,
+                        skippedPages,
+                    };
                 } finally {
                     await pdf.destroy();
                 }
@@ -198,6 +234,8 @@
 
             processBtn.addEventListener('click', async () => {
                 if (!selectedFile) return;
+
+                hideWarningBanner();
 
                 try {
                     UIManager.showLoading('Attempting to repair PDF...');
@@ -208,6 +246,7 @@
                     const { PDFDocument } = PDFLib;
                     const arrayBuffer = await selectedFile.arrayBuffer();
                     let pdfBytes;
+                    let rasterResult = null;
 
                     try {
                         const pdfDoc = await PDFDocument.load(arrayBuffer, {
@@ -229,11 +268,32 @@
                             throw loadErr;
                         }
                         UIManager.showLoading('Reconstructing damaged PDF pages...');
-                        pdfBytes = await recoverWithPdfJs(arrayBuffer);
+                        rasterResult = await recoverWithPdfJs(arrayBuffer);
+                        pdfBytes = rasterResult.bytes;
                     }
 
                     window.BangUtils.downloadBlob(pdfBytes, `repaired_${selectedFile.name}`, 'application/pdf');
-                    UIManager.showToast('PDF repaired successfully!', 'success');
+
+                    if (rasterResult) {
+                        const recoveredCount = rasterResult.recoveredPages.length;
+                        const totalCount = rasterResult.totalPages;
+                        warningBody.textContent = `Structural repair failed, so ${recoveredCount} of ${totalCount} page(s) were rasterized into images. Text in the repaired PDF is no longer selectable or searchable.`;
+                        if (rasterResult.skippedPages.length > 0) {
+                            warningSkipped.textContent = `Skipped corrupt/unrecoverable page(s): ${rasterResult.skippedPages.join(', ')}.`;
+                            warningSkipped.classList.remove('hidden');
+                        }
+                        warningBanner.classList.remove('hidden');
+
+                        const skippedNote = rasterResult.skippedPages.length > 0
+                            ? ` Skipped page(s): ${rasterResult.skippedPages.join(', ')}.`
+                            : '';
+                        UIManager.showToast(
+                            `Recovered ${recoveredCount}/${totalCount} pages via rasterization (text is no longer selectable).${skippedNote}`,
+                            'warning'
+                        );
+                    } else {
+                        UIManager.showToast('PDF repaired successfully!', 'success');
+                    }
                 } catch (error) {
                     console.error(error);
                     UIManager.showToast(PDFGlobals.formatPdfError(error), 'error');

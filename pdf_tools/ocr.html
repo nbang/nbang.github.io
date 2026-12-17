@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-2QJTEKK89H"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+            dataLayer.push(arguments);
+        }
+        gtag("js", new Date());
+        gtag("config", "G-2QJTEKK89H");
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDF OCR (Searchable PDF) - Bang's Tools</title>
+    <meta name="description" content="Recognize text in scanned PDFs and create searchable PDFs or extract plain text locally in your browser." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body { font-family: "Inter", sans-serif; }
+        h1, h2, h3, h4, h5, h6 { font-family: "Outfit", sans-serif; }
+    </style>
+</head>
+
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 min-h-screen flex flex-col relative overflow-x-hidden"
+    data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="red" data-nav-title="PDF OCR">
+
+    <!-- Dynamic background -->
+    <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
+        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 dark:bg-red-900/20 blur-[100px]"></div>
+        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 dark:bg-orange-900/20 blur-[100px]"></div>
+    </div>
+
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-5xl">
+
+        <!-- Hero -->
+        <header class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-red-100 dark:bg-red-900/40 rounded-2xl mb-4">
+                <i class="fa-solid fa-file-waveform text-3xl text-red-600 dark:text-red-400"></i>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900 dark:text-gray-100 mb-3">PDF OCR</h1>
+            <p class="text-lg text-gray-500 dark:text-gray-400 max-w-2xl mx-auto">
+                Extract text from scanned PDFs and generate a searchable PDF with an invisible text layer.
+            </p>
+        </header>
+
+        <!-- Upload Area -->
+        <section class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl border border-white/50 dark:border-gray-700/50 shadow-sm p-8 mb-6" id="uploadSection">
+            <div id="dropZone" class="border-2 border-dashed border-red-300 dark:border-red-700/60 rounded-2xl p-10 text-center cursor-pointer hover:border-red-500 hover:bg-red-50/30 dark:hover:bg-red-900/10 transition-all group">
+                <div class="w-16 h-16 bg-red-50 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-file-pdf text-3xl text-red-600 dark:text-red-400"></i>
+                </div>
+                <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Select a scanned PDF file</h2>
+                <p class="text-gray-500 dark:text-gray-400 text-sm mb-5">Drag &amp; drop your PDF here, or click to browse</p>
+                <button type="button" class="px-6 py-3 bg-red-600 text-white font-semibold rounded-xl hover:bg-red-700 transition-colors inline-flex items-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-plus"></i>
+                    Select PDF
+                </button>
+                <input id="fileInput" type="file" accept=".pdf,application/pdf" class="hidden" />
+            </div>
+        </section>
+
+        <!-- Options & Action Section -->
+        <section id="workspaceSection" class="hidden space-y-6">
+            <!-- Selected File Header -->
+            <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl border border-white/50 dark:border-gray-700/50 shadow-sm p-6">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div class="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-900/30 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-file-pdf text-2xl text-red-600 dark:text-red-400"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 id="fileName" class="font-bold text-gray-900 dark:text-gray-100 truncate">document.pdf</h2>
+                            <p id="fileMeta" class="text-sm text-gray-500 dark:text-gray-400">Loading pages...</p>
+                        </div>
+                    </div>
+                    <button id="clearBtn" type="button" class="px-4 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-colors">
+                        <i class="fa-solid fa-xmark mr-1"></i> Change File
+                    </button>
+                </div>
+
+                <!-- Settings -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6 pt-6 border-t border-gray-100 dark:border-gray-700">
+                    <div>
+                        <label for="engineSelect" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">OCR Engine</label>
+                        <select id="engineSelect" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-red-400">
+                            <option value="tesseract" selected>Tesseract.js (WASM)</option>
+                            <option value="ppocrv5">PP-OCRv5 (PaddleOCR · ONNX)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="langSelect" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">OCR Language</label>
+                        <select id="langSelect" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-red-400">
+                            <option value="eng" selected>English (eng)</option>
+                            <option value="vie">Vietnamese (vie)</option>
+                            <option value="jpn">Japanese (jpn)</option>
+                            <option value="chi_sim">Chinese Simplified (chi_sim)</option>
+                            <option value="chi_tra">Chinese Traditional (chi_tra)</option>
+                            <option value="kor">Korean (kor)</option>
+                            <option value="fra">French (fra)</option>
+                            <option value="deu">German (deu)</option>
+                            <option value="spa">Spanish (spa)</option>
+                            <option value="por">Portuguese (por)</option>
+                            <option value="ita">Italian (ita)</option>
+                            <option value="rus">Russian (rus)</option>
+                            <option value="tha">Thai (tha)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="pageRangeInput" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                            Page Range <span class="text-xs font-normal text-gray-400">(optional)</span>
+                        </label>
+                        <input id="pageRangeInput" type="text" placeholder="All pages (e.g. 1-5, 8)"
+                            class="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+                    </div>
+                    <div>
+                        <label for="scaleSelect" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Render Quality</label>
+                        <select id="scaleSelect" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-red-400">
+                            <option value="1.5">Fast (1.5× DPI)</option>
+                            <option value="2.0" selected>Balanced (2.0× DPI)</option>
+                            <option value="2.5">High Accuracy (2.5× DPI)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Unicode / WinAnsi Note -->
+                <div class="mt-4 p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-900/20 border border-amber-200/80 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2.5">
+                    <i class="fa-solid fa-circle-info mt-0.5 shrink-0"></i>
+                    <span>
+                        <strong>Note on Unicode &amp; PDF Search Layer:</strong> The Extracted Text panel and <code>.txt</code> export preserve full UTF-8 Unicode (Vietnamese, CJK, etc.). For the embedded invisible PDF text layer using standard PDF fonts, non-WinAnsi/non-Latin characters automatically use an ASCII transliteration fallback (or are skipped if non-Latin) so PDF generation never fails.
+                    </span>
+                </div>
+
+                <!-- Start / Cancel Controls -->
+                <div class="mt-6 flex flex-wrap items-center gap-3">
+                    <button id="startOcrBtn" type="button" class="px-6 py-3 bg-red-600 text-white font-semibold rounded-xl hover:bg-red-700 transition-colors inline-flex items-center gap-2 shadow-md">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Run OCR</span>
+                    </button>
+                    <button id="cancelOcrBtn" type="button" class="hidden px-5 py-3 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-semibold rounded-xl hover:bg-red-100 hover:text-red-700 dark:hover:bg-red-900/40 dark:hover:text-red-300 transition-colors inline-flex items-center gap-2">
+                        <i class="fa-solid fa-stop"></i>
+                        <span>Cancel OCR</span>
+                    </button>
+                </div>
+
+                <!-- Progress Panel -->
+                <div id="progressPanel" class="hidden mt-6 p-4 rounded-2xl bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700">
+                    <div class="flex items-center justify-between text-sm mb-2">
+                        <span id="progressLabel" class="font-semibold text-gray-700 dark:text-gray-200">Initializing Tesseract...</span>
+                        <span id="progressPercent" class="font-mono text-red-600 dark:text-red-400 font-semibold">0%</span>
+                    </div>
+                    <div class="w-full h-3 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                        <div id="progressBar" class="h-full bg-red-600 transition-all duration-200 rounded-full" style="width: 0%;"></div>
+                    </div>
+                    <p id="progressSubtext" class="text-xs text-gray-500 dark:text-gray-400 mt-2">First run downloads language training data (~2–15 MB) and caches it in your browser.</p>
+                </div>
+            </div>
+
+            <!-- Results Panel -->
+            <div id="resultsPanel" class="hidden bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl border border-white/50 dark:border-gray-700/50 shadow-sm p-6 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-900 dark:text-gray-100">OCR Complete</h3>
+                        <p id="resultSummary" class="text-sm text-gray-500 dark:text-gray-400"></p>
+                    </div>
+                    <button id="downloadPdfBtn" type="button" class="px-6 py-3 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition-colors inline-flex items-center gap-2 shadow-md">
+                        <i class="fa-solid fa-file-arrow-down"></i>
+                        <span>Download Searchable PDF</span>
+                    </button>
+                </div>
+
+                <div id="fallbackWarning" class="hidden p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/50 text-xs text-blue-800 dark:text-blue-200 flex items-start gap-2.5">
+                    <i class="fa-solid fa-language mt-0.5 shrink-0"></i>
+                    <span>Some recognized words contained non-Latin / non-WinAnsi characters. Full UTF-8 text is preserved below and in the <code>.txt</code> download, while the invisible PDF text layer used ASCII fallback where possible.</span>
+                </div>
+
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <label for="extractedText" class="text-sm font-semibold text-gray-700 dark:text-gray-300">Extracted Text (Full UTF-8 Unicode)</label>
+                        <div class="flex items-center gap-2">
+                            <button id="copyTextBtn" type="button" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors inline-flex items-center gap-1.5">
+                                <i class="fa-regular fa-copy"></i>
+                                <span>Copy</span>
+                            </button>
+                            <button id="downloadTxtBtn" type="button" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-download"></i>
+                                <span>Download .txt</span>
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="extractedText" rows="12" readonly
+                        class="w-full p-4 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 font-mono text-sm text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-red-400"></textarea>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-center py-8 text-gray-500 dark:text-gray-400 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+        <div class="mt-1 text-xs text-gray-400 dark:text-gray-500">Your files are processed locally in your browser.</div>
+        <div class="mt-2">
+            Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 dark:hover:text-gray-200 transition-colors font-medium">bangndd@gmail.com</a>
+        </div>
+    </footer>
+
+    <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
+    <script src="utils/pdf-libs.js"></script>
+    <script src="utils/ui-manager.js"></script>
+    <script>
+        const TESSERACT_CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+
+        let selectedFile = null;
+        let pdfBytes = null;
+        let pdfjsDoc = null;
+        let totalPages = 0;
+        let activeWorker = null;
+        let isCancelled = false;
+        let isRunning = false;
+        let searchablePdfBytes = null;
+
+        const CHAR_TRANSLIT = {
+            '\u0111': 'd', '\u0110': 'D',
+            '\u0142': 'l', '\u0141': 'L',
+            '\u00f8': 'o', '\u00d8': 'O',
+            '\u00df': 'ss', '\u1e9e': 'SS',
+            '\u00e6': 'ae', '\u00c6': 'AE',
+            '\u0153': 'oe', '\u0152': 'OE',
+            '\u2018': "'", '\u2019': "'", '\u201a': "'",
+            '\u201c': '"', '\u201d': '"', '\u201e': '"',
+            '\u2013': '-', '\u2014': '-', '\u2212': '-',
+            '\u2026': '...', '\u00a0': ' ',
+        };
+
+        const TESS_LANGS = [
+            { code: 'eng', name: 'English (eng)' },
+            { code: 'vie', name: 'Vietnamese (vie)' },
+            { code: 'jpn', name: 'Japanese (jpn)' },
+            { code: 'chi_sim', name: 'Chinese Simplified (chi_sim)' },
+            { code: 'chi_tra', name: 'Chinese Traditional (chi_tra)' },
+            { code: 'kor', name: 'Korean (kor)' },
+            { code: 'fra', name: 'French (fra)' },
+            { code: 'deu', name: 'German (deu)' },
+            { code: 'spa', name: 'Spanish (spa)' },
+            { code: 'por', name: 'Portuguese (por)' },
+            { code: 'ita', name: 'Italian (ita)' },
+            { code: 'rus', name: 'Russian (rus)' },
+            { code: 'tha', name: 'Thai (tha)' },
+        ];
+
+        const PPOCR_LANGS = [
+            { code: 'en', name: 'English (PP-OCRv5)' },
+            { code: 'vi', name: 'Vietnamese (Latin model)' },
+            { code: 'ch', name: 'Chinese / Japanese / English' },
+            { code: 'ko', name: 'Korean' },
+            { code: 'fr', name: 'French (Latin)' },
+            { code: 'de', name: 'German (Latin)' },
+            { code: 'es', name: 'Spanish (Latin)' },
+            { code: 'pt', name: 'Portuguese (Latin)' },
+            { code: 'it', name: 'Italian (Latin)' },
+            { code: 'ru', name: 'Russian (Cyrillic)' },
+            { code: 'th', name: 'Thai' },
+        ];
+
+        const TO_PPOCR_LANG = {
+            eng: 'en', vie: 'vi', jpn: 'ch', chi_sim: 'ch', chi_tra: 'ch',
+            kor: 'ko', fra: 'fr', deu: 'de', spa: 'es', por: 'pt', ita: 'it', rus: 'ru', tha: 'th',
+        };
+        const TO_TESS_LANG = {
+            en: 'eng', vi: 'vie', ch: 'chi_sim', ko: 'kor',
+            fr: 'fra', de: 'deu', es: 'spa', pt: 'por', it: 'ita', ru: 'rus', th: 'tha',
+        };
+
+        function populateLangSelect(engine) {
+            const langSelect = document.getElementById('langSelect');
+            const prev = langSelect.value;
+            const list = engine === 'ppocrv5' ? PPOCR_LANGS : TESS_LANGS;
+            const mapped = engine === 'ppocrv5' ? (TO_PPOCR_LANG[prev] || 'en') : (TO_TESS_LANG[prev] || 'eng');
+            langSelect.innerHTML = '';
+            list.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.code;
+                opt.textContent = item.name;
+                if (item.code === mapped) opt.selected = true;
+                langSelect.appendChild(opt);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            UIManager.setupDropZone('dropZone', 'fileInput', handleFiles);
+
+            document.getElementById('engineSelect').addEventListener('change', e => populateLangSelect(e.target.value));
+            document.getElementById('clearBtn').addEventListener('click', resetState);
+            document.getElementById('startOcrBtn').addEventListener('click', startOcr);
+            document.getElementById('cancelOcrBtn').addEventListener('click', cancelOcr);
+            document.getElementById('copyTextBtn').addEventListener('click', copyExtractedText);
+            document.getElementById('downloadTxtBtn').addEventListener('click', downloadExtractedText);
+            document.getElementById('downloadPdfBtn').addEventListener('click', downloadSearchablePdf);
+        });
+
+        async function handleFiles(files) {
+            if (!files || !files.length) return;
+            const file = files[0];
+            if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                UIManager.showToast('Please select a PDF file.', 'error');
+                return;
+            }
+
+            try {
+                UIManager.showLoading('Loading PDF...');
+                const buf = await file.arrayBuffer();
+                const copyForPdfJs = new Uint8Array(buf.slice(0));
+                const loadingTask = await PDFGlobals.getDocument(copyForPdfJs);
+                const doc = await loadingTask.promise;
+
+                if (pdfjsDoc) {
+                    try { await pdfjsDoc.destroy(); } catch { /* ignore */ }
+                }
+
+                selectedFile = file;
+                pdfBytes = buf;
+                pdfjsDoc = doc;
+                totalPages = doc.numPages;
+                searchablePdfBytes = null;
+
+                document.getElementById('fileName').textContent = file.name;
+                document.getElementById('fileMeta').textContent = `${totalPages} page${totalPages === 1 ? '' : 's'} • ${PDFGlobals.formatBytes(file.size)}`;
+                document.getElementById('uploadSection').classList.add('hidden');
+                document.getElementById('workspaceSection').classList.remove('hidden');
+                document.getElementById('resultsPanel').classList.add('hidden');
+                document.getElementById('progressPanel').classList.add('hidden');
+            } catch (err) {
+                console.error(err);
+                UIManager.showToast(PDFGlobals.formatPdfError(err, file.name), 'error');
+            } finally {
+                UIManager.hideLoading();
+            }
+        }
+
+        function resetState() {
+            if (isRunning) {
+                cancelOcr();
+            }
+            if (pdfjsDoc) {
+                try { pdfjsDoc.destroy(); } catch { /* ignore */ }
+            }
+            selectedFile = null;
+            pdfBytes = null;
+            pdfjsDoc = null;
+            totalPages = 0;
+            searchablePdfBytes = null;
+            document.getElementById('fileInput').value = '';
+            document.getElementById('pageRangeInput').value = '';
+            document.getElementById('extractedText').value = '';
+            document.getElementById('workspaceSection').classList.add('hidden');
+            document.getElementById('uploadSection').classList.remove('hidden');
+            document.getElementById('resultsPanel').classList.add('hidden');
+            document.getElementById('progressPanel').classList.add('hidden');
+        }
+
+        function parsePageRange(input, maxPages) {
+            const raw = (input || '').trim();
+            if (!raw) {
+                return Array.from({ length: maxPages }, (_, i) => i + 1);
+            }
+            const pages = new Set();
+            const parts = raw.split(',');
+            for (const part of parts) {
+                const token = part.trim();
+                if (!token) continue;
+                const rangeMatch = token.match(/^(\d+)\s*-\s*(\d+)$/);
+                if (rangeMatch) {
+                    const start = parseInt(rangeMatch[1], 10);
+                    const end = parseInt(rangeMatch[2], 10);
+                    if (start < 1 || end < 1 || start > end || start > maxPages) {
+                        throw new Error(`Invalid page range "${token}" for a ${maxPages}-page PDF.`);
+                    }
+                    const clampedEnd = Math.min(end, maxPages);
+                    for (let p = start; p <= clampedEnd; p++) pages.add(p);
+                } else if (/^\d+$/.test(token)) {
+                    const p = parseInt(token, 10);
+                    if (p < 1 || p > maxPages) {
+                        throw new Error(`Page ${p} is out of bounds (1–${maxPages}).`);
+                    }
+                    pages.add(p);
+                } else {
+                    throw new Error(`Invalid page range syntax: "${token}". Use e.g. "1-5, 8".`);
+                }
+            }
+            const sorted = Array.from(pages).sort((a, b) => a - b);
+            if (!sorted.length) {
+                throw new Error('No valid pages selected.');
+            }
+            return sorted;
+        }
+
+        function extractWords(ocrData) {
+            if (Array.isArray(ocrData?.words) && ocrData.words.length > 0) {
+                return ocrData.words;
+            }
+            const collected = [];
+            if (Array.isArray(ocrData?.blocks)) {
+                for (const block of ocrData.blocks) {
+                    for (const para of block.paragraphs || []) {
+                        for (const line of para.lines || []) {
+                            for (const word of line.words || []) {
+                                collected.push(word);
+                            }
+                        }
+                    }
+                }
+            }
+            if (!collected.length && Array.isArray(ocrData?.lines)) {
+                for (const line of ocrData.lines) {
+                    if (Array.isArray(line.words) && line.words.length) {
+                        collected.push(...line.words);
+                    } else if (line.text && line.bbox) {
+                        collected.push(line);
+                    }
+                }
+            }
+            return collected;
+        }
+
+        function toPdfSafeText(rawText, font) {
+            const cleaned = String(rawText || '').trim();
+            if (!cleaned) return { text: '', usedFallback: false };
+
+            let normalized = '';
+            for (const ch of cleaned) {
+                normalized += CHAR_TRANSLIT[ch] || ch;
+            }
+            normalized = normalized.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+            try {
+                font.encodeText(normalized);
+                return { text: normalized, usedFallback: normalized !== cleaned };
+            } catch {
+                let safe = '';
+                for (const ch of normalized) {
+                    const code = ch.charCodeAt(0);
+                    if (code < 0x20 || code === 0x7F) continue;
+                    try {
+                        font.encodeText(ch);
+                        safe += ch;
+                    } catch {
+                        /* skip non-WinAnsi char */
+                    }
+                }
+                return { text: safe.trim(), usedFallback: true };
+            }
+        }
+
+        function setProgress(pct, label, subtext) {
+            const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+            document.getElementById('progressBar').style.width = `${clamped}%`;
+            document.getElementById('progressPercent').textContent = `${clamped}%`;
+            if (label) document.getElementById('progressLabel').textContent = label;
+            if (subtext !== undefined) document.getElementById('progressSubtext').textContent = subtext;
+        }
+
+        async function startOcr() {
+            if (!pdfBytes || !pdfjsDoc || isRunning) return;
+
+            let targetPages;
+            try {
+                targetPages = parsePageRange(document.getElementById('pageRangeInput').value, totalPages);
+            } catch (err) {
+                UIManager.showToast(err.message, 'error');
+                return;
+            }
+
+            isRunning = true;
+            isCancelled = false;
+            searchablePdfBytes = null;
+
+            const startBtn = document.getElementById('startOcrBtn');
+            const cancelBtn = document.getElementById('cancelOcrBtn');
+            const progressPanel = document.getElementById('progressPanel');
+            const resultsPanel = document.getElementById('resultsPanel');
+
+            startBtn.disabled = true;
+            startBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            cancelBtn.disabled = false;
+            cancelBtn.classList.remove('hidden');
+            cancelBtn.querySelector('span').textContent = 'Cancel OCR';
+            progressPanel.classList.remove('hidden');
+            resultsPanel.classList.add('hidden');
+
+            const engine = document.getElementById('engineSelect').value;
+            const lang = document.getElementById('langSelect').value;
+            const scale = parseFloat(document.getElementById('scaleSelect').value) || 2.0;
+
+            try {
+                const pageCount = targetPages.length;
+                let currentPageIdx = 0;
+                let runPageOcr = null;
+
+                if (engine === 'ppocrv5') {
+                    setProgress(2, 'Loading PP-OCRv5 & PDF engines...', 'Preparing PaddleOCR ONNX worker and pdf-lib...');
+                    if ('serviceWorker' in navigator) {
+                        try {
+                            await navigator.serviceWorker.register('/sw.js');
+                        } catch {
+                            /* ignore SW registration failure */
+                        }
+                    }
+                    const pdfLibOk = await PDFGlobals.loadStandardLib();
+                    if (!pdfLibOk) throw new Error('Failed to load PDF library.');
+                    if (isCancelled) return;
+
+                    let hasWebGpu = false;
+                    if (navigator.gpu?.requestAdapter) {
+                        try {
+                            hasWebGpu = !!(await navigator.gpu.requestAdapter());
+                        } catch {
+                            hasWebGpu = false;
+                        }
+                    }
+
+                    const worker = new Worker('/js/utils/ppocr.worker.js', { type: 'module' });
+                    activeWorker = worker;
+
+                    const rpc = (payload, doneType, errorType, transfer = []) => new Promise((resolve, reject) => {
+                        const onMsg = (event) => {
+                            const msg = event.data;
+                            if (!msg) return;
+                            if (msg.type === 'progress') {
+                                if (msg.message) setProgress(5, msg.title || 'Loading PP-OCRv5...', msg.message);
+                                return;
+                            }
+                            if (msg.type === doneType) {
+                                cleanup();
+                                resolve(msg);
+                            } else if (msg.type === errorType) {
+                                cleanup();
+                                reject(new Error(msg.message || 'PP-OCRv5 worker error'));
+                            }
+                        };
+                        const onErr = (err) => {
+                            cleanup();
+                            reject(new Error(err.message || 'PP-OCRv5 worker failed'));
+                        };
+                        const cleanup = () => {
+                            worker.removeEventListener('message', onMsg);
+                            worker.removeEventListener('error', onErr);
+                        };
+                        worker.addEventListener('message', onMsg);
+                        worker.addEventListener('error', onErr);
+                        worker.postMessage(payload, transfer);
+                    });
+
+                    setProgress(5, `Initializing PP-OCRv5 (${lang})...`, 'Downloading ONNX models (~15–25 MB, cached for future runs)...');
+                    const initRes = await rpc({ type: 'init', lang, device: hasWebGpu ? 'webgpu' : 'wasm' }, 'init_done', 'init_error');
+                    if (isCancelled) return;
+
+                    runPageOcr = async (canvas, idx, pageNum) => {
+                        setProgress(
+                            (idx / pageCount) * 88 + 10,
+                            `Page ${idx + 1} / ${pageCount} (PDF p.${pageNum}) — Recognizing (PP-OCRv5 · ${(initRes.device || 'wasm').toUpperCase()})...`,
+                            'Running ONNX text detection & recognition...'
+                        );
+                        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+                        const imageBuffer = await blob.arrayBuffer();
+                        const res = await rpc({ type: 'run', imageBuffer }, 'ocr_done', 'ocr_error', [imageBuffer]);
+                        return {
+                            text: res.text || '',
+                            words: res.items || [],
+                        };
+                    };
+                } else {
+                    setProgress(2, 'Loading OCR & PDF engines...', 'Preparing Tesseract.js and pdf-lib...');
+                    const [pdfLibOk] = await Promise.all([
+                        PDFGlobals.loadStandardLib(),
+                        window.BangUtils.loadScript(TESSERACT_CDN),
+                    ]);
+                    if (!pdfLibOk || !window.Tesseract) {
+                        throw new Error('Failed to load OCR libraries.');
+                    }
+                    if (isCancelled) return;
+
+                    setProgress(5, `Initializing Tesseract (${lang})...`, 'Loading language data...');
+                    const worker = await Tesseract.createWorker(lang, 1, {
+                        logger: m => {
+                            if (isCancelled) return;
+                            if (m.status === 'recognizing text') {
+                                const pageProg = typeof m.progress === 'number' ? m.progress : 0;
+                                const overall = ((currentPageIdx + pageProg) / pageCount) * 90 + 8;
+                                setProgress(
+                                    overall,
+                                    `Page ${currentPageIdx + 1} / ${pageCount} (PDF p.${targetPages[currentPageIdx]}) — Recognizing ${Math.round(pageProg * 100)}%`,
+                                    'Processing locally in WebAssembly...'
+                                );
+                            } else if (m.status && m.status !== 'recognizing text') {
+                                setProgress(6, `Initializing (${lang}): ${m.status}...`);
+                            }
+                        },
+                    });
+                    activeWorker = worker;
+
+                    if (isCancelled) {
+                        try { await worker.terminate(); } catch { /* ignore */ }
+                        activeWorker = null;
+                        return;
+                    }
+
+                    runPageOcr = async (canvas) => {
+                        const result = await worker.recognize(canvas);
+                        return result?.data || {};
+                    };
+                }
+
+                const { PDFDocument, StandardFonts, rgb, degrees } = window.PDFLib;
+                const pdfDoc = await PDFDocument.load(pdfBytes);
+                const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+                const pdfPages = pdfDoc.getPages();
+
+                const pageTexts = [];
+                let anyFallback = false;
+                let totalWordsEmbedded = 0;
+
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+
+                for (let idx = 0; idx < pageCount; idx++) {
+                    if (isCancelled) break;
+                    currentPageIdx = idx;
+                    const pageNum = targetPages[idx];
+                    setProgress(
+                        (idx / pageCount) * 90 + 8,
+                        `Page ${idx + 1} / ${pageCount} (PDF p.${pageNum}) — Rendering...`,
+                        'Rendering page for OCR...'
+                    );
+
+                    const pdfjsPage = await pdfjsDoc.getPage(pageNum);
+                    const viewport = pdfjsPage.getViewport({ scale });
+                    canvas.width = Math.max(1, Math.floor(viewport.width));
+                    canvas.height = Math.max(1, Math.floor(viewport.height));
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    await pdfjsPage.render({ canvasContext: ctx, viewport }).promise;
+                    if (isCancelled) break;
+
+                    const ocrData = await runPageOcr(canvas, idx, pageNum);
+                    if (isCancelled) break;
+
+                    const pageText = (ocrData.text || '').trim();
+                    pageTexts.push(`--- Page ${pageNum} ---\n${pageText}`);
+
+                    const libPage = pdfPages[pageNum - 1];
+                    if (libPage) {
+                        const { x: boxX, y: boxY, width, height, rotation } = PDFGlobals.getVisibleBox(libPage);
+                        const visW = rotation === 90 || rotation === 270 ? height : width;
+                        const visH = rotation === 90 || rotation === 270 ? width : height;
+
+                        const words = extractWords(ocrData);
+                        for (const word of words) {
+                            const bbox = word?.bbox;
+                            if (!bbox || !word.text) continue;
+                            const { text: safeText, usedFallback } = toPdfSafeText(word.text, font);
+                            if (usedFallback) anyFallback = true;
+                            if (!safeText) continue;
+
+                            const boxW = (bbox.x1 - bbox.x0) / scale;
+                            const boxH = (bbox.y1 - bbox.y0) / scale;
+                            if (boxW <= 0 || boxH <= 0) continue;
+
+                            const fontSize = Math.max(4, Math.min(72, boxH * 0.85));
+                            const vx = Math.max(0, Math.min(visW, bbox.x0 / scale));
+                            const vy = Math.max(0, Math.min(visH, visH - (bbox.y1 / scale)));
+
+                            let x;
+                            let y;
+                            if (rotation === 90) {
+                                x = boxX + (width - vy);
+                                y = boxY + vx;
+                            } else if (rotation === 180) {
+                                x = boxX + (width - vx);
+                                y = boxY + (height - vy);
+                            } else if (rotation === 270) {
+                                x = boxX + vy;
+                                y = boxY + (height - vx);
+                            } else {
+                                x = boxX + vx;
+                                y = boxY + vy;
+                            }
+
+                            try {
+                                libPage.drawText(safeText, {
+                                    x,
+                                    y,
+                                    size: fontSize,
+                                    font,
+                                    color: rgb(0, 0, 0),
+                                    opacity: 0,
+                                    rotate: degrees(rotation),
+                                });
+                                totalWordsEmbedded++;
+                            } catch {
+                                anyFallback = true;
+                            }
+                        }
+                    }
+                }
+
+                if (activeWorker) {
+                    try { await activeWorker.terminate(); } catch { /* ignore */ }
+                    activeWorker = null;
+                }
+
+                if (isCancelled) return;
+
+                setProgress(98, 'Saving searchable PDF...', 'Embedding invisible text layer...');
+                searchablePdfBytes = await pdfDoc.save({ useObjectStreams: true });
+                setProgress(100, `Completed ${pageCount} page${pageCount === 1 ? '' : 's'}!`, '');
+
+                document.getElementById('extractedText').value = pageTexts.join('\n\n');
+                document.getElementById('resultSummary').textContent =
+                    `OCR processed ${pageCount} page${pageCount === 1 ? '' : 's'} • ${totalWordsEmbedded} searchable words embedded • ${PDFGlobals.formatBytes(searchablePdfBytes.byteLength)}`;
+                document.getElementById('fallbackWarning').classList.toggle('hidden', !anyFallback);
+                resultsPanel.classList.remove('hidden');
+                UIManager.showToast('OCR completed successfully!', 'success');
+            } catch (err) {
+                if (!isCancelled) {
+                    console.error(err);
+                    UIManager.showToast(PDFGlobals.formatPdfError(err), 'error');
+                    progressPanel.classList.add('hidden');
+                }
+            } finally {
+                if (activeWorker) {
+                    try { await activeWorker.terminate(); } catch { /* ignore */ }
+                    activeWorker = null;
+                }
+                isRunning = false;
+                startBtn.disabled = false;
+                startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                cancelBtn.classList.add('hidden');
+            }
+        }
+
+        async function cancelOcr() {
+            if (!isRunning) return;
+            isCancelled = true;
+            const cancelBtn = document.getElementById('cancelOcrBtn');
+            cancelBtn.disabled = true;
+            cancelBtn.querySelector('span').textContent = 'Cancelling...';
+            if (activeWorker) {
+                try { await activeWorker.terminate(); } catch { /* ignore */ }
+                activeWorker = null;
+            }
+            document.getElementById('progressPanel').classList.add('hidden');
+            UIManager.showToast('OCR cancelled.', 'info');
+        }
+
+        async function copyExtractedText() {
+            const text = document.getElementById('extractedText').value;
+            if (!text) {
+                UIManager.showToast('No text to copy.', 'warning');
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(text);
+                UIManager.showToast('Extracted text copied!', 'success');
+            } catch {
+                const ta = document.getElementById('extractedText');
+                ta.select();
+                document.execCommand('copy');
+                UIManager.showToast('Extracted text copied!', 'success');
+            }
+        }
+
+        function downloadExtractedText() {
+            const text = document.getElementById('extractedText').value;
+            if (!text) {
+                UIManager.showToast('No text to download.', 'warning');
+                return;
+            }
+            const base = (selectedFile?.name || 'document').replace(/\.pdf$/i, '');
+            window.BangUtils.downloadBlob(text, `${base}_ocr.txt`, 'text/plain;charset=utf-8');
+        }
+
+        function downloadSearchablePdf() {
+            if (!searchablePdfBytes) {
+                UIManager.showToast('No searchable PDF ready.', 'warning');
+                return;
+            }
+            const base = (selectedFile?.name || 'document').replace(/\.pdf$/i, '');
+            window.BangUtils.downloadBlob(searchablePdfBytes, `searchable_${base}.pdf`, 'application/pdf');
+        }
+    </script>
+</body>
+
+</html>

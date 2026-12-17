@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-2QJTEKK89H"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag("js", new Date());
+        gtag("config", "G-2QJTEKK89H");
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Inspect EXIF metadata, camera settings, and GPS coordinates, or strip all hidden metadata from single or batch images locally." />
+    <title>EXIF Viewer &amp; Metadata Stripper - Bang's Tools</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body { font-family: "Inter", sans-serif; }
+        h1, h2, h3, h4, h5, h6 { font-family: "Outfit", sans-serif; }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden" data-nav-back="index.html" data-nav-back-label="Image Tools" data-nav-accent="amber" data-nav-title="EXIF Viewer &amp; Stripper">
+
+    <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-45">
+        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-amber-200/40 blur-[100px]"></div>
+        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 blur-[100px]"></div>
+    </div>
+
+    <main class="flex-grow container mx-auto px-4 py-10 max-w-6xl">
+        <header class="text-center mb-10">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-amber-100 dark:bg-amber-900/40 rounded-2xl mb-4">
+                <i class="fa-solid fa-camera-retro text-3xl text-amber-600 dark:text-amber-400"></i>
+            </div>
+            <h1 class="text-4xl font-extrabold tracking-tight text-gray-900 mb-2">EXIF Viewer &amp; Metadata Stripper</h1>
+            <p class="text-lg text-gray-500">Inspect hidden camera/GPS tags or strip metadata from single &amp; batch images — or press <kbd class="px-2 py-0.5 text-xs font-mono bg-gray-100 border border-gray-200 rounded">Ctrl+V</kbd>.</p>
+        </header>
+
+        <!-- Drop Zone -->
+        <section class="bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-6 md:p-8 mb-6">
+            <div id="drop-zone" class="border-2 border-dashed border-gray-200 rounded-2xl p-10 text-center cursor-pointer hover:border-amber-400 hover:bg-amber-50/30 transition-all">
+                <i class="fa-solid fa-cloud-arrow-up text-4xl text-amber-500/80 mb-3 block"></i>
+                <p class="text-gray-600 font-medium mb-1">Drag &amp; drop one or multiple images, paste with Ctrl+V, or</p>
+                <p class="text-xs text-gray-400 mb-4">Supports JPEG, PNG, WebP, TIFF, AVIF, HEIC metadata reading · Batch ZIP stripping</p>
+                <button type="button" class="px-5 py-2.5 bg-amber-600 text-white text-sm font-semibold rounded-xl hover:bg-amber-700 transition-colors">
+                    Browse Image(s)
+                </button>
+                <input id="file-input" type="file" accept="image/*" multiple class="hidden" />
+            </div>
+        </section>
+
+        <!-- Stripper Controls (shown once files are loaded) -->
+        <section id="strip-panel" class="hidden bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-6 md:p-8 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-amber-600"></i> Strip Metadata
+                    </h2>
+                    <p class="text-xs text-gray-500">Re-encodes pixels via HTML5 Canvas, removing EXIF, XMP, IPTC, ICC, and GPS tags while keeping format.</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="w-44">
+                        <div class="flex justify-between text-xs font-medium text-gray-600 mb-1">
+                            <span>JPG / WebP Quality</span>
+                            <span id="quality-label" class="font-mono text-amber-600 font-bold">92%</span>
+                        </div>
+                        <input id="quality-range" type="range" min="0.5" max="1" step="0.02" value="0.92" class="w-full accent-amber-600 cursor-pointer" />
+                    </div>
+                    <button type="button" id="strip-btn" class="px-5 py-2.5 bg-amber-600 text-white text-sm font-semibold rounded-xl hover:bg-amber-700 transition-colors flex items-center gap-2 shadow-sm">
+                        <i class="fa-solid fa-broom"></i>
+                        <span id="strip-btn-label">Strip &amp; Download</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Single or Batch Comparison Results -->
+            <div id="strip-results" class="hidden border-t border-gray-100 pt-4">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead>
+                            <tr class="text-xs uppercase text-gray-400 border-b border-gray-100">
+                                <th class="py-2 pr-4">File</th>
+                                <th class="py-2 pr-4">Format</th>
+                                <th class="py-2 pr-4">Original</th>
+                                <th class="py-2 pr-4">Stripped</th>
+                                <th class="py-2">Difference</th>
+                            </tr>
+                        </thead>
+                        <tbody id="strip-table-body" class="divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Single-Image EXIF Inspector -->
+        <section id="inspector-panel" class="hidden bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-6 md:p-8">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-gray-100">
+                <div class="flex items-center gap-4">
+                    <img id="preview-thumb" alt="Selected image thumbnail" class="w-16 h-16 object-cover rounded-xl border border-gray-200 bg-gray-100" />
+                    <div>
+                        <h2 id="file-title" class="text-xl font-bold text-gray-800 truncate max-w-md">image.jpg</h2>
+                        <p id="file-subtitle" class="text-xs text-gray-500 font-mono"></p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="batch-preview-select" class="hidden px-3 py-2 rounded-xl border border-gray-200 text-xs font-medium bg-white"></select>
+                    <button type="button" id="copy-json-btn" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-xl transition-colors flex items-center gap-2">
+                        <i class="fa-regular fa-copy"></i> Copy JSON
+                    </button>
+                </div>
+            </div>
+
+            <!-- GPS Banner -->
+            <div id="gps-banner" class="hidden mb-6 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-700/50 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-800/50 flex items-center justify-center text-emerald-700 dark:text-emerald-300">
+                        <i class="fa-solid fa-location-dot text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm font-bold text-emerald-900 dark:text-emerald-200">GPS Coordinates Embedded</div>
+                        <div id="gps-coords-text" class="text-xs font-mono text-emerald-700 dark:text-emerald-300"></div>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <a id="osm-link" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 bg-white text-emerald-700 border border-emerald-200 rounded-xl text-xs font-semibold hover:bg-emerald-100 transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-map"></i> OpenStreetMap
+                    </a>
+                    <a id="gmaps-link" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700 transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-map-location-dot"></i> Google Maps
+                    </a>
+                </div>
+            </div>
+
+            <div id="no-exif-banner" class="hidden p-8 text-center rounded-2xl bg-gray-50 border border-gray-200 text-gray-500">
+                <i class="fa-solid fa-circle-check text-3xl text-emerald-500 mb-2 block"></i>
+                <p class="font-semibold text-gray-700">No EXIF / embedded metadata tags found.</p>
+                <p class="text-xs mt-1">This image appears clean of camera, GPS, or XMP metadata.</p>
+            </div>
+
+            <div id="tag-groups" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+        </section>
+    </main>
+
+    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. Your files are processed locally in your browser.</div>
+        <div class="mt-2">
+            Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
+        </div>
+    </footer>
+
+    <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
+    <script src="utils/image-libs.js"></script>
+    <script>
+        const els = {
+            fileInput: document.getElementById('file-input'),
+            stripPanel: document.getElementById('strip-panel'),
+            qualityRange: document.getElementById('quality-range'),
+            qualityLabel: document.getElementById('quality-label'),
+            stripBtn: document.getElementById('strip-btn'),
+            stripBtnLabel: document.getElementById('strip-btn-label'),
+            stripResults: document.getElementById('strip-results'),
+            stripTableBody: document.getElementById('strip-table-body'),
+            inspectorPanel: document.getElementById('inspector-panel'),
+            previewThumb: document.getElementById('preview-thumb'),
+            fileTitle: document.getElementById('file-title'),
+            fileSubtitle: document.getElementById('file-subtitle'),
+            batchPreviewSelect: document.getElementById('batch-preview-select'),
+            copyJsonBtn: document.getElementById('copy-json-btn'),
+            gpsBanner: document.getElementById('gps-banner'),
+            gpsCoordsText: document.getElementById('gps-coords-text'),
+            osmLink: document.getElementById('osm-link'),
+            gmapsLink: document.getElementById('gmaps-link'),
+            noExifBanner: document.getElementById('no-exif-banner'),
+            tagGroups: document.getElementById('tag-groups'),
+        };
+
+        const state = {
+            files: [],
+            parsedRecords: [],
+            activeIndex: 0,
+            thumbUrl: null,
+        };
+
+        const CAMERA_KEYS = new Set([
+            'Make', 'Model', 'LensMake', 'LensModel', 'LensInfo', 'LensSpecification',
+            'Software', 'Artist', 'Copyright', 'CameraOwnerName', 'BodySerialNumber',
+            'LensSerialNumber', 'HostComputer', 'Firmware'
+        ]);
+        const EXPOSURE_KEYS = new Set([
+            'ExposureTime', 'FNumber', 'ISO', 'ISOSpeedRatings', 'RecommendedExposureIndex',
+            'ShutterSpeedValue', 'ApertureValue', 'BrightnessValue', 'ExposureBiasValue',
+            'FocalLength', 'FocalLengthIn35mmFormat', 'Flash', 'WhiteBalance',
+            'MeteringMode', 'ExposureProgram', 'ExposureMode', 'SceneCaptureType',
+            'SensingMethod', 'GainControl', 'Contrast', 'Saturation', 'Sharpness'
+        ]);
+        const GPS_KEYS = new Set([
+            'latitude', 'longitude', 'GPSLatitude', 'GPSLatitudeRef', 'GPSLongitude',
+            'GPSLongitudeRef', 'GPSAltitude', 'GPSAltitudeRef', 'GPSDateStamp',
+            'GPSTimeStamp', 'GPSSpeed', 'GPSSpeedRef', 'GPSImgDirection', 'GPSProcessingMethod'
+        ]);
+        const DATE_KEYS = new Set([
+            'DateTimeOriginal', 'CreateDate', 'ModifyDate', 'DateTimeDigitized',
+            'OffsetTime', 'OffsetTimeOriginal', 'OffsetTimeDigitized', 'SubSecTimeOriginal'
+        ]);
+
+        function sanitizeValue(val) {
+            if (val === null || val === undefined) return '';
+            if (val instanceof Date) return Number.isNaN(val.getTime()) ? String(val) : val.toISOString();
+            if (ArrayBuffer.isView(val) || val instanceof ArrayBuffer) {
+                return `[Binary ${val.byteLength} bytes]`;
+            }
+            if (Array.isArray(val)) {
+                if (val.length > 16) return `[Array(${val.length})]`;
+                return val.map(v => sanitizeValue(v));
+            }
+            if (typeof val === 'object') {
+                const out = {};
+                for (const [k, v] of Object.entries(val)) {
+                    out[k] = sanitizeValue(v);
+                }
+                return out;
+            }
+            return val;
+        }
+
+        function formatDisplayValue(key, val) {
+            const clean = sanitizeValue(val);
+            if (key === 'ExposureTime' && typeof clean === 'number' && clean > 0 && clean < 1) {
+                return `1/${Math.round(1 / clean)} s (${clean}s)`;
+            }
+            if (key === 'FNumber' && typeof clean === 'number') {
+                return `f/${clean}`;
+            }
+            if ((key === 'FocalLength' || key === 'FocalLengthIn35mmFormat') && typeof clean === 'number') {
+                return `${clean} mm`;
+            }
+            if (typeof clean === 'object') return JSON.stringify(clean);
+            return String(clean);
+        }
+
+        function getOutputMime(fileType) {
+            if (fileType === 'image/jpeg' || fileType === 'image/png' || fileType === 'image/webp') {
+                return fileType;
+            }
+            return 'image/png';
+        }
+
+        function getExtForMime(mime) {
+            if (mime === 'image/jpeg') return 'jpg';
+            if (mime === 'image/webp') return 'webp';
+            return 'png';
+        }
+
+        function loadImageElement(file) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    URL.revokeObjectURL(url);
+                    resolve(img);
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    reject(new Error(`Could not decode ${file.name}`));
+                };
+                img.src = url;
+            });
+        }
+
+        async function parseFileMetadata(file) {
+            let raw = null;
+            let gps = null;
+            let dims = { width: 0, height: 0 };
+
+            try {
+                const img = await loadImageElement(file);
+                dims = { width: img.naturalWidth, height: img.naturalHeight };
+            } catch {
+                // Non-native image container (e.g. TIFF/HEIC) still inspected by exifr
+            }
+
+            try {
+                raw = await window.exifr.parse(file, true);
+            } catch {
+                raw = null;
+            }
+            try {
+                gps = await window.exifr.gps(file);
+            } catch {
+                gps = null;
+            }
+
+            const cleaned = {};
+            if (raw && typeof raw === 'object') {
+                for (const [k, v] of Object.entries(raw)) {
+                    if (v !== undefined && v !== null) {
+                        cleaned[k] = sanitizeValue(v);
+                    }
+                }
+            }
+            if (gps && Number.isFinite(gps.latitude) && Number.isFinite(gps.longitude)) {
+                cleaned.latitude = Number(gps.latitude.toFixed(6));
+                cleaned.longitude = Number(gps.longitude.toFixed(6));
+            }
+
+            return { file, dims, metadata: cleaned };
+        }
+
+        function categorizeTags(metadata) {
+            const groups = {
+                'Camera & Lens': [],
+                'Exposure': [],
+                'GPS & Location': [],
+                'Dates': [],
+                'Image & Other': [],
+            };
+
+            for (const [key, val] of Object.entries(metadata)) {
+                if (CAMERA_KEYS.has(key)) groups['Camera & Lens'].push([key, val]);
+                else if (EXPOSURE_KEYS.has(key)) groups['Exposure'].push([key, val]);
+                else if (GPS_KEYS.has(key) || key.startsWith('GPS')) groups['GPS & Location'].push([key, val]);
+                else if (DATE_KEYS.has(key) || key.toLowerCase().includes('date')) groups['Dates'].push([key, val]);
+                else groups['Image & Other'].push([key, val]);
+            }
+            return groups;
+        }
+
+        function renderInspector(index) {
+            const record = state.parsedRecords[index];
+            if (!record) return;
+            state.activeIndex = index;
+
+            if (state.thumbUrl) URL.revokeObjectURL(state.thumbUrl);
+            state.thumbUrl = URL.createObjectURL(record.file);
+            els.previewThumb.src = state.thumbUrl;
+            els.fileTitle.textContent = record.file.name;
+
+            const dimLabel = record.dims.width ? `${record.dims.width}×${record.dims.height} · ` : '';
+            els.fileSubtitle.textContent = `${dimLabel}${window.BangUtils.formatBytes(record.file.size)} · ${record.file.type || 'image'}`;
+
+            const lat = record.metadata.latitude;
+            const lon = record.metadata.longitude;
+            if (Number.isFinite(lat) && Number.isFinite(lon)) {
+                els.gpsBanner.classList.remove('hidden');
+                els.gpsCoordsText.textContent = `${lat}, ${lon}`;
+                els.osmLink.href = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`;
+                els.gmapsLink.href = `https://maps.google.com/?q=${lat},${lon}`;
+            } else {
+                els.gpsBanner.classList.add('hidden');
+            }
+
+            const entries = Object.entries(record.metadata);
+            els.tagGroups.textContent = '';
+
+            if (entries.length === 0) {
+                els.noExifBanner.classList.remove('hidden');
+                return;
+            }
+            els.noExifBanner.classList.add('hidden');
+
+            const groups = categorizeTags(record.metadata);
+            const iconMap = {
+                'Camera & Lens': 'fa-camera text-amber-600',
+                'Exposure': 'fa-sliders text-blue-600',
+                'GPS & Location': 'fa-location-dot text-emerald-600',
+                'Dates': 'fa-calendar text-purple-600',
+                'Image & Other': 'fa-circle-info text-gray-500',
+            };
+
+            for (const [groupName, pairs] of Object.entries(groups)) {
+                if (pairs.length === 0) continue;
+                const card = document.createElement('div');
+                card.className = 'rounded-2xl border border-gray-200 bg-gray-50/70 p-4';
+
+                const heading = document.createElement('h3');
+                heading.className = 'text-sm font-bold text-gray-800 mb-3 flex items-center gap-2';
+                const icon = document.createElement('i');
+                icon.className = `fa-solid ${iconMap[groupName]}`;
+                heading.appendChild(icon);
+                heading.appendChild(document.createTextNode(`${groupName} (${pairs.length})`));
+                card.appendChild(heading);
+
+                const list = document.createElement('dl');
+                list.className = 'space-y-1.5 text-xs';
+                for (const [k, v] of pairs) {
+                    const row = document.createElement('div');
+                    row.className = 'flex justify-between gap-4 py-1 border-b border-gray-200/60 last:border-0';
+
+                    const dt = document.createElement('dt');
+                    dt.className = 'font-medium text-gray-500 shrink-0';
+                    dt.textContent = k;
+
+                    const dd = document.createElement('dd');
+                    dd.className = 'font-mono text-gray-800 text-right break-all';
+                    dd.textContent = formatDisplayValue(k, v);
+
+                    row.appendChild(dt);
+                    row.appendChild(dd);
+                    list.appendChild(row);
+                }
+                card.appendChild(list);
+                els.tagGroups.appendChild(card);
+            }
+        }
+
+        async function handleFiles(fileList) {
+            const images = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+            if (!images.length) {
+                window.BangUtils.UIManager.showToast('Please choose one or more image files.', 'warning');
+                return;
+            }
+
+            const { UIManager } = window.BangUtils;
+            UIManager.showLoading('Reading image metadata...', 'amber');
+
+            try {
+                const ok = await window.ImageGlobals.loadExifr();
+                if (!ok) {
+                    UIManager.hideLoading();
+                    return;
+                }
+
+                state.files = images;
+                state.parsedRecords = await Promise.all(images.map(parseFileMetadata));
+                els.stripResults.classList.add('hidden');
+                els.stripTableBody.textContent = '';
+
+                els.stripBtnLabel.textContent = images.length > 1
+                    ? `Batch Strip (${images.length} → ZIP)`
+                    : 'Strip & Download';
+
+                if (images.length > 1) {
+                    els.batchPreviewSelect.textContent = '';
+                    images.forEach((f, idx) => {
+                        const opt = document.createElement('option');
+                        opt.value = String(idx);
+                        opt.textContent = f.name;
+                        els.batchPreviewSelect.appendChild(opt);
+                    });
+                    els.batchPreviewSelect.classList.remove('hidden');
+                } else {
+                    els.batchPreviewSelect.classList.add('hidden');
+                }
+
+                els.stripPanel.classList.remove('hidden');
+                els.inspectorPanel.classList.remove('hidden');
+                renderInspector(0);
+            } catch (err) {
+                UIManager.showToast(err.message || 'Failed to parse image.', 'error');
+            } finally {
+                UIManager.hideLoading();
+            }
+        }
+
+        async function stripSingleFile(file, quality) {
+            const img = await loadImageElement(file);
+            const mime = getOutputMime(file.type);
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            const ctx = canvas.getContext('2d');
+            if (mime === 'image/jpeg') {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            ctx.drawImage(img, 0, 0);
+
+            const blob = await new Promise((resolve, reject) => {
+                canvas.toBlob(b => (b ? resolve(b) : reject(new Error(`Failed encoding ${file.name}`))), mime, quality);
+            });
+
+            const base = file.name.replace(/\.[^.]+$/, '');
+            const ext = getExtForMime(mime);
+            return {
+                originalName: file.name,
+                outputName: `${base}-clean.${ext}`,
+                mime,
+                originalSize: file.size,
+                strippedSize: blob.size,
+                blob,
+            };
+        }
+
+        async function runStrip() {
+            if (!state.files.length) return;
+            const { UIManager, formatBytes, downloadBlob } = window.BangUtils;
+            const quality = Number(els.qualityRange.value);
+
+            UIManager.showLoading(
+                state.files.length > 1 ? `Stripping metadata from ${state.files.length} images...` : 'Stripping metadata...',
+                'amber'
+            );
+
+            try {
+                const results = [];
+                for (const file of state.files) {
+                    results.push(await stripSingleFile(file, quality));
+                }
+
+                els.stripTableBody.textContent = '';
+                results.forEach(item => {
+                    const tr = document.createElement('tr');
+                    const delta = item.originalSize - item.strippedSize;
+                    const pct = item.originalSize > 0 ? ((delta / item.originalSize) * 100).toFixed(1) : '0.0';
+                    const diffText = delta >= 0 ? `-${formatBytes(delta)} (-${pct}%)` : `+${formatBytes(Math.abs(delta))}`;
+
+                    const cells = [
+                        item.outputName,
+                        item.mime.replace('image/', '').toUpperCase(),
+                        formatBytes(item.originalSize),
+                        formatBytes(item.strippedSize),
+                        diffText,
+                    ];
+                    cells.forEach((txt, idx) => {
+                        const td = document.createElement('td');
+                        td.className = idx === 4
+                            ? `py-2 font-mono font-semibold ${delta >= 0 ? 'text-emerald-600' : 'text-amber-600'}`
+                            : 'py-2 pr-4 font-mono text-gray-700';
+                        td.textContent = txt;
+                        tr.appendChild(td);
+                    });
+                    els.stripTableBody.appendChild(tr);
+                });
+                els.stripResults.classList.remove('hidden');
+
+                if (results.length === 1) {
+                    downloadBlob(results[0].blob, results[0].outputName, results[0].mime);
+                    UIManager.showToast('Metadata stripped & downloaded!', 'success');
+                } else {
+                    const zipOk = await window.ImageGlobals.loadZipLib();
+                    if (!zipOk) return;
+                    const zip = new window.JSZip();
+                    results.forEach(r => zip.file(r.outputName, r.blob));
+                    const zipBlob = await zip.generateAsync({ type: 'blob' });
+                    downloadBlob(zipBlob, 'stripped-images.zip', 'application/zip');
+                    UIManager.showToast(`Stripped ${results.length} images into ZIP!`, 'success');
+                }
+            } catch (err) {
+                UIManager.showToast(err.message || 'Metadata stripping failed.', 'error');
+            } finally {
+                UIManager.hideLoading();
+            }
+        }
+
+        async function copyMetadataJson() {
+            const record = state.parsedRecords[state.activeIndex];
+            if (!record) return;
+            try {
+                await navigator.clipboard.writeText(JSON.stringify(record.metadata, null, 2));
+                window.BangUtils.UIManager.showToast('Metadata JSON copied!', 'success');
+            } catch {
+                window.BangUtils.UIManager.showToast('Clipboard copy failed.', 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const { UIManager } = window.BangUtils;
+            UIManager.setupDropZone('drop-zone', 'file-input', handleFiles, 'amber');
+            UIManager.setupPasteImage(handleFiles);
+
+            els.qualityRange.addEventListener('input', () => {
+                els.qualityLabel.textContent = `${Math.round(Number(els.qualityRange.value) * 100)}%`;
+            });
+            els.batchPreviewSelect.addEventListener('change', e => {
+                renderInspector(Number(e.target.value));
+            });
+            els.stripBtn.addEventListener('click', runStrip);
+            els.copyJsonBtn.addEventListener('click', copyMetadataJson);
+        });
+    </script>
+</body>
+
+</html>

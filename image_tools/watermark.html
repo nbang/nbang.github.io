@@ -18,7 +18,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <script src="../js/utils/common.js"></script>
+    <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
     <script src="utils/image-libs.js"></script>
     <style>
         body { font-family: "Inter", sans-serif; }
@@ -27,28 +28,25 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
+<body data-nav-back="index.html" data-nav-back-label="Image Tools" data-nav-accent="red"
+    class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
     <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
         <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 blur-[100px]"></div>
         <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-pink-200/40 blur-[100px]"></div>
     </div>
 
     <main class="flex-grow container mx-auto px-4 py-8 max-w-5xl">
-        <header class="flex items-center justify-between mb-6 animate-[fadeIn_0.6s_ease-out]">
-            <a href="index.html" class="flex items-center gap-2 text-gray-500 hover:text-red-600 transition-colors">
-                <i class="fa-solid fa-arrow-left"></i> <span class="font-medium">All Tools</span>
-            </a>
-            <h1 class="text-2xl font-bold bg-gradient-to-r from-red-600 to-pink-600 bg-clip-text text-transparent">Watermark Tools</h1>
-            <div class="w-20"></div>
+        <header class="text-center mb-6 animate-[fadeIn_0.6s_ease-out]">
+            <h1 class="text-3xl font-bold bg-gradient-to-r from-red-600 to-pink-600 bg-clip-text text-transparent">Watermark Tools</h1>
         </header>
 
         <!-- Mode Tabs -->
         <div class="flex p-1 bg-white/70 backdrop-blur-sm rounded-2xl shadow-sm border border-white/50 mb-6 animate-[fadeIn_0.65s_ease-out]">
-            <button id="modeAdd"
+            <button id="modeAdd" type="button"
                 class="flex-1 py-2.5 text-sm font-semibold rounded-xl bg-red-600 text-white shadow transition-all flex items-center justify-center gap-2">
                 <i class="fa-solid fa-stamp"></i> Add Watermark
             </button>
-            <button id="modeRemove"
+            <button id="modeRemove" type="button"
                 class="flex-1 py-2.5 text-sm font-semibold rounded-xl text-gray-500 hover:text-red-600 transition-all flex items-center justify-center gap-2">
                 <i class="fa-solid fa-eraser"></i> Remove Watermark
             </button>
@@ -66,7 +64,7 @@
                                 <i class="fa-solid fa-stamp text-3xl text-red-600"></i>
                             </div>
                             <h2 class="text-3xl font-bold text-gray-700 mb-2 group-hover:text-red-600 transition-colors">Select Image</h2>
-                            <p class="text-gray-400 text-lg">JPG, PNG or GIF</p>
+                            <p class="text-gray-400 text-lg">JPG, PNG, WebP or GIF &middot; Drop or Ctrl+V to paste</p>
                             <input type="file" id="addFileInput" accept="image/*" class="hidden" />
                         </label>
                     </div>
@@ -74,11 +72,25 @@
 
                 <!-- Workspace -->
                 <div id="addWorkspaceView" class="hidden flex-1 flex flex-col lg:flex-row h-full">
-                    <div class="flex-1 p-8 bg-gray-50/50 flex flex-col items-center justify-center relative border-b lg:border-b-0 lg:border-r border-gray-200 overflow-hidden"
+                    <div class="flex-1 p-6 sm:p-8 bg-gray-50/50 flex flex-col items-center justify-center relative border-b lg:border-b-0 lg:border-r border-gray-200 overflow-hidden"
                         id="canvasContainer">
+                        <div class="flex items-center gap-2 mb-4 self-end">
+                            <button id="btnAddUndo" type="button" disabled aria-label="Undo" title="Undo (Ctrl+Z)"
+                                class="px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-red-500 hover:text-red-600 disabled:opacity-35 disabled:pointer-events-none text-sm transition-all">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </button>
+                            <button id="btnAddRedo" type="button" disabled aria-label="Redo" title="Redo (Ctrl+Y)"
+                                class="px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-red-500 hover:text-red-600 disabled:opacity-35 disabled:pointer-events-none text-sm transition-all">
+                                <i class="fa-solid fa-rotate-right"></i>
+                            </button>
+                            <button id="btnAddDeleteTop" type="button" aria-label="Delete selected watermark" title="Delete Selected (Del)"
+                                class="px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:border-red-500 hover:text-red-600 text-sm transition-all">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
                         <canvas id="canvas"></canvas>
                     </div>
-                    <div class="w-full lg:w-80 p-6 flex flex-col gap-6 bg-white/50 backdrop-blur-sm">
+                    <div class="w-full lg:w-80 p-6 flex flex-col gap-5 bg-white/50 backdrop-blur-sm overflow-y-auto">
                         <div>
                             <h3 class="font-bold text-gray-900 mb-4 flex items-center gap-2">
                                 <i class="fa-solid fa-sliders text-red-600"></i> Watermark
@@ -86,29 +98,58 @@
 
                             <!-- Sub-tabs: Text / Image -->
                             <div class="flex p-1 bg-gray-200/50 rounded-xl mb-4">
-                                <button id="tabText"
+                                <button id="tabText" type="button"
                                     class="flex-1 py-1.5 text-sm font-medium rounded-lg bg-white shadow-sm text-red-600 transition-all">
                                     Text
                                 </button>
-                                <button id="tabImage"
+                                <button id="tabImage" type="button"
                                     class="flex-1 py-1.5 text-sm font-medium rounded-lg text-gray-500 hover:text-red-600 transition-all">
                                     Image
                                 </button>
                             </div>
 
                             <!-- Text Controls -->
-                            <div id="textControls" class="space-y-4">
-                                <input type="text" id="watermarkText" placeholder="Your Text Here"
-                                    class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:border-red-500 outline-none" />
-                                <button onclick="addText()"
-                                    class="w-full py-2 bg-red-100 text-red-600 rounded-lg text-sm font-medium hover:bg-red-200">
+                            <div id="textControls" class="space-y-3">
+                                <div>
+                                    <label for="watermarkText" class="block text-xs font-semibold text-gray-500 uppercase mb-1">Watermark Text</label>
+                                    <input type="text" id="watermarkText" placeholder="Your Text Here"
+                                        class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:border-red-500 outline-none" />
+                                </div>
+                                <div class="flex gap-2">
+                                    <div class="w-20">
+                                        <label for="wmTextColor" class="block text-xs font-semibold text-gray-500 uppercase mb-1">Color</label>
+                                        <input type="color" id="wmTextColor" value="#ef4444" class="w-full h-9 rounded cursor-pointer" />
+                                    </div>
+                                    <div class="flex-1">
+                                        <label for="wmFontFamily" class="block text-xs font-semibold text-gray-500 uppercase mb-1">Font</label>
+                                        <select id="wmFontFamily"
+                                            class="w-full h-9 px-2 bg-gray-50 border border-gray-200 rounded-lg text-xs focus:border-red-500 outline-none">
+                                            <option value="Inter, sans-serif">Inter</option>
+                                            <option value="Outfit, sans-serif">Outfit</option>
+                                            <option value="Arial, sans-serif">Arial</option>
+                                            <option value="Georgia, serif">Georgia</option>
+                                            <option value="Impact, sans-serif">Impact</option>
+                                            <option value="'Courier New', monospace">Courier New</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1">
+                                        <label for="wmFontSize" class="text-gray-500 font-medium uppercase">Font Size</label>
+                                        <span id="wmFontSizeValue" class="text-red-600 font-bold">40px</span>
+                                    </div>
+                                    <input type="range" id="wmFontSize" min="12" max="120" step="1" value="40"
+                                        class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-red-600" />
+                                </div>
+                                <button id="btnAddText" type="button"
+                                    class="w-full py-2 bg-red-100 text-red-600 rounded-lg text-sm font-medium hover:bg-red-200 transition-colors">
                                     Add Text
                                 </button>
                             </div>
 
                             <!-- Image Controls -->
                             <div id="imageControls" class="hidden space-y-4">
-                                <label
+                                <label for="watermarkImageInput"
                                     class="block w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-center cursor-pointer hover:bg-gray-100 hover:border-red-500 text-gray-500">
                                     <i class="fa-solid fa-upload mr-2"></i> Upload Logo
                                     <input type="file" id="watermarkImageInput" accept="image/*" class="hidden" />
@@ -118,24 +159,92 @@
                             <hr class="border-gray-200 my-4" />
 
                             <!-- Common Controls -->
-                            <div class="space-y-4">
+                            <div class="space-y-3.5">
                                 <div>
                                     <div class="flex justify-between text-xs mb-1">
-                                        <span class="text-gray-500 font-medium uppercase">Opacity</span>
-                                        <span id="opacityValue" class="text-red-600 font-bold">100%</span>
+                                        <label for="opacityRange" class="text-gray-500 font-medium uppercase">Opacity</label>
+                                        <span id="opacityValue" class="text-red-600 font-bold">70%</span>
                                     </div>
-                                    <input type="range" id="opacityRange" min="0" max="1" step="0.1" value="1"
+                                    <input type="range" id="opacityRange" min="0.1" max="1" step="0.05" value="0.7"
                                         class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-red-600" />
                                 </div>
-                                <button onclick="deleteActiveObject()"
-                                    class="w-full py-2 bg-gray-200 text-gray-600 rounded-lg text-sm font-medium hover:bg-gray-300 hover:text-red-600">
-                                    <i class="fa-solid fa-trash mr-2"></i> Remove Selected
-                                </button>
+
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1">
+                                        <label for="wmRotation" class="text-gray-500 font-medium uppercase">Rotation</label>
+                                        <span id="wmRotationValue" class="text-red-600 font-bold">0&deg;</span>
+                                    </div>
+                                    <input type="range" id="wmRotation" min="-180" max="180" step="5" value="0"
+                                        class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-red-600" />
+                                </div>
+
+                                <div>
+                                    <span class="block text-xs text-gray-500 font-medium uppercase mb-1.5">Position Preset</span>
+                                    <div id="posPresetGrid" class="grid grid-cols-3 gap-1.5 w-32">
+                                        <button type="button" data-pos="tl" aria-label="Position Top Left" title="Top Left"
+                                            class="pos-btn h-8 rounded border border-gray-200 bg-white hover:border-red-500 hover:bg-red-50 flex items-start justify-start p-1">
+                                            <span class="w-2 h-2 rounded-full bg-gray-400"></span>
+                                        </button>
+                                        <button type="button" data-pos="tc" aria-label="Position Top Center" title="Top Center"
+                                            class="pos-btn h-8 rounded border border-gray-200 bg-white hover:border-red-500 hover:bg-red-50 flex items-start justify-center p-1">
+                                            <span class="w-2 h-2 rounded-full bg-gray-400"></span>
+                                        </button>
+                                        <button type="button" data-pos="tr" aria-label="Position Top Right" title="Top Right"
+                                            class="pos-btn h-8 rounded border border-gray-200 bg-white hover:border-red-500 hover:bg-red-50 flex items-start justify-end p-1">
+                                            <span class="w-2 h-2 rounded-full bg-gray-400"></span>
+                                        </button>
+                                        <button type="button" data-pos="ml" aria-label="Position Middle Left" title="Middle Left"
+                                            class="pos-btn h-8 rounded border border-gray-200 bg-white hover:border-red-500 hover:bg-red-50 flex items-center justify-start p-1">
+                                            <span class="w-2 h-2 rounded-full bg-gray-400"></span>
+                                        </button>
+                                        <button type="button" data-pos="c" aria-label="Position Center" title="Center"
+                                            class="pos-btn h-8 rounded border border-gray-200 bg-white hover:border-red-500 hover:bg-red-50 flex items-center justify-center p-1">
+                                            <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                                        </button>
+                                        <button type="button" data-pos="mr" aria-label="Position Middle Right" title="Middle Right"
+                                            class="pos-btn h-8 rounded border border-gray-200 bg-white hover:border-red-500 hover:bg-red-50 flex items-center justify-end p-1">
+                                            <span class="w-2 h-2 rounded-full bg-gray-400"></span>
+                                        </button>
+                                        <button type="button" data-pos="bl" aria-label="Position Bottom Left" title="Bottom Left"
+                                            class="pos-btn h-8 rounded border border-gray-200 bg-white hover:border-red-500 hover:bg-red-50 flex items-end justify-start p-1">
+                                            <span class="w-2 h-2 rounded-full bg-gray-400"></span>
+                                        </button>
+                                        <button type="button" data-pos="bc" aria-label="Position Bottom Center" title="Bottom Center"
+                                            class="pos-btn h-8 rounded border border-gray-200 bg-white hover:border-red-500 hover:bg-red-50 flex items-end justify-center p-1">
+                                            <span class="w-2 h-2 rounded-full bg-gray-400"></span>
+                                        </button>
+                                        <button type="button" data-pos="br" aria-label="Position Bottom Right" title="Bottom Right"
+                                            class="pos-btn h-8 rounded border border-gray-200 bg-white hover:border-red-500 hover:bg-red-50 flex items-end justify-end p-1">
+                                            <span class="w-2 h-2 rounded-full bg-gray-400"></span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="flex gap-2">
+                                    <button id="btnTileWatermark" type="button"
+                                        class="flex-1 py-2 px-3 bg-red-50 text-red-600 border border-red-200 rounded-lg text-xs font-semibold hover:bg-red-100 transition-colors flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid fa-table-cells"></i> Tile / Repeat
+                                    </button>
+                                    <button id="btnDeleteSelected" type="button"
+                                        class="py-2 px-3 bg-gray-200 text-gray-600 rounded-lg text-xs font-medium hover:bg-gray-300 hover:text-red-600 transition-colors">
+                                        <i class="fa-solid fa-trash mr-1"></i> Remove
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="mt-auto space-y-4">
-                            <button id="btnSave"
+                        <div class="mt-auto space-y-3">
+                            <div>
+                                <label for="addExportFormat" class="block text-xs font-semibold text-gray-500 uppercase mb-1">Output Format</label>
+                                <select id="addExportFormat"
+                                    class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:border-red-500 outline-none">
+                                    <option value="auto">Keep Original</option>
+                                    <option value="png">PNG</option>
+                                    <option value="jpeg">JPG</option>
+                                    <option value="webp">WebP</option>
+                                </select>
+                            </div>
+                            <button id="btnSave" type="button"
                                 class="w-full py-3.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow-lg shadow-red-500/30 transition-all active:scale-95 flex items-center justify-center gap-2">
                                 <span id="btnText">Watermark Image</span> <i class="fa-solid fa-stamp"></i>
                             </button>
@@ -143,7 +252,7 @@
                                 class="hidden w-full py-3.5 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl shadow-lg shadow-green-500/30 transition-all active:scale-95 flex items-center justify-center gap-2">
                                 Download Image <i class="fa-solid fa-download"></i>
                             </a>
-                            <button id="btnReset"
+                            <button id="btnReset" type="button"
                                 class="w-full py-2.5 text-gray-500 hover:text-gray-700 font-medium text-sm transition-colors">
                                 Upload Different Image
                             </button>
@@ -161,46 +270,69 @@
                     <br />Powered by <a href="https://github.com/GargantuaX/gemini-watermark-remover" target="_blank" rel="noopener" class="text-red-600 hover:underline">gemini-watermark-remover</a> (MIT).
                 </p>
 
+                <div class="max-w-xs mx-auto mb-6">
+                    <label for="rmExportFormat" class="block text-xs font-semibold text-gray-500 uppercase mb-1 text-center">Output Format</label>
+                    <select id="rmExportFormat"
+                        class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:border-red-500 outline-none">
+                        <option value="keep">Keep Original</option>
+                        <option value="png">PNG (Lossless)</option>
+                        <option value="jpeg">JPG</option>
+                        <option value="webp">WebP</option>
+                    </select>
+                </div>
+
                 <!-- Upload Area -->
                 <div id="rmUploadContainer"
                     class="border-2 border-dashed border-gray-300 rounded-xl p-10 text-center cursor-pointer hover:bg-red-50/50 hover:border-red-400 transition-colors">
-                    <input type="file" id="rmFileInput" class="hidden" accept="image/png, image/jpeg, image/webp" />
+                    <input type="file" id="rmFileInput" class="hidden" accept="image/png, image/jpeg, image/webp" multiple />
                     <div class="flex flex-col items-center justify-center space-y-4">
                         <div class="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center">
                             <i class="fa-solid fa-eraser text-3xl text-red-500"></i>
                         </div>
                         <div class="text-gray-600">
-                            <span class="font-semibold text-red-600 hover:text-red-700">Click to upload</span> or drag and drop
+                            <span class="font-semibold text-red-600 hover:text-red-700">Click to upload</span>, drag &amp; drop, or Ctrl+V to paste
                         </div>
-                        <p class="text-xs text-gray-400">PNG, JPG or WebP — works best on the original, uncompressed download</p>
+                        <p class="text-xs text-gray-400">PNG, JPG or WebP (single or multiple files for batch ZIP) &mdash; works best on uncompressed originals</p>
                     </div>
                 </div>
 
                 <!-- Processing State -->
                 <div id="rmProcessingState" class="hidden text-center py-10">
                     <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600 mx-auto mb-4"></div>
-                    <p class="text-gray-600">Processing image...</p>
+                    <p id="rmProcessingText" class="text-gray-600">Processing image...</p>
                 </div>
 
-                <!-- Result Area -->
+                <!-- Single Result Area (Before / After Slider + Corner Zoom) -->
                 <div id="rmResultContainer" class="hidden mt-8">
-                    <p id="rmStatus" class="mb-6 rounded-lg px-4 py-2 text-center text-sm"></p>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div class="space-y-2">
-                            <h3 class="font-semibold text-gray-700">Original</h3>
-                            <div class="relative rounded-lg overflow-hidden border border-gray-200 bg-gray-100">
-                                <img id="rmOriginalPreview" class="w-full h-auto object-contain" alt="Original" />
-                            </div>
-                        </div>
-                        <div class="space-y-2">
-                            <h3 class="font-semibold text-gray-700">Processed</h3>
-                            <div class="relative rounded-lg overflow-hidden border border-gray-200 bg-gray-100">
-                                <img id="rmProcessedPreview" class="w-full h-auto object-contain" alt="Processed" />
-                            </div>
-                        </div>
+                    <p id="rmStatus" class="mb-4 rounded-lg px-4 py-2 text-center text-sm"></p>
+
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-medium text-gray-500">Drag slider to compare Before / After</span>
+                        <button id="rmZoomToggle" type="button"
+                            class="px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:border-red-500 hover:text-red-600 transition-all flex items-center gap-1.5">
+                            <i class="fa-solid fa-magnifying-glass-plus"></i> <span>Zoom Corner (3x)</span>
+                        </button>
                     </div>
+
+                    <div id="rmCompareBox" class="relative max-w-2xl mx-auto rounded-xl overflow-hidden border border-gray-200 bg-gray-100 select-none">
+                        <div id="rmCompareZoomStage" class="relative w-full transition-transform duration-200 origin-bottom-right">
+                            <img id="rmProcessedPreview" class="block w-full h-auto object-contain select-none" alt="Processed After" />
+                            <img id="rmOriginalPreview" class="absolute inset-0 w-full h-full object-contain select-none pointer-events-none"
+                                style="clip-path: inset(0 50% 0 0);" alt="Original Before" />
+                        </div>
+                        <div id="rmCompareDivider" class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0.5 bg-white shadow pointer-events-none z-10">
+                            <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-white shadow-md border border-gray-200 flex items-center justify-center text-gray-600 text-xs">
+                                <i class="fa-solid fa-arrows-left-right"></i>
+                            </div>
+                        </div>
+                        <span class="absolute top-3 left-3 px-2 py-0.5 rounded bg-black/60 text-white text-xs font-medium pointer-events-none z-10">Before</span>
+                        <span class="absolute top-3 right-3 px-2 py-0.5 rounded bg-red-600/85 text-white text-xs font-medium pointer-events-none z-10">After</span>
+                        <input type="range" id="rmCompareSlider" min="0" max="100" value="50" aria-label="Before and after comparison slider"
+                            class="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-20" />
+                    </div>
+
                     <div class="mt-8 flex justify-center space-x-4">
-                        <button id="rmResetBtn"
+                        <button id="rmResetBtn" type="button"
                             class="px-6 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors font-medium">
                             Process Another
                         </button>
@@ -210,11 +342,44 @@
                         </a>
                     </div>
                 </div>
+
+                <!-- Batch Result Area -->
+                <div id="rmBatchContainer" class="hidden mt-8 space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3 bg-gray-50 border border-gray-200 rounded-xl p-4">
+                        <p id="rmBatchSummary" class="text-sm font-medium text-gray-700"></p>
+                        <div class="flex items-center gap-3">
+                            <button id="rmBatchResetBtn" type="button"
+                                class="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-white text-sm font-medium transition-colors">
+                                Process More
+                            </button>
+                            <button id="rmDownloadZipBtn" type="button"
+                                class="px-5 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 text-sm font-semibold shadow transition-colors flex items-center gap-2">
+                                <i class="fa-solid fa-file-zipper"></i> Download All (ZIP)
+                            </button>
+                        </div>
+                    </div>
+                    <div id="rmBatchList" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                </div>
             </div>
         </div>
     </main>
 
     <script>
+        const MAX_HISTORY = 30;
+        const IMAGE_EXT_RE = /\.(jpe?g|png|gif|webp|bmp|svg|avif|ico|tiff?)$/i;
+        const RM_EXT_RE = /\.(png|jpe?g|webp)$/i;
+
+        function isValidImageFile(file) {
+            if (!file) return false;
+            return (file.type && file.type.startsWith("image/")) || IMAGE_EXT_RE.test(file.name || "");
+        }
+
+        function isValidRmImageFile(file) {
+            if (!file) return false;
+            const allowedTypes = ["image/png", "image/jpeg", "image/webp"];
+            return allowedTypes.includes(file.type) || RM_EXT_RE.test(file.name || "");
+        }
+
         // ===== MODE SWITCHING =====
         const modeAdd = document.getElementById("modeAdd");
         const modeRemove = document.getElementById("modeRemove");
@@ -246,26 +411,137 @@
         const tabImage = document.getElementById("tabImage");
         const textControls = document.getElementById("textControls");
         const imageControls = document.getElementById("imageControls");
+
+        const watermarkTextInput = document.getElementById("watermarkText");
+        const wmTextColor = document.getElementById("wmTextColor");
+        const wmFontFamily = document.getElementById("wmFontFamily");
+        const wmFontSize = document.getElementById("wmFontSize");
+        const wmFontSizeValue = document.getElementById("wmFontSizeValue");
         const opacityRange = document.getElementById("opacityRange");
         const opacityValue = document.getElementById("opacityValue");
+        const wmRotation = document.getElementById("wmRotation");
+        const wmRotationValue = document.getElementById("wmRotationValue");
+        const addExportFormat = document.getElementById("addExportFormat");
+
+        const btnAddText = document.getElementById("btnAddText");
+        const btnTileWatermark = document.getElementById("btnTileWatermark");
+        const btnDeleteSelected = document.getElementById("btnDeleteSelected");
+        const btnAddDeleteTop = document.getElementById("btnAddDeleteTop");
+        const btnAddUndo = document.getElementById("btnAddUndo");
+        const btnAddRedo = document.getElementById("btnAddRedo");
         const btnSave = document.getElementById("btnSave");
         const downloadLink = document.getElementById("downloadLink");
         const btnReset = document.getElementById("btnReset");
         const watermarkImageInput = document.getElementById("watermarkImageInput");
 
-        let canvas;
+        let canvas = null;
         let originalFile = null;
+        let historyStack = [];
+        let historyIndex = -1;
+        let isRestoringHistory = false;
 
-        addFileInput.addEventListener("change", initCanvas);
-        btnReset.addEventListener("click", () => {
-            addUploadView.classList.remove("hidden");
-            addWorkspaceView.classList.add("hidden");
-            if (canvas) { canvas.dispose(); canvas = null; }
-            addFileInput.value = "";
+        function markDirty() {
             downloadLink.classList.add("hidden");
             btnSave.classList.remove("hidden");
-            originalFile = null;
+        }
+
+        // --- History ---
+        function updateAddHistoryButtons() {
+            btnAddUndo.disabled = historyIndex <= 0;
+            btnAddRedo.disabled = historyIndex >= historyStack.length - 1;
+        }
+
+        function resetAddHistory() {
+            historyStack = [];
+            historyIndex = -1;
+            pushAddHistory();
+        }
+
+        function pushAddHistory() {
+            if (isRestoringHistory || !canvas) return;
+            const json = canvas.toJSON();
+            const serialized = JSON.stringify(json);
+            if (historyIndex >= 0 && historyStack[historyIndex]?.serialized === serialized) return;
+            historyStack = historyStack.slice(0, historyIndex + 1);
+            historyStack.push({ json, serialized });
+            if (historyStack.length > MAX_HISTORY) historyStack.shift();
+            historyIndex = historyStack.length - 1;
+            updateAddHistoryButtons();
+        }
+
+        async function restoreAddSnapshot(entry) {
+            if (!canvas || !entry) return;
+            isRestoringHistory = true;
+            try {
+                await canvas.loadFromJSON(entry.json);
+                canvas.requestRenderAll();
+                markDirty();
+            } catch (err) {
+                console.error("Failed to restore watermark state:", err);
+            } finally {
+                isRestoringHistory = false;
+                updateAddHistoryButtons();
+            }
+        }
+
+        async function undoAdd() {
+            if (historyIndex <= 0 || isRestoringHistory) return;
+            historyIndex -= 1;
+            await restoreAddSnapshot(historyStack[historyIndex]);
+        }
+
+        async function redoAdd() {
+            if (historyIndex >= historyStack.length - 1 || isRestoringHistory) return;
+            historyIndex += 1;
+            await restoreAddSnapshot(historyStack[historyIndex]);
+        }
+
+        addFileInput.addEventListener("change", (e) => {
+            if (e.target.files?.length) handleAddFile(e.target.files[0]);
         });
+        btnReset.addEventListener("click", resetAddUI);
+        btnAddUndo.addEventListener("click", undoAdd);
+        btnAddRedo.addEventListener("click", redoAdd);
+        btnAddText.addEventListener("click", addText);
+        btnTileWatermark.addEventListener("click", tileWatermark);
+        btnDeleteSelected.addEventListener("click", deleteActiveObject);
+        btnAddDeleteTop.addEventListener("click", deleteActiveObject);
+        btnSave.addEventListener("click", saveImage);
+        addExportFormat.addEventListener("change", markDirty);
+
+        function resetAddUI() {
+            if (canvas) {
+                canvas.dispose();
+                canvas = null;
+            }
+            originalFile = null;
+            historyStack = [];
+            historyIndex = -1;
+            updateAddHistoryButtons();
+
+            addFileInput.value = "";
+            watermarkTextInput.value = "";
+            watermarkImageInput.value = "";
+            addExportFormat.value = "auto";
+            opacityRange.value = "0.7";
+            opacityValue.textContent = "70%";
+            wmRotation.value = "0";
+            wmRotationValue.textContent = "0\u00B0";
+            wmFontSize.value = "40";
+            wmFontSizeValue.textContent = "40px";
+
+            if (downloadLink.href && downloadLink.href.startsWith("blob:")) {
+                URL.revokeObjectURL(downloadLink.href);
+            }
+            downloadLink.removeAttribute("href");
+            downloadLink.classList.add("hidden");
+            btnSave.classList.remove("hidden");
+            btnSave.disabled = false;
+            btnSave.innerHTML = '<span id="btnText">Watermark Image</span> <i class="fa-solid fa-stamp"></i>';
+
+            addWorkspaceView.classList.add("hidden");
+            addUploadView.classList.remove("hidden");
+        }
 
         tabText.addEventListener("click", () => {
             tabText.className = "flex-1 py-1.5 text-sm font-medium rounded-lg bg-white shadow-sm text-red-600 transition-all";
@@ -280,26 +556,155 @@
             textControls.classList.add("hidden");
         });
 
-        function markDirty() {
-            downloadLink.classList.add("hidden");
-            btnSave.classList.remove("hidden");
+        function applyActiveStyle(prop, value) {
+            const active = canvas && canvas.getActiveObject();
+            if (!active) return;
+            if (prop === "fill" || prop === "fontFamily" || prop === "fontSize") {
+                if (typeof active.text !== "string") return;
+            }
+            active.set(prop, value);
+            active.setCoords();
+            canvas.requestRenderAll();
+            markDirty();
         }
 
+        wmTextColor.addEventListener("input", () => applyActiveStyle("fill", wmTextColor.value));
+        wmTextColor.addEventListener("change", pushAddHistory);
+        wmFontFamily.addEventListener("change", () => {
+            applyActiveStyle("fontFamily", wmFontFamily.value);
+            pushAddHistory();
+        });
+        wmFontSize.addEventListener("input", () => {
+            const sz = parseInt(wmFontSize.value, 10) || 40;
+            wmFontSizeValue.textContent = `${sz}px`;
+            applyActiveStyle("fontSize", sz);
+        });
+        wmFontSize.addEventListener("change", pushAddHistory);
+
         opacityRange.addEventListener("input", (e) => {
-            const val = e.target.value;
-            opacityValue.textContent = Math.round(val * 100) + "%";
-            const active = canvas && canvas.getActiveObject();
-            if (active) {
-                active.set("opacity", parseFloat(val));
-                canvas.requestRenderAll();
-                markDirty();
-            }
+            const val = parseFloat(e.target.value);
+            opacityValue.textContent = `${Math.round(val * 100)}%`;
+            applyActiveStyle("opacity", val);
+        });
+        opacityRange.addEventListener("change", pushAddHistory);
+
+        wmRotation.addEventListener("input", (e) => {
+            const angle = parseInt(e.target.value, 10) || 0;
+            wmRotationValue.textContent = `${angle}\u00B0`;
+            applyActiveStyle("angle", angle);
+        });
+        wmRotation.addEventListener("change", pushAddHistory);
+
+        document.querySelectorAll("#posPresetGrid .pos-btn").forEach((btn) => {
+            btn.addEventListener("click", () => positionActiveObject(btn.dataset.pos));
         });
 
+        function positionActiveObject(pos) {
+            if (!canvas) return;
+            const obj = canvas.getActiveObject();
+            if (!obj) {
+                window.BangUtils?.UIManager?.showToast("Select a watermark on the canvas first.", "info");
+                return;
+            }
+            const pad = 16;
+            const w = obj.getScaledWidth();
+            const h = obj.getScaledHeight();
+
+            let x = canvas.width / 2;
+            let y = canvas.height / 2;
+
+            if (pos.endsWith("l")) x = Math.min(canvas.width / 2, pad + w / 2);
+            if (pos.endsWith("r")) x = Math.max(canvas.width / 2, canvas.width - pad - w / 2);
+            if (pos.startsWith("t")) y = Math.min(canvas.height / 2, pad + h / 2);
+            if (pos.startsWith("b")) y = Math.max(canvas.height / 2, canvas.height - pad - h / 2);
+
+            obj.setPositionByOrigin(new fabric.Point(x, y), "center", "center");
+            obj.setCoords();
+            canvas.requestRenderAll();
+            markDirty();
+            pushAddHistory();
+        }
+
+        async function tileWatermark() {
+            if (!canvas) return;
+            const opacity = parseFloat(opacityRange.value) || 0.7;
+            const rawAngle = parseInt(wmRotation.value, 10) || 0;
+            const tileAngle = rawAngle !== 0 ? rawAngle : -30;
+            const active = canvas.getActiveObject();
+
+            const cols = 3;
+            const rows = 3;
+            const stepX = canvas.width / cols;
+            const stepY = canvas.height / rows;
+            const items = [];
+
+            isRestoringHistory = true;
+            try {
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        const cx = stepX * (c + 0.5);
+                        const cy = stepY * (r + 0.5);
+                        let item;
+                        if (active && active.type !== "group" && active.type !== "activeSelection") {
+                            item = await active.clone();
+                            item.set({
+                                left: cx,
+                                top: cy,
+                                originX: "center",
+                                originY: "center",
+                                angle: tileAngle,
+                                opacity: 1,
+                            });
+                            if (item.getScaledWidth() > stepX * 0.85) {
+                                item.scaleToWidth(Math.max(24, stepX * 0.8));
+                            }
+                        } else {
+                            const txt = watermarkTextInput.value || "Watermark";
+                            const sz = Math.max(12, Math.min(parseInt(wmFontSize.value, 10) || 40, Math.round(stepX * 0.25)));
+                            item = new fabric.IText(txt, {
+                                left: cx,
+                                top: cy,
+                                originX: "center",
+                                originY: "center",
+                                fill: wmTextColor.value,
+                                fontFamily: wmFontFamily.value,
+                                fontSize: sz,
+                                angle: tileAngle,
+                                opacity: 1,
+                            });
+                        }
+                        items.push(item);
+                    }
+                }
+
+                const group = new fabric.Group(items, {
+                    left: canvas.width / 2,
+                    top: canvas.height / 2,
+                    originX: "center",
+                    originY: "center",
+                    opacity,
+                });
+                canvas.add(group);
+                canvas.setActiveObject(group);
+                canvas.requestRenderAll();
+                markDirty();
+            } catch (err) {
+                console.error("Failed to create tiled watermark:", err);
+                window.BangUtils?.UIManager?.showToast("Failed to tile watermark.", "error");
+            } finally {
+                isRestoringHistory = false;
+                pushAddHistory();
+            }
+        }
+
         watermarkImageInput.addEventListener("change", (e) => {
-            const file = e.target.files[0];
+            const file = e.target.files?.[0];
             if (!file) return;
             watermarkImageInput.value = "";
+            if (!isValidImageFile(file)) {
+                window.BangUtils?.UIManager?.showToast("Please select a valid logo image.", "error");
+                return;
+            }
             if (!canvas) {
                 window.BangUtils?.UIManager?.showToast("Please select a base image first.", "error");
                 return;
@@ -317,6 +722,8 @@
                         top: canvas.height / 2,
                         originX: "center",
                         originY: "center",
+                        opacity: parseFloat(opacityRange.value) || 0.7,
+                        angle: parseInt(wmRotation.value, 10) || 0,
                     });
                     canvas.add(img);
                     canvas.setActiveObject(img);
@@ -330,8 +737,6 @@
             reader.readAsDataURL(file);
         });
 
-        btnSave.addEventListener("click", saveImage);
-
         // Drag-drop for add panel
         const addDropZone = document.querySelector('label[for="addFileInput"]');
         addDropZone.addEventListener("dragover", (e) => { e.preventDefault(); addDropZone.classList.add("border-red-500", "bg-red-50/50"); });
@@ -339,14 +744,20 @@
         addDropZone.addEventListener("drop", (e) => {
             e.preventDefault();
             addDropZone.classList.remove("border-red-500", "bg-red-50/50");
-            if (e.dataTransfer.files.length) {
-                addFileInput.files = e.dataTransfer.files;
-                initCanvas({ target: addFileInput });
+            if (e.dataTransfer.files?.length) {
+                handleAddFile(e.dataTransfer.files[0]);
             }
         });
 
-        async function initCanvas(e) {
-            const file = e.target.files[0];
+        function handleAddFile(file) {
+            if (!isValidImageFile(file)) {
+                window.BangUtils?.UIManager?.showToast("Please select a valid image file.", "error");
+                return;
+            }
+            initCanvas(file);
+        }
+
+        async function initCanvas(file) {
             if (!file) return;
             originalFile = file;
             addFileInput.value = "";
@@ -358,6 +769,7 @@
                 window.BangUtils?.UIManager?.showToast("Failed to read image file.", "error");
             };
             reader.onload = async (f) => {
+                isRestoringHistory = true;
                 try {
                     const img = await fabric.FabricImage.fromURL(f.target.result);
                     addUploadView.classList.add("hidden");
@@ -391,15 +803,16 @@
 
                     canvas.on("selection:created", updateControlFromSelection);
                     canvas.on("selection:updated", updateControlFromSelection);
-                    canvas.on("selection:cleared", () => {
-                        opacityRange.value = 1;
-                        opacityValue.textContent = "100%";
-                    });
-                    canvas.on("object:added", markDirty);
-                    canvas.on("object:modified", markDirty);
-                    canvas.on("object:removed", markDirty);
+                    canvas.on("object:added", () => { markDirty(); if (!isRestoringHistory) pushAddHistory(); });
+                    canvas.on("object:modified", () => { markDirty(); if (!isRestoringHistory) pushAddHistory(); });
+                    canvas.on("object:removed", () => { markDirty(); if (!isRestoringHistory) pushAddHistory(); });
+                    canvas.on("text:changed", () => { markDirty(); if (!isRestoringHistory) pushAddHistory(); });
+
+                    isRestoringHistory = false;
+                    resetAddHistory();
                     markDirty();
                 } catch (err) {
+                    isRestoringHistory = false;
                     console.error(err);
                     window.BangUtils?.UIManager?.showToast("Failed to decode image.", "error");
                 }
@@ -412,17 +825,21 @@
                 window.BangUtils?.UIManager?.showToast("Please select a base image first.", "error");
                 return;
             }
-            const text = document.getElementById("watermarkText").value || "Watermark";
+            const text = watermarkTextInput.value || "Watermark";
             const itext = new fabric.IText(text, {
                 left: canvas.width / 2,
                 top: canvas.height / 2,
                 originX: "center",
                 originY: "center",
-                fill: "#ff0000",
-                fontSize: 40,
+                fill: wmTextColor.value,
+                fontFamily: wmFontFamily.value,
+                fontSize: parseInt(wmFontSize.value, 10) || 40,
+                opacity: parseFloat(opacityRange.value) || 0.7,
+                angle: parseInt(wmRotation.value, 10) || 0,
             });
             canvas.add(itext);
             canvas.setActiveObject(itext);
+            canvas.requestRenderAll();
             markDirty();
         }
 
@@ -430,18 +847,47 @@
             if (!canvas) return;
             const active = canvas.getActiveObjects();
             if (!active.length) return;
+            isRestoringHistory = true;
             active.forEach((obj) => canvas.remove(obj));
             canvas.discardActiveObject();
             canvas.requestRenderAll();
+            isRestoringHistory = false;
             markDirty();
+            pushAddHistory();
         }
 
         function updateControlFromSelection(e) {
             const obj = e.selected?.[0];
-            if (obj) {
-                opacityRange.value = obj.opacity ?? 1;
-                opacityValue.textContent = Math.round((obj.opacity ?? 1) * 100) + "%";
+            if (!obj) return;
+            const op = obj.opacity ?? 1;
+            opacityRange.value = op;
+            opacityValue.textContent = `${Math.round(op * 100)}%`;
+
+            const ang = Math.round(obj.angle || 0);
+            wmRotation.value = Math.max(-180, Math.min(180, ang));
+            wmRotationValue.textContent = `${wmRotation.value}\u00B0`;
+
+            if (typeof obj.text === "string") {
+                if (typeof obj.fill === "string") wmTextColor.value = obj.fill;
+                if (obj.fontFamily) wmFontFamily.value = obj.fontFamily;
+                if (obj.fontSize) {
+                    wmFontSize.value = obj.fontSize;
+                    wmFontSizeValue.textContent = `${obj.fontSize}px`;
+                }
             }
+        }
+
+        function getAddOutputFormat() {
+            const choice = addExportFormat.value;
+            if (choice === "png") return { format: "png", ext: ".png" };
+            if (choice === "jpeg") return { format: "jpeg", ext: ".jpg" };
+            if (choice === "webp") return { format: "webp", ext: ".webp" };
+
+            const type = originalFile?.type || "";
+            const name = originalFile?.name || "";
+            if (type === "image/webp" || /\.webp$/i.test(name)) return { format: "webp", ext: ".webp" };
+            if (type === "image/png" || type === "image/gif" || /\.(png|gif)$/i.test(name)) return { format: "png", ext: ".png" };
+            return { format: "jpeg", ext: ".jpg" };
         }
 
         function saveImage() {
@@ -449,32 +895,36 @@
             btnSave.disabled = true;
             btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
 
-            const bg = canvas.backgroundImage;
-            const multiplier = bg.scaleX ? 1 / bg.scaleX : 1;
-            const isPngLike = originalFile && (originalFile.type === "image/png" || originalFile.type === "image/webp" || originalFile.type === "image/gif");
-            const format = isPngLike ? "png" : "jpeg";
-            const ext = isPngLike ? ".png" : ".jpg";
             const prevBg = canvas.backgroundColor;
+            let appliedWhiteBg = false;
+            try {
+                const bg = canvas.backgroundImage;
+                const multiplier = bg.scaleX ? 1 / bg.scaleX : 1;
+                const { format, ext } = getAddOutputFormat();
 
-            if (format === "jpeg") {
-                canvas.backgroundColor = "#ffffff";
-                canvas.renderAll();
+                if (format === "jpeg") {
+                    canvas.backgroundColor = "#ffffff";
+                    canvas.renderAll();
+                    appliedWhiteBg = true;
+                }
+
+                const dataURL = canvas.toDataURL({ format, quality: 0.92, multiplier });
+                const base = (originalFile?.name || "image").replace(/\.[^.]+$/, "");
+                downloadLink.href = dataURL;
+                downloadLink.download = `watermarked_${base}${ext}`;
+                btnSave.classList.add("hidden");
+                downloadLink.classList.remove("hidden");
+            } catch (err) {
+                console.error("Failed to save watermarked image:", err);
+                window.BangUtils?.UIManager?.showToast(err.message || "Failed to export image.", "error");
+            } finally {
+                if (appliedWhiteBg) {
+                    canvas.backgroundColor = prevBg || "";
+                    canvas.renderAll();
+                }
+                btnSave.disabled = false;
+                btnSave.innerHTML = '<span id="btnText">Watermark Image</span> <i class="fa-solid fa-stamp"></i>';
             }
-
-            const dataURL = canvas.toDataURL({ format, quality: 0.9, multiplier });
-
-            if (format === "jpeg") {
-                canvas.backgroundColor = prevBg || "";
-                canvas.renderAll();
-            }
-
-            const base = (originalFile?.name || "image").replace(/\.[^.]+$/, "");
-            downloadLink.href = dataURL;
-            downloadLink.download = `watermarked_${base}${ext}`;
-            btnSave.classList.add("hidden");
-            downloadLink.classList.remove("hidden");
-            btnSave.disabled = false;
-            btnSave.innerHTML = '<span id="btnText">Watermark Image</span> <i class="fa-solid fa-stamp"></i>';
         }
 
         // ===== REMOVE WATERMARK =====
@@ -493,13 +943,29 @@
 
         const rmUploadContainer = document.getElementById("rmUploadContainer");
         const rmFileInput = document.getElementById("rmFileInput");
+        const rmExportFormat = document.getElementById("rmExportFormat");
         const rmProcessingState = document.getElementById("rmProcessingState");
+        const rmProcessingText = document.getElementById("rmProcessingText");
         const rmResultContainer = document.getElementById("rmResultContainer");
         const rmOriginalPreview = document.getElementById("rmOriginalPreview");
         const rmProcessedPreview = document.getElementById("rmProcessedPreview");
+        const rmCompareZoomStage = document.getElementById("rmCompareZoomStage");
+        const rmCompareDivider = document.getElementById("rmCompareDivider");
+        const rmCompareSlider = document.getElementById("rmCompareSlider");
+        const rmZoomToggle = document.getElementById("rmZoomToggle");
         const rmResetBtn = document.getElementById("rmResetBtn");
         const rmDownloadBtn = document.getElementById("rmDownloadBtn");
         const rmStatus = document.getElementById("rmStatus");
+
+        const rmBatchContainer = document.getElementById("rmBatchContainer");
+        const rmBatchSummary = document.getElementById("rmBatchSummary");
+        const rmBatchList = document.getElementById("rmBatchList");
+        const rmBatchResetBtn = document.getElementById("rmBatchResetBtn");
+        const rmDownloadZipBtn = document.getElementById("rmDownloadZipBtn");
+
+        let rmZoomed = false;
+        let lastRmSingle = null;
+        let rmBatchResults = [];
 
         rmUploadContainer.addEventListener("click", () => rmFileInput.click());
         rmUploadContainer.addEventListener("dragover", (e) => {
@@ -512,41 +978,259 @@
         rmUploadContainer.addEventListener("drop", (e) => {
             e.preventDefault();
             rmUploadContainer.classList.remove("bg-red-50/50", "border-red-400");
-            if (e.dataTransfer.files.length) handleRmFile(e.dataTransfer.files[0]);
+            if (e.dataTransfer.files?.length) handleRmFiles(e.dataTransfer.files);
         });
         rmFileInput.addEventListener("change", (e) => {
-            if (e.target.files.length) handleRmFile(e.target.files[0]);
+            if (e.target.files?.length) handleRmFiles(e.target.files);
         });
         rmResetBtn.addEventListener("click", resetRmUI);
+        rmBatchResetBtn.addEventListener("click", resetRmUI);
+        rmDownloadZipBtn.addEventListener("click", downloadBatchZip);
 
-        async function handleRmFile(file) {
-            const allowedTypes = ["image/png", "image/jpeg", "image/webp"];
-            if (!allowedTypes.includes(file.type)) {
-                window.BangUtils?.UIManager?.showToast("Please upload a PNG, JPG, or WebP image.", "error");
+        rmCompareSlider.addEventListener("input", () => {
+            updateCompareSplit(rmCompareSlider.value);
+        });
+
+        rmZoomToggle.addEventListener("click", () => {
+            rmZoomed = !rmZoomed;
+            rmCompareZoomStage.style.transform = rmZoomed ? "scale(3)" : "scale(1)";
+            rmZoomToggle.innerHTML = rmZoomed
+                ? '<i class="fa-solid fa-magnifying-glass-minus"></i> <span>Reset Zoom (Fit)</span>'
+                : '<i class="fa-solid fa-magnifying-glass-plus"></i> <span>Zoom Corner (3x)</span>';
+        });
+
+        rmExportFormat.addEventListener("change", async () => {
+            if (!lastRmSingle) return;
+            try {
+                const { blob, ext } = await encodeRmCanvas(lastRmSingle.canvas, lastRmSingle.file);
+                if (rmDownloadBtn.href && rmDownloadBtn.href.startsWith("blob:")) {
+                    URL.revokeObjectURL(rmDownloadBtn.href);
+                }
+                const dlUrl = URL.createObjectURL(blob);
+                rmDownloadBtn.href = dlUrl;
+                rmDownloadBtn.download = lastRmSingle.file.name.replace(/\.[^.]+$/, "") + "_clean" + ext;
+            } catch (err) {
+                console.error(err);
+                window.BangUtils?.UIManager?.showToast("Failed to re-encode image.", "error");
+            }
+        });
+
+        function updateCompareSplit(pct) {
+            const val = Math.max(0, Math.min(100, Number(pct)));
+            rmOriginalPreview.style.clipPath = `inset(0 ${100 - val}% 0 0)`;
+            rmCompareDivider.style.left = `${val}%`;
+        }
+
+        function getRmTargetFormat(file) {
+            const choice = rmExportFormat.value;
+            if (choice === "png") return { mime: "image/png", ext: ".png" };
+            if (choice === "jpeg") return { mime: "image/jpeg", ext: ".jpg" };
+            if (choice === "webp") return { mime: "image/webp", ext: ".webp" };
+
+            const type = file?.type || "";
+            const name = file?.name || "";
+            if (type === "image/webp" || /\.webp$/i.test(name)) return { mime: "image/webp", ext: ".webp" };
+            if (type === "image/jpeg" || /\.jpe?g$/i.test(name)) return { mime: "image/jpeg", ext: ".jpg" };
+            return { mime: "image/png", ext: ".png" };
+        }
+
+        async function encodeRmCanvas(processedCanvas, file) {
+            const { mime, ext } = getRmTargetFormat(file);
+            const quality = mime === "image/png" ? undefined : 0.92;
+            const blob = processedCanvas.convertToBlob
+                ? await processedCanvas.convertToBlob({ type: mime, quality })
+                : await new Promise((resolve) => processedCanvas.toBlob(resolve, mime, quality));
+            if (!blob) throw new Error("Failed to export processed image.");
+            return { blob, ext, mime };
+        }
+
+        async function handleRmFiles(fileList) {
+            const files = Array.from(fileList);
+            const validFiles = files.filter(isValidRmImageFile);
+            if (!validFiles.length) {
+                window.BangUtils?.UIManager?.showToast("Please upload PNG, JPG, or WebP images.", "error");
                 return;
             }
+            if (validFiles.length < files.length) {
+                window.BangUtils?.UIManager?.showToast("Some unsupported files were skipped.", "warning");
+            }
             rmFileInput.value = "";
-            showRmProcessing();
+
+            if (validFiles.length === 1) {
+                await processSingleRmFile(validFiles[0]);
+            } else {
+                await processBatchRmFiles(validFiles);
+            }
+        }
+
+        async function processSingleRmFile(file) {
+            showRmProcessing("Processing image...");
             try {
                 const img = await loadRmImage(file);
                 rmOriginalPreview.src = img.src;
                 const { canvas: processedCanvas, meta } = await removeWatermark(img);
-                const blob = processedCanvas.convertToBlob
+                const { blob, ext } = await encodeRmCanvas(processedCanvas, file);
+
+                const previewBlob = processedCanvas.convertToBlob
                     ? await processedCanvas.convertToBlob({ type: "image/png" })
                     : await new Promise((resolve) => processedCanvas.toBlob(resolve, "image/png"));
-                if (!blob) throw new Error("Failed to export processed image.");
-                const url = URL.createObjectURL(blob);
-                rmProcessedPreview.src = url;
-                rmDownloadBtn.href = url;
-                rmDownloadBtn.download = file.name.replace(/\.[^.]+$/, "") + "_clean.png";
+                const previewUrl = URL.createObjectURL(previewBlob || blob);
+                const downloadUrl = URL.createObjectURL(blob);
+
+                lastRmSingle = { canvas: processedCanvas, file };
+                rmProcessedPreview.src = previewUrl;
+                rmDownloadBtn.href = downloadUrl;
+                rmDownloadBtn.download = file.name.replace(/\.[^.]+$/, "") + "_clean" + ext;
+
                 const status = describeResult(meta);
                 rmStatus.textContent = status.text;
-                rmStatus.className = "mb-6 rounded-lg px-4 py-2 text-center text-sm " + (status.ok ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700");
+                rmStatus.className = "mb-4 rounded-lg px-4 py-2 text-center text-sm " + (status.ok ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700");
+
+                rmZoomed = false;
+                rmCompareZoomStage.style.transform = "scale(1)";
+                rmZoomToggle.innerHTML = '<i class="fa-solid fa-magnifying-glass-plus"></i> <span>Zoom Corner (3x)</span>';
+                rmCompareSlider.value = "50";
+                updateCompareSplit(50);
+
                 showRmResult();
             } catch (err) {
                 console.error(err);
                 window.BangUtils?.UIManager?.showToast("Error processing image: " + (err?.message || "Unknown error"), "error");
                 resetRmUI();
+            }
+        }
+
+        async function processBatchRmFiles(files) {
+            showRmProcessing(`Processing 1 / ${files.length}...`);
+            revokeBatchUrls();
+            rmBatchResults = [];
+            rmBatchList.textContent = "";
+
+            let cleanedCount = 0;
+            try {
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    rmProcessingText.textContent = `Processing ${i + 1} / ${files.length}: ${file.name}`;
+                    try {
+                        const img = await loadRmImage(file);
+                        const { canvas: processedCanvas, meta } = await removeWatermark(img);
+                        const { blob, ext } = await encodeRmCanvas(processedCanvas, file);
+                        const url = URL.createObjectURL(blob);
+                        const status = describeResult(meta);
+                        if (status.ok) cleanedCount++;
+                        rmBatchResults.push({
+                            name: file.name,
+                            cleanName: file.name.replace(/\.[^.]+$/, "") + "_clean" + ext,
+                            blob,
+                            url,
+                            origUrl: img.src,
+                            status,
+                        });
+                    } catch (fileErr) {
+                        console.error(`Failed on ${file.name}:`, fileErr);
+                        rmBatchResults.push({
+                            name: file.name,
+                            cleanName: null,
+                            blob: null,
+                            url: null,
+                            origUrl: null,
+                            status: { ok: false, text: fileErr?.message || "Processing failed." },
+                        });
+                    }
+                }
+
+                rmBatchSummary.textContent = `Processed ${files.length} images (${cleanedCount} watermark${cleanedCount === 1 ? "" : "s"} removed).`;
+                renderBatchResults();
+                showRmBatchResult();
+            } catch (err) {
+                console.error(err);
+                window.BangUtils?.UIManager?.showToast("Batch processing failed.", "error");
+                resetRmUI();
+            }
+        }
+
+        function renderBatchResults() {
+            rmBatchList.textContent = "";
+            rmBatchResults.forEach((item) => {
+                const card = document.createElement("div");
+                card.className = "bg-white border border-gray-200 rounded-xl p-3 flex items-center gap-3";
+
+                if (item.url) {
+                    const thumb = document.createElement("img");
+                    thumb.src = item.url;
+                    thumb.alt = item.cleanName;
+                    thumb.className = "w-14 h-14 rounded-lg object-cover bg-gray-100 shrink-0";
+                    card.appendChild(thumb);
+                } else {
+                    const placeholder = document.createElement("div");
+                    placeholder.className = "w-14 h-14 rounded-lg bg-red-50 text-red-500 flex items-center justify-center shrink-0";
+                    placeholder.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+                    card.appendChild(placeholder);
+                }
+
+                const info = document.createElement("div");
+                info.className = "flex-1 min-w-0";
+
+                const nameEl = document.createElement("p");
+                nameEl.className = "text-sm font-semibold text-gray-800 truncate";
+                nameEl.textContent = item.name;
+
+                const statusEl = document.createElement("p");
+                statusEl.className = "text-xs mt-0.5 " + (item.status.ok ? "text-green-600" : "text-amber-600");
+                statusEl.textContent = item.status.text;
+
+                info.appendChild(nameEl);
+                info.appendChild(statusEl);
+                card.appendChild(info);
+
+                if (item.url && item.cleanName) {
+                    const dl = document.createElement("a");
+                    dl.href = item.url;
+                    dl.download = item.cleanName;
+                    dl.className = "px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold shrink-0 transition-colors";
+                    dl.setAttribute("aria-label", `Download ${item.cleanName}`);
+                    dl.innerHTML = '<i class="fa-solid fa-download"></i>';
+                    card.appendChild(dl);
+                }
+
+                rmBatchList.appendChild(card);
+            });
+        }
+
+        async function downloadBatchZip() {
+            const validItems = rmBatchResults.filter((r) => r.blob && r.cleanName);
+            if (!validItems.length) {
+                window.BangUtils?.UIManager?.showToast("No processed images to export.", "error");
+                return;
+            }
+            rmDownloadZipBtn.disabled = true;
+            rmDownloadZipBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating ZIP...';
+            try {
+                const ok = await ImageGlobals.loadZipLib();
+                if (!ok) return;
+                const zip = new JSZip();
+                const usedNames = new Set();
+                validItems.forEach((item) => {
+                    let fname = item.cleanName;
+                    let counter = 1;
+                    while (usedNames.has(fname)) {
+                        const dotIdx = item.cleanName.lastIndexOf(".");
+                        const base = dotIdx >= 0 ? item.cleanName.slice(0, dotIdx) : item.cleanName;
+                        const ext = dotIdx >= 0 ? item.cleanName.slice(dotIdx) : "";
+                        fname = `${base}_${counter}${ext}`;
+                        counter++;
+                    }
+                    usedNames.add(fname);
+                    zip.file(fname, item.blob);
+                });
+                const zipBlob = await zip.generateAsync({ type: "blob" });
+                window.BangUtils.downloadBlob(zipBlob, "watermark_removed.zip", "application/zip");
+            } catch (err) {
+                console.error("ZIP export failed:", err);
+                window.BangUtils?.UIManager?.showToast("Failed to generate ZIP archive.", "error");
+            } finally {
+                rmDownloadZipBtn.disabled = false;
+                rmDownloadZipBtn.innerHTML = '<i class="fa-solid fa-file-zipper"></i> Download All (ZIP)';
             }
         }
 
@@ -570,33 +1254,96 @@
 
         function describeResult(meta) {
             if (!meta) return { ok: true, text: "Watermark removed." };
-            if (!meta.applied) return { ok: false, text: "No Gemini watermark detected — image left unchanged." };
+            if (!meta.applied) return { ok: false, text: "No Gemini watermark detected \u2014 image left unchanged." };
             if (meta.qualityStatus === "visible-residual") return { ok: false, text: "Watermark removed, but a faint residue may remain." };
             return { ok: true, text: "Gemini watermark detected and removed." };
         }
 
-        function showRmProcessing() {
+        function showRmProcessing(msg) {
+            rmProcessingText.textContent = msg || "Processing image...";
             rmUploadContainer.classList.add("hidden");
             rmResultContainer.classList.add("hidden");
+            rmBatchContainer.classList.add("hidden");
             rmProcessingState.classList.remove("hidden");
         }
         function showRmResult() {
             rmProcessingState.classList.add("hidden");
+            rmBatchContainer.classList.add("hidden");
             rmResultContainer.classList.remove("hidden");
         }
+        function showRmBatchResult() {
+            rmProcessingState.classList.add("hidden");
+            rmResultContainer.classList.add("hidden");
+            rmBatchContainer.classList.remove("hidden");
+        }
+        function revokeBatchUrls() {
+            rmBatchResults.forEach((item) => {
+                if (item.url && item.url.startsWith("blob:")) URL.revokeObjectURL(item.url);
+                if (item.origUrl && item.origUrl.startsWith("blob:")) URL.revokeObjectURL(item.origUrl);
+            });
+            rmBatchResults = [];
+        }
         function resetRmUI() {
-            [rmOriginalPreview.src, rmProcessedPreview.src].forEach((u) => u && u.startsWith("blob:") && URL.revokeObjectURL(u));
+            [rmOriginalPreview.src, rmProcessedPreview.src, rmDownloadBtn.href].forEach((u) => {
+                if (u && u.startsWith("blob:")) URL.revokeObjectURL(u);
+            });
+            revokeBatchUrls();
+            lastRmSingle = null;
+            rmZoomed = false;
+            rmCompareZoomStage.style.transform = "scale(1)";
             rmFileInput.value = "";
             rmOriginalPreview.removeAttribute("src");
             rmProcessedPreview.removeAttribute("src");
+            rmDownloadBtn.removeAttribute("href");
+            rmBatchList.textContent = "";
             rmResultContainer.classList.add("hidden");
+            rmBatchContainer.classList.add("hidden");
             rmProcessingState.classList.add("hidden");
             rmUploadContainer.classList.remove("hidden");
         }
+
+        // ===== GLOBAL PASTE & KEYBOARD SHORTCUTS =====
+        window.BangUtils?.UIManager?.setupPasteImage((files) => {
+            if (!files.length) return;
+            if (!panelRemove.classList.contains("hidden")) {
+                handleRmFiles(files);
+            } else {
+                handleAddFile(files[0]);
+            }
+        });
+
+        document.addEventListener("keydown", (e) => {
+            if (panelAdd.classList.contains("hidden") || addWorkspaceView.classList.contains("hidden")) return;
+            const target = e.target;
+            const isInput = target instanceof HTMLElement && (
+                target.tagName === "INPUT" ||
+                target.tagName === "TEXTAREA" ||
+                target.tagName === "SELECT" ||
+                target.isContentEditable
+            );
+            if (isInput) return;
+
+            const activeObj = canvas?.getActiveObject();
+            if (activeObj && activeObj.isEditing) return;
+
+            const mod = e.ctrlKey || e.metaKey;
+            if (mod && e.key.toLowerCase() === "z" && !e.shiftKey) {
+                e.preventDefault();
+                undoAdd();
+            } else if (mod && (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))) {
+                e.preventDefault();
+                redoAdd();
+            } else if (e.key === "Delete" || e.key === "Backspace") {
+                if (canvas && canvas.getActiveObjects().length) {
+                    e.preventDefault();
+                    deleteActiveObject();
+                }
+            }
+        });
     </script>
 
     <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
-        <div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
         <div class="mt-2">
             Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
         </div>

@@ -72,7 +72,13 @@
     {
         "id": "image-tools",
         "title": "Image Tools",
-        "description": "A suite of image manipulation tools: Compress, Resize, convert, and more.",
+        "description": "Compress, resize, convert, edit, remove backgrounds, strip EXIF, generate favicons, OCR, and more.",
+        "keywords": [
+            "ocr", "compress", "resize", "convert", "heic", "avif", "webp", "png", "editor",
+            "crop", "frames", "stickers", "watermark", "gemini", "meme", "svg", "html to image",
+            "remove background", "background remover", "exif", "metadata", "favicon", "ico",
+            "color picker", "palette", "image diff", "compare"
+        ],
         "url": "image_tools/index.html",
         "category": "image",
         "color": "pink",
@@ -82,7 +88,14 @@
     {
         "id": "pdf-tools",
         "title": "PDF Tools",
-        "description": "Merge, split, compress, convert, rotate, unlock and watermark PDFs.",
+        "description": "Merge, split, compress, convert, OCR, redact, crop, edit, sign, protect, and summarize PDFs.",
+        "keywords": [
+            "merge", "split", "compress", "convert", "word", "excel", "docx", "images to pdf",
+            "pdf to image", "pdf to word", "rotate", "page numbers", "header", "footer",
+            "watermark", "edit", "unlock", "protect", "password", "encrypt", "sign", "signature",
+            "organize", "repair", "scan", "camera", "summarize", "ocr", "searchable pdf",
+            "redact", "crop", "metadata", "extract images", "flatten"
+        ],
         "url": "pdf_tools/index.html",
         "category": "pdf",
         "color": "red",

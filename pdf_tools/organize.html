@@ -15,7 +15,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Organize PDF - Bang's Tools</title>
-    <meta name="description" content="Sort, add and delete PDF pages. Drag and drop the pages to reorder them." />
+    <meta name="description" content="Sort, rotate, duplicate, add blank pages, and delete PDF pages visually in your browser." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -33,90 +33,128 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
+<body data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="teal" class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
     <!-- Dynamic background matching main site -->
     <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
-        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 blur-[100px]"></div>
-        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 blur-[100px]"></div>
+        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-teal-200/40 blur-[100px]"></div>
+        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-emerald-200/40 blur-[100px]"></div>
     </div>
 
-    <!-- Navigation -->
-    <nav class="container mx-auto px-4 py-6 flex items-center justify-between">
-        <a href="index.html" class="flex items-center text-gray-600 hover:text-red-600 transition-colors">
-            <i class="fa-solid fa-arrow-left mr-2"></i>
-            <span class="font-medium">All PDF Tools</span>
-        </a>
-        <div class="text-xl font-bold bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent">
-            Organize PDF
-        </div>
-        <div class="w-24"></div>
-    </nav>
-
-    <main class="flex-grow container mx-auto px-4 py-8 max-w-4xl flex flex-col items-center justify-center text-center">
-        <h1 class="text-4xl md:text-5xl font-extrabold mb-6 tracking-tight text-gray-900">
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-6xl flex flex-col items-center text-center">
+        <h1 class="text-4xl md:text-5xl font-extrabold mb-4 tracking-tight text-gray-900">
             Organize PDF
         </h1>
-        <p class="text-xl text-gray-500 mb-12 max-w-2xl">
-            Sort, add and delete PDF pages. Drag and drop the pages to reorder them.
+        <p class="text-lg md:text-xl text-gray-500 mb-10 max-w-2xl">
+            Drag and drop pages to reorder, rotate, duplicate, delete, or insert blank pages.
         </p>
 
         <!-- Upload Area -->
-        <div class="w-full max-w-2xl bg-white/80 backdrop-blur-xl rounded-3xl shadow-lg border-2 border-dashed border-red-300 hover:border-red-500 transition-all p-12 group cursor-pointer"
+        <div class="w-full max-w-2xl bg-white/80 backdrop-blur-xl rounded-3xl shadow-lg border-2 border-dashed border-teal-300 hover:border-teal-500 transition-all p-12 group cursor-pointer"
             id="dropZone">
             <div class="flex flex-col items-center justify-center">
                 <div class="w-20 h-20 bg-teal-50 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
                     <i class="fa-solid fa-sort text-4xl text-teal-600"></i>
                 </div>
-                <h3 class="text-2xl font-bold text-gray-900 mb-2">Select PDF file</h3>
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">Select PDF file</h2>
                 <p class="text-gray-500 mb-8">or drop PDF here</p>
-                <button
-                    class="bg-red-600 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center">
+                <button type="button"
+                    class="bg-teal-600 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-teal-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center">
                     <i class="fa-solid fa-plus mr-2"></i>
                     Select PDF file
                 </button>
             </div>
             <input type="file" class="hidden" accept=".pdf" id="fileInput" />
         </div>
-    
+
         <!-- Action Area (Hidden by default) -->
-        <div id="actionArea" class="hidden w-full max-w-2xl mt-8 animate-[fadeIn_0.5s_ease-out]">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-xl font-bold text-gray-800">Selected File</h3>
-                <button id="clearBtn" class="text-red-500 hover:text-red-700 font-medium text-sm">Clear</button>
+        <div id="actionArea" class="hidden w-full mt-4 animate-[fadeIn_0.5s_ease-out] text-left">
+            <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <h2 class="text-xl font-bold text-gray-800">Pages</h2>
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300">
+                        Total: <span id="totalPages">0</span>
+                    </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="addBlankBtn" type="button"
+                        class="px-3.5 py-2 rounded-xl bg-white border border-gray-200 hover:border-teal-400 hover:bg-teal-50 text-gray-700 font-medium text-sm transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-circle-plus text-teal-600"></i>
+                        Add Blank Page
+                    </button>
+                    <button id="reverseOrderBtn" type="button"
+                        class="px-3.5 py-2 rounded-xl bg-white border border-gray-200 hover:border-teal-400 hover:bg-teal-50 text-gray-700 font-medium text-sm transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-right-left text-teal-600"></i>
+                        Reverse Order
+                    </button>
+                    <button id="clearBtn" type="button"
+                        class="px-3.5 py-2 rounded-xl bg-white border border-gray-200 hover:border-red-300 hover:bg-red-50 text-red-600 font-medium text-sm transition-colors">
+                        Clear
+                    </button>
+                </div>
             </div>
-            <div id="filePreview" class="mb-6 text-left"></div>
 
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-8 text-left">
-                <h4 class="font-bold text-gray-800 mb-2">New Page Order</h4>
-                <p class="text-sm text-gray-500 mb-4">Enter page numbers to reorder or duplicate. Total pages: <span id="totalPages"
-                        class="font-bold text-gray-900">0</span></p>
+            <div id="filePreview" class="mb-4"></div>
 
-                <input type="text" id="pageOrderInput"
-                    class="w-full border-2 border-gray-200 rounded-xl p-4 text-lg font-mono focus:border-red-500 focus:ring-0 outline-none transition-colors"
-                    placeholder="e.g. 1-5, 8, 7, 6" />
-                <p class="text-xs text-gray-400 mt-2">Example: "1, 3, 2" or "1-5, 10"</p>
+            <!-- Visual Thumbnail Grid -->
+            <div class="bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm border border-gray-200 p-4 mb-6">
+                <p class="text-xs text-gray-500 mb-3">
+                    Drag thumbnails to reorder, or use the rotate, duplicate, and remove buttons on each page.
+                </p>
+                <div id="thumbnailGrid"></div>
             </div>
 
-            <button id="processBtn"
-                class="bg-red-600 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center justify-center">
+            <!-- Quick Page Order -->
+            <details class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 mb-6" open>
+                <summary class="font-bold text-gray-800 cursor-pointer select-none flex items-center justify-between">
+                    <span>Quick Page Order</span>
+                    <span class="text-xs font-normal text-gray-500">Type ranges like 1-5, 8, 7, 6</span>
+                </summary>
+                <div class="mt-4">
+                    <label for="pageOrderInput" class="block text-sm font-medium text-gray-700 mb-2">
+                        Page order (original page numbers 1-<span id="sourcePageCount">0</span>)
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <input type="text" id="pageOrderInput"
+                            class="flex-1 border-2 border-gray-200 rounded-xl px-4 py-3 text-base font-mono focus:border-teal-500 focus:ring-0 outline-none transition-colors"
+                            placeholder="e.g. 1-5, 8, 7, 6" />
+                        <button id="applyOrderBtn" type="button"
+                            class="px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm transition-colors shrink-0">
+                            Apply Order
+                        </button>
+                    </div>
+                    <p id="blankOrderNote" class="hidden text-xs text-amber-600 mt-2">
+                        Blank pages are included in your visual layout. Applying a text order resets to original PDF pages.
+                    </p>
+                </div>
+            </details>
+
+            <button id="processBtn" type="button"
+                class="bg-teal-600 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-teal-700 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center">
                 <span id="btnText">Organize PDF</span>
                 <i class="fa-solid fa-arrow-right-arrow-left ml-3"></i>
             </button>
         </div>
     </main>
 
-    <footer class="text-center py-8 text-gray-500 text-sm relative z-10"><div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
         <div class="mt-2">
             Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
-        </div></footer>
+        </div>
+    </footer>
 
     <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
     <script src="utils/pdf-libs.js"></script>
     <script src="utils/ui-manager.js"></script>
+    <script src="utils/thumbnail-grid.js"></script>
     <script>
         let selectedFile = null;
         let pageCount = 0;
         let cachedBuffer = null;
+        let pdfJsDoc = null;
+        let defaultPageSize = { width: 595.28, height: 841.89 };
+        let orderInputDirty = false;
 
         function parsePageOrder(input, maxPages) {
             const parts = String(input || '').split(',').map(p => p.trim()).filter(Boolean);
@@ -158,18 +196,60 @@
         }
         window.parsePageOrder = parsePageOrder;
 
+        function formatCompactRanges(items) {
+            const nums = items.filter(it => !it.isBlank).map(it => it.pageIndex + 1);
+            if (nums.length === 0) return '';
+
+            const tokens = [];
+            let start = nums[0];
+            let prev = nums[0];
+
+            for (let i = 1; i < nums.length; i++) {
+                if (nums[i] === prev + 1) {
+                    prev = nums[i];
+                } else {
+                    tokens.push(start === prev ? `${start}` : `${start}-${prev}`);
+                    start = nums[i];
+                    prev = nums[i];
+                }
+            }
+            tokens.push(start === prev ? `${start}` : `${start}-${prev}`);
+            return tokens.join(', ');
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
             const fileInput = document.getElementById('fileInput');
             const actionArea = document.getElementById('actionArea');
             const filePreview = document.getElementById('filePreview');
+            const thumbnailGridEl = document.getElementById('thumbnailGrid');
             const processBtn = document.getElementById('processBtn');
             const clearBtn = document.getElementById('clearBtn');
+            const addBlankBtn = document.getElementById('addBlankBtn');
+            const reverseOrderBtn = document.getElementById('reverseOrderBtn');
+            const applyOrderBtn = document.getElementById('applyOrderBtn');
             const totalPagesSpan = document.getElementById('totalPages');
+            const sourcePageCountSpan = document.getElementById('sourcePageCount');
             const pageOrderInput = document.getElementById('pageOrderInput');
+            const blankOrderNote = document.getElementById('blankOrderNote');
 
-            // Initialize UI immediately
-            UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
+            function syncOrderUI(items) {
+                totalPagesSpan.textContent = String(items.length);
+                pageOrderInput.value = formatCompactRanges(items);
+                orderInputDirty = false;
+                const hasBlanks = items.some(it => it.isBlank);
+                blankOrderNote.classList.toggle('hidden', !hasBlanks);
+            }
+
+            const grid = PDFThumbnailGrid.create(thumbnailGridEl, {
+                reorderable: true,
+                rotatable: true,
+                deletable: true,
+                duplicatable: true,
+                onChange: syncOrderUI,
+            });
+
+            window.BangUtils.UIManager.setupDropZone('dropZone', 'fileInput', handleFile, 'teal');
             const libPromise = PDFGlobals.loadStandardLib();
 
             async function handleFile(files) {
@@ -190,10 +270,35 @@
 
                     const arrayBuffer = await file.arrayBuffer();
                     const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
-                    pageCount = pdfDoc.getPageCount();
+                    const count = pdfDoc.getPageCount();
+                    if (count === 0) {
+                        throw new Error('This PDF has no pages.');
+                    }
+
+                    const firstSize = pdfDoc.getPage(0).getSize();
+                    defaultPageSize = {
+                        width: firstSize.width || 595.28,
+                        height: firstSize.height || 841.89,
+                    };
+
+                    if (pdfJsDoc) {
+                        await pdfJsDoc.destroy();
+                        pdfJsDoc = null;
+                    }
+                    const loadingTask = await PDFGlobals.getDocument(arrayBuffer.slice(0));
+                    pdfJsDoc = await loadingTask.promise;
+
+                    pageCount = count;
                     cachedBuffer = arrayBuffer;
                     selectedFile = file;
-                    updateUI();
+
+                    dropZone.classList.add('hidden');
+                    actionArea.classList.remove('hidden');
+                    window.BangUtils.UIManager.renderFilePreview([selectedFile], filePreview, 'fa-solid fa-file-pdf', 'text-teal-500');
+                    sourcePageCountSpan.textContent = String(pageCount);
+
+                    grid.clear();
+                    await grid.renderPdf(pdfJsDoc, { sourceIndex: 0, sourceName: file.name });
                 } catch (e) {
                     console.error(e);
                     UIManager.showToast(PDFGlobals.formatPdfError(e), 'error');
@@ -202,52 +307,112 @@
                 }
             }
 
-            function updateUI() {
-                if (selectedFile) {
-                    dropZone.classList.add('hidden');
-                    actionArea.classList.remove('hidden');
-                    UIManager.renderFilePreview([selectedFile], filePreview);
-                    totalPagesSpan.textContent = pageCount;
-
-                    const defaultOrder = Array.from({ length: pageCount }, (_, i) => i + 1).join(', ');
-                    pageOrderInput.value = defaultOrder;
-                } else {
-                    dropZone.classList.remove('hidden');
-                    actionArea.classList.add('hidden');
-                    selectedFile = null;
-                    cachedBuffer = null;
-                    pageCount = 0;
-                    pageOrderInput.value = '';
+            async function applyTextOrder() {
+                if (!selectedFile || !pdfJsDoc) return false;
+                const { indices, error } = parsePageOrder(pageOrderInput.value, pageCount);
+                if (error || indices.length === 0) {
+                    UIManager.showToast(error || 'Invalid page order. Please check your input.', 'error');
+                    return false;
                 }
+                await grid.renderPdf(pdfJsDoc, { sourceIndex: 0, sourceName: selectedFile.name });
+                grid.setOrderFromIndices(indices);
+                syncOrderUI(grid.getItems());
+                return true;
             }
 
-            clearBtn.addEventListener('click', () => {
+            pageOrderInput.addEventListener('input', () => {
+                orderInputDirty = true;
+            });
+
+            pageOrderInput.addEventListener('keydown', e => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    applyTextOrder();
+                }
+            });
+
+            applyOrderBtn.addEventListener('click', () => {
+                applyTextOrder();
+            });
+
+            addBlankBtn.addEventListener('click', () => {
+                if (!selectedFile) return;
+                grid.appendBlankPage(defaultPageSize.width, defaultPageSize.height);
+            });
+
+            reverseOrderBtn.addEventListener('click', () => {
+                const current = grid.getItems();
+                if (current.length < 2) return;
+                const reversed = current.map((_, i) => current.length - 1 - i);
+                grid.setOrderFromIndices(reversed);
+                syncOrderUI(grid.getItems());
+            });
+
+            clearBtn.addEventListener('click', async () => {
                 selectedFile = null;
+                cachedBuffer = null;
+                pageCount = 0;
+                orderInputDirty = false;
                 fileInput.value = '';
-                updateUI();
+                pageOrderInput.value = '';
+                totalPagesSpan.textContent = '0';
+                sourcePageCountSpan.textContent = '0';
+                blankOrderNote.classList.add('hidden');
+                grid.clear();
+                if (pdfJsDoc) {
+                    await pdfJsDoc.destroy();
+                    pdfJsDoc = null;
+                }
+                dropZone.classList.remove('hidden');
+                actionArea.classList.add('hidden');
             });
 
             processBtn.addEventListener('click', async () => {
                 if (!selectedFile) return;
 
-                const { indices, error } = parsePageOrder(pageOrderInput.value, pageCount);
-                if (error || indices.length === 0) {
-                    UIManager.showToast(error || 'Invalid page order. Please check your input.', 'error');
+                if (orderInputDirty) {
+                    const applied = await applyTextOrder();
+                    if (!applied) return;
+                }
+
+                const items = grid.getItems();
+                if (items.length === 0) {
+                    UIManager.showToast('Please keep at least one page.', 'error');
                     return;
                 }
 
                 try {
                     UIManager.showLoading('Organizing PDF...');
 
-                    const { PDFDocument } = PDFLib;
+                    const { PDFDocument, degrees } = PDFLib;
                     const arrayBuffer = cachedBuffer || (await selectedFile.arrayBuffer());
                     const sourcePdf = await PDFDocument.load(arrayBuffer);
 
                     const newPdf = await PDFDocument.create();
-                    for (const idx of indices) {
-                        // Copy each index individually so duplicated pages receive distinct PDFPageLeaf instances
-                        const [copiedPage] = await newPdf.copyPages(sourcePdf, [idx]);
-                        newPdf.addPage(copiedPage);
+                    for (let i = 0; i < items.length; i++) {
+                        if (i % 5 === 0) {
+                            UIManager.showLoading(`Organizing page ${i + 1} of ${items.length}...`);
+                            await new Promise(r => setTimeout(r, 0));
+                        }
+
+                        const item = items[i];
+                        const deltaRot = ((item.rotation % 360) + 360) % 360;
+
+                        if (item.isBlank) {
+                            const blankPage = newPdf.addPage([item.width || 595.28, item.height || 841.89]);
+                            if (deltaRot !== 0) {
+                                blankPage.setRotation(degrees(deltaRot));
+                            }
+                        } else {
+                            // Copy each index individually so duplicated pages receive distinct PDFPageLeaf instances
+                            const [copiedPage] = await newPdf.copyPages(sourcePdf, [item.pageIndex]);
+                            if (deltaRot !== 0) {
+                                const currentRotation = copiedPage.getRotation().angle;
+                                const nextRot = ((currentRotation + deltaRot) % 360 + 360) % 360;
+                                copiedPage.setRotation(degrees(nextRot));
+                            }
+                            newPdf.addPage(copiedPage);
+                        }
                     }
 
                     const pdfBytes = await newPdf.save();

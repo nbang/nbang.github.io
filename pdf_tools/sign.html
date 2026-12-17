@@ -15,10 +15,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sign PDF - Bang's Tools</title>
-    <meta name="description" content="Sign a document and request signatures. Draw your signature or sign PDF files." />
+    <meta name="description" content="Draw, type, or upload your signature and place it onto PDF pages locally in your browser." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Dancing+Script:wght@600;700&family=Great+Vibes&family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style>
         body {
@@ -33,132 +33,245 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden"
+    data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="gray" data-nav-title="Sign PDF">
     <!-- Dynamic background matching main site -->
     <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
-        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 blur-[100px]"></div>
-        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 blur-[100px]"></div>
+        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-gray-200/50 blur-[100px]"></div>
+        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-slate-200/50 blur-[100px]"></div>
     </div>
 
-    <!-- Navigation -->
-    <nav class="container mx-auto px-4 py-6 flex items-center justify-between">
-        <a href="index.html" class="flex items-center text-gray-600 hover:text-red-600 transition-colors">
-            <i class="fa-solid fa-arrow-left mr-2"></i>
-            <span class="font-medium">All PDF Tools</span>
-        </a>
-        <div class="text-xl font-bold bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent">
-            Sign PDF
-        </div>
-        <div class="w-24"></div>
-    </nav>
-
-    <main class="flex-grow container mx-auto px-4 py-8 max-w-4xl flex flex-col items-center justify-center text-center">
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-5xl flex flex-col items-center justify-center text-center">
         <h1 class="text-4xl md:text-5xl font-extrabold mb-6 tracking-tight text-gray-900">
             Sign PDF
         </h1>
         <p class="text-xl text-gray-500 mb-12 max-w-2xl">
-            Sign a document and request signatures. Draw your signature or sign PDF files.
+            Draw, type, or upload your signature and place it directly onto your PDF pages.
         </p>
 
         <!-- Upload Area -->
-        <div class="w-full max-w-2xl bg-white/80 backdrop-blur-xl rounded-3xl shadow-lg border-2 border-dashed border-red-300 hover:border-red-500 transition-all p-12 group cursor-pointer"
+        <div class="w-full max-w-2xl bg-white/80 backdrop-blur-xl rounded-3xl shadow-lg border-2 border-dashed border-gray-300 hover:border-gray-500 transition-all p-12 group cursor-pointer"
             id="dropZone">
             <div class="flex flex-col items-center justify-center">
-                <div class="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                    <i class="fa-solid fa-file-signature text-4xl text-gray-600"></i>
+                <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
+                    <i class="fa-solid fa-file-signature text-4xl text-gray-700"></i>
                 </div>
-                <h3 class="text-2xl font-bold text-gray-900 mb-2">Select PDF file</h3>
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">Select PDF file</h2>
                 <p class="text-gray-500 mb-8">or drop PDF here</p>
-                <button
-                    class="bg-red-600 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center">
+                <button type="button"
+                    class="bg-gray-800 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-gray-900 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center">
                     <i class="fa-solid fa-plus mr-2"></i>
                     Select PDF file
                 </button>
             </div>
             <input type="file" class="hidden" accept=".pdf" id="fileInput" />
         </div>
-    
+
         <!-- Action Area (Hidden by default) -->
-        <div id="actionArea" class="hidden w-full max-w-4xl mt-8 animate-[fadeIn_0.5s_ease-out]">
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <!-- Signature Pad Side -->
-                <div class="col-span-1">
+        <div id="actionArea" class="hidden w-full max-w-5xl mt-4 animate-[fadeIn_0.5s_ease-out] text-left">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Signature Creation Side -->
+                <div class="lg:col-span-5">
                     <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 h-full flex flex-col">
-                        <h3 class="font-bold text-gray-800 mb-4">1. Create Signature</h3>
+                        <h2 class="font-bold text-gray-800 text-lg mb-4">1. Create Signature</h2>
 
-                        <div class="border-2 border-dashed border-gray-300 rounded-xl bg-gray-50 flex-grow relative mb-4" id="signatureContainer">
-                            <canvas id="signaturePad" class="w-full h-40 cursor-crosshair touch-none"></canvas>
-                            <div class="absolute inset-0 flex items-center justify-center pointer-events-none text-gray-400 select-none" id="signaturePlaceholder">
-                                Sign here
-                            </div>
-                        </div>
-
-                        <div class="flex gap-2 mb-6">
-                            <button id="clearSignatureBtn"
-                                class="flex-1 py-2 px-4 rounded-lg text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors">
-                                Clear
+                        <!-- Signature Mode Tabs -->
+                        <div class="grid grid-cols-3 gap-1 p-1 bg-gray-100 rounded-xl mb-4" role="tablist" aria-label="Signature creation method">
+                            <button id="tabDraw" type="button" role="tab" aria-selected="true" data-mode="draw"
+                                class="sig-tab py-2 px-3 rounded-lg text-sm font-semibold bg-white text-gray-900 shadow-sm transition-all">
+                                <i class="fa-solid fa-pen mr-1.5"></i>Draw
+                            </button>
+                            <button id="tabType" type="button" role="tab" aria-selected="false" data-mode="type"
+                                class="sig-tab py-2 px-3 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900 transition-all">
+                                <i class="fa-solid fa-font mr-1.5"></i>Type
+                            </button>
+                            <button id="tabUpload" type="button" role="tab" aria-selected="false" data-mode="upload"
+                                class="sig-tab py-2 px-3 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900 transition-all">
+                                <i class="fa-solid fa-upload mr-1.5"></i>Upload
                             </button>
                         </div>
 
-                        <h3 class="font-bold text-gray-800 mb-4">2. Options</h3>
-                        <div class="mb-4">
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Signature Color</label>
+                        <!-- Draw Panel -->
+                        <div id="panelDraw" class="mb-5">
+                            <div class="border-2 border-dashed border-gray-300 rounded-xl bg-gray-50 relative aspect-[2/1] w-full overflow-hidden mb-3"
+                                id="signatureContainer">
+                                <canvas id="signaturePad" class="w-full h-full cursor-crosshair touch-none block"></canvas>
+                                <div class="absolute inset-0 flex items-center justify-center pointer-events-none text-gray-400 select-none text-sm"
+                                    id="signaturePlaceholder">
+                                    Sign here
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-3 mb-3">
+                                <label for="strokeWidthRange" class="text-xs font-medium text-gray-600 whitespace-nowrap">
+                                    Thickness (<span id="strokeWidthVal">2.5</span>px)
+                                </label>
+                                <input id="strokeWidthRange" type="range" min="1" max="8" step="0.5" value="2.5"
+                                    class="w-full accent-gray-800 cursor-pointer" />
+                            </div>
+
                             <div class="flex gap-2">
-                                <button class="color-btn w-8 h-8 rounded-full bg-black border-2 border-transparent ring-2 ring-offset-2 ring-black"
+                                <button id="undoSignatureBtn" type="button"
+                                    class="flex-1 py-2 px-3 rounded-lg text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                    disabled>
+                                    <i class="fa-solid fa-rotate-left mr-1.5"></i>Undo
+                                </button>
+                                <button id="clearSignatureBtn" type="button"
+                                    class="flex-1 py-2 px-3 rounded-lg text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors">
+                                    <i class="fa-solid fa-eraser mr-1.5"></i>Clear
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Type Panel -->
+                        <div id="panelType" class="hidden mb-5 space-y-3">
+                            <div>
+                                <label for="typedSignatureInput" class="block text-xs font-medium text-gray-600 mb-1">Type your signature</label>
+                                <input id="typedSignatureInput" type="text" maxlength="60" placeholder="Jane Doe"
+                                    class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-gray-700" />
+                            </div>
+                            <div>
+                                <label for="typedFontSelect" class="block text-xs font-medium text-gray-600 mb-1">Signature Font</label>
+                                <select id="typedFontSelect"
+                                    class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-900 bg-white focus:outline-none focus:border-gray-700">
+                                    <option value="'Dancing Script', cursive">Dancing Script</option>
+                                    <option value="'Great Vibes', cursive">Great Vibes</option>
+                                    <option value="'Caveat', cursive">Caveat</option>
+                                    <option value="italic 600 44px 'Playfair Display', Georgia, serif">Playfair Display Italic</option>
+                                </select>
+                            </div>
+                            <div class="border-2 border-dashed border-gray-300 rounded-xl bg-gray-50 aspect-[2/1] w-full flex items-center justify-center overflow-hidden">
+                                <canvas id="typedSignatureCanvas" class="w-full h-full block"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Upload Panel -->
+                        <div id="panelUpload" class="hidden mb-5 space-y-3">
+                            <input type="file" id="signatureUploadInput" accept="image/png,image/jpeg,image/webp" class="hidden" />
+                            <div class="border-2 border-dashed border-gray-300 rounded-xl bg-gray-50 aspect-[2/1] w-full flex flex-col items-center justify-center p-3 overflow-hidden relative">
+                                <img id="uploadedSignaturePreview" alt="Uploaded signature preview" class="hidden max-w-full max-h-full object-contain" />
+                                <button id="chooseSigUploadBtn" type="button"
+                                    class="py-2.5 px-4 rounded-xl bg-gray-800 hover:bg-gray-900 text-white text-sm font-medium transition-colors flex items-center gap-2">
+                                    <i class="fa-solid fa-image"></i>
+                                    <span id="chooseSigUploadLabel">Upload Signature Image</span>
+                                </button>
+                                <p class="text-xs text-gray-400 mt-2">PNG (transparent) or JPG</p>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="removeWhiteBgCheck" class="flex items-center gap-2 text-xs text-gray-600 cursor-pointer select-none">
+                                    <input id="removeWhiteBgCheck" type="checkbox" class="rounded accent-gray-800" />
+                                    <span>Make white background transparent</span>
+                                </label>
+                                <button id="changeSigUploadBtn" type="button" class="hidden text-xs font-medium text-gray-700 hover:text-gray-900 underline">
+                                    Replace
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Ink Color -->
+                        <div class="border-t border-gray-100 pt-4 mt-auto">
+                            <p class="block text-sm font-semibold text-gray-800 mb-2">2. Signature Color</p>
+                            <div class="flex items-center gap-3">
+                                <button type="button" aria-label="Black ink"
+                                    class="color-btn w-8 h-8 rounded-full bg-black border-2 border-transparent ring-2 ring-offset-2 ring-black"
                                     data-color="#000000"></button>
-                                <button
+                                <button type="button" aria-label="Blue ink"
                                     class="color-btn w-8 h-8 rounded-full bg-blue-600 border-2 border-transparent hover:ring-2 hover:ring-offset-2 hover:ring-blue-600"
                                     data-color="#2563eb"></button>
-                                <button
+                                <button type="button" aria-label="Red ink"
                                     class="color-btn w-8 h-8 rounded-full bg-red-600 border-2 border-transparent hover:ring-2 hover:ring-offset-2 hover:ring-red-600"
                                     data-color="#dc2626"></button>
                             </div>
+                            <p class="text-xs text-gray-400 mt-2">Applies to Draw &amp; Type signatures.</p>
                         </div>
                     </div>
                 </div>
 
-                <!-- Preview Side -->
-                <div class="col-span-1 md:col-span-2">
+                <!-- Preview & Placement Side -->
+                <div class="lg:col-span-7">
                     <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 h-full flex flex-col">
-                        <div class="flex justify-between items-center mb-4">
-                            <h3 class="font-bold text-gray-800">3. Apply to Document</h3>
-                            <button id="clearBtn" class="text-red-500 hover:text-red-700 font-medium text-sm">Change File</button>
+                        <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                            <div>
+                                <h2 class="font-bold text-gray-800 text-lg">3. Place Signature on PDF</h2>
+                                <p id="fileNameDisplay" class="text-xs text-gray-500 truncate max-w-xs">filename.pdf</p>
+                            </div>
+                            <button id="clearBtn" type="button" class="text-red-600 hover:text-red-700 font-medium text-sm">Change File</button>
                         </div>
 
-                        <!-- PDF Preview (Mockup for V1 - typically requires complex rendering) -->
-                        <!-- For V1, we will just show file info and options to append signature -->
-                        <div class="bg-gray-50 rounded-xl p-8 text-center flex-grow flex flex-col items-center justify-center mb-6">
-                            <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4">
-                                <i class="fa-solid fa-file-pdf text-2xl text-red-600"></i>
-                            </div>
-                            <h4 id="fileNameDisplay" class="font-bold text-gray-900 mb-2 truncate max-w-xs">filename.pdf</h4>
-                            <p class="text-gray-500 text-sm mb-6">File loaded successfully</p>
-
-                            <div class="w-full max-w-xs text-left space-y-4">
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-700 mb-2">Placement Page</label>
-                                    <select id="pageSelect" class="w-full border-2 border-gray-200 rounded-xl p-2 outline-none focus:border-red-500 bg-white">
-                                        <option value="all">All Pages</option>
-                                        <option value="first">First Page</option>
+                        <!-- Placement Controls -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                            <div>
+                                <label for="pageSelect" class="block text-xs font-medium text-gray-600 mb-1">Apply To</label>
+                                <div class="flex gap-2">
+                                    <select id="pageSelect" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-gray-700 bg-white">
                                         <option value="last" selected>Last Page</option>
+                                        <option value="first">First Page</option>
+                                        <option value="all">All Pages</option>
+                                        <option value="specific">Specific Page</option>
                                     </select>
+                                    <input id="specificPageInput" type="number" min="1" value="1" aria-label="Specific page number"
+                                        class="hidden w-20 border border-gray-300 rounded-xl px-2 py-2 text-sm text-center outline-none focus:border-gray-700 bg-white" />
                                 </div>
+                            </div>
+                            <div>
+                                <label for="sigWidthRange" class="block text-xs font-medium text-gray-600 mb-1">
+                                    Signature Size (<span id="sigWidthVal">24</span>% width)
+                                </label>
+                                <input id="sigWidthRange" type="range" min="10" max="60" step="1" value="24"
+                                    class="w-full mt-2 accent-gray-800 cursor-pointer" />
+                            </div>
+                        </div>
 
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-700 mb-2">Position</label>
-                                    <select id="positionSelect" class="w-full border-2 border-gray-200 rounded-xl p-2 outline-none focus:border-red-500 bg-white">
-                                        <option value="bottom-right" selected>Bottom Right</option>
-                                        <option value="bottom-center">Bottom Center</option>
-                                        <option value="bottom-left">Bottom Left</option>
-                                    </select>
+                        <!-- Quick Position Buttons -->
+                        <div class="flex flex-wrap items-center gap-2 mb-3">
+                            <span class="text-xs font-medium text-gray-500 mr-1">Quick snap:</span>
+                            <button type="button" data-snap="bottom-left"
+                                class="snap-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors">
+                                Bottom Left
+                            </button>
+                            <button type="button" data-snap="bottom-center"
+                                class="snap-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors">
+                                Bottom Center
+                            </button>
+                            <button type="button" data-snap="bottom-right"
+                                class="snap-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors">
+                                Bottom Right
+                            </button>
+                            <button type="button" data-snap="center"
+                                class="snap-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors">
+                                Center
+                            </button>
+                        </div>
+
+                        <!-- PDF Page Preview Stage -->
+                        <div class="bg-gray-100 rounded-xl p-4 flex-grow flex flex-col items-center justify-center mb-4 overflow-hidden">
+                            <div class="flex items-center justify-between w-full mb-3 gap-2">
+                                <button id="prevPageBtn" type="button" aria-label="Previous page"
+                                    class="px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium">
+                                    <i class="fa-solid fa-chevron-left"></i>
+                                </button>
+                                <div class="text-center">
+                                    <span id="pageIndicator" class="text-xs font-semibold text-gray-700">Page 1 of 1</span>
+                                    <p id="scopeHint" class="text-[11px] text-gray-500">Click or drag signature on the page</p>
+                                </div>
+                                <button id="nextPageBtn" type="button" aria-label="Next page"
+                                    class="px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium">
+                                    <i class="fa-solid fa-chevron-right"></i>
+                                </button>
+                            </div>
+
+                            <div id="previewStage" class="relative inline-block bg-white shadow-md border border-gray-300 select-none touch-none cursor-crosshair max-w-full">
+                                <canvas id="pdfPreviewCanvas" class="block max-w-full h-auto"></canvas>
+                                <div id="signatureOverlay"
+                                    class="hidden absolute border-2 border-dashed border-gray-700 bg-white/40 hover:bg-white/60 cursor-move select-none touch-none rounded-sm shadow-sm flex items-center justify-center">
+                                    <img id="signatureOverlayImg" alt="Placed signature preview" class="w-full h-full object-contain pointer-events-none" />
                                 </div>
                             </div>
                         </div>
 
-                        <button id="processBtn"
-                            class="bg-red-600 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center justify-center">
-                            <span id="btnText">Sign & Download</span>
+                        <button id="processBtn" type="button"
+                            class="bg-gray-800 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-gray-900 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center justify-center">
+                            <span id="btnText">Sign &amp; Download</span>
                             <i class="fa-solid fa-file-signature ml-3"></i>
                         </button>
                     </div>
@@ -168,33 +281,30 @@
     </main>
 
     <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
-        <div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
         <div class="mt-2">
             Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
         </div>
     </footer>
 
     <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
     <script src="utils/pdf-libs.js"></script>
     <script src="utils/ui-manager.js"></script>
     <script>
-        let selectedFile = null;
-        let isDrawing = false;
-        let hasDrawnInk = false;
-        let lastX = 0;
-        let lastY = 0;
-        let signatureColor = '#000000';
-
         function exportCroppedSignaturePng(sourceCanvas) {
             const w = sourceCanvas.width;
             const h = sourceCanvas.height;
             if (!w || !h) return null;
             const ctx = sourceCanvas.getContext('2d');
             const data = ctx.getImageData(0, 0, w, h).data;
-            let minX = w, minY = h, maxX = -1, maxY = -1;
+            let minX = w;
+            let minY = h;
+            let maxX = -1;
+            let maxY = -1;
             for (let y = 0; y < h; y++) {
                 for (let x = 0; x < w; x++) {
-                    if (data[(y * w + x) * 4 + 3] > 0) {
+                    if (data[(y * w + x) * 4 + 3] > 8) {
                         if (x < minX) minX = x;
                         if (x > maxX) maxX = x;
                         if (y < minY) minY = y;
@@ -203,7 +313,7 @@
                 }
             }
             if (maxX < minX || maxY < minY) return null;
-            const pad = 4;
+            const pad = 6;
             const sx = Math.max(0, minX - pad);
             const sy = Math.max(0, minY - pad);
             const sw = Math.min(w - sx, maxX - minX + 1 + pad * 2);
@@ -215,7 +325,7 @@
             const dataUrl = cropCanvas.toDataURL('image/png');
             cropCanvas.width = 0;
             cropCanvas.height = 0;
-            return dataUrl;
+            return { dataUrl, width: sw, height: sh };
         }
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -225,108 +335,358 @@
             const clearBtn = document.getElementById('clearBtn');
             const fileNameDisplay = document.getElementById('fileNameDisplay');
 
-            // Signature Pad Elements
+            // Mode Tabs
+            const tabBtns = document.querySelectorAll('.sig-tab');
+            const panelDraw = document.getElementById('panelDraw');
+            const panelType = document.getElementById('panelType');
+            const panelUpload = document.getElementById('panelUpload');
+
+            // Draw Elements
             const canvas = document.getElementById('signaturePad');
             const ctx = canvas.getContext('2d');
+            const undoSigBtn = document.getElementById('undoSignatureBtn');
             const clearSigBtn = document.getElementById('clearSignatureBtn');
             const placeholder = document.getElementById('signaturePlaceholder');
+            const strokeWidthRange = document.getElementById('strokeWidthRange');
+            const strokeWidthVal = document.getElementById('strokeWidthVal');
             const colorBtns = document.querySelectorAll('.color-btn');
 
-            // Initialize UI immediately
-            UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
+            // Type Elements
+            const typedSignatureInput = document.getElementById('typedSignatureInput');
+            const typedFontSelect = document.getElementById('typedFontSelect');
+            const typedSignatureCanvas = document.getElementById('typedSignatureCanvas');
+
+            // Upload Elements
+            const signatureUploadInput = document.getElementById('signatureUploadInput');
+            const chooseSigUploadBtn = document.getElementById('chooseSigUploadBtn');
+            const changeSigUploadBtn = document.getElementById('changeSigUploadBtn');
+            const uploadedSignaturePreview = document.getElementById('uploadedSignaturePreview');
+            const removeWhiteBgCheck = document.getElementById('removeWhiteBgCheck');
+
+            // Preview Elements
+            const pageSelect = document.getElementById('pageSelect');
+            const specificPageInput = document.getElementById('specificPageInput');
+            const sigWidthRange = document.getElementById('sigWidthRange');
+            const sigWidthVal = document.getElementById('sigWidthVal');
+            const snapBtns = document.querySelectorAll('.snap-btn');
+            const prevPageBtn = document.getElementById('prevPageBtn');
+            const nextPageBtn = document.getElementById('nextPageBtn');
+            const pageIndicator = document.getElementById('pageIndicator');
+            const scopeHint = document.getElementById('scopeHint');
+            const previewStage = document.getElementById('previewStage');
+            const pdfPreviewCanvas = document.getElementById('pdfPreviewCanvas');
+            const signatureOverlay = document.getElementById('signatureOverlay');
+            const signatureOverlayImg = document.getElementById('signatureOverlayImg');
+
+            let selectedFile = null;
+            let pdfPreviewDoc = null;
+            let totalPages = 1;
+            let previewPageNum = 1;
+            let pageVisW = 595;
+            let pageVisH = 842;
+            let renderTask = null;
+
+            let signatureMode = 'draw';
+            let signatureColor = '#000000';
+            let strokeWidth = 2.5;
+            let isDrawing = false;
+            // Normalized strokes: { color, width, points: [{ nx, ny }] }
+            let strokes = [];
+            let activeStroke = null;
+            let uploadedSigImage = null;
+            let activeSigExport = null;
+
+            // Normalized top-left position on visible page + width percentage
+            let placement = {
+                normX: 0.68,
+                normY: 0.84,
+                widthPct: 24,
+            };
+
+            window.BangUtils.UIManager.setupDropZone('dropZone', 'fileInput', handleFile, 'gray');
             PDFGlobals.loadStandardLib();
 
-            // Canvas Setup (preserves existing ink across resizes)
-            function resizeCanvas() {
+            function clamp(val, min, max) {
+                return Math.min(Math.max(val, min), max);
+            }
+
+            // Compute proportional signature dimensions fitting both maxWidth and maxHeight
+            function computeSignatureBox(visW, visH, sigW, sigH, widthPct, margin = 0) {
+                const availW = Math.max(20, visW - margin * 2);
+                const availH = Math.max(20, visH - margin * 2);
+                const maxWidth = Math.min(visW * (widthPct / 100), availW);
+                const maxHeight = Math.min(availH, visH * 0.45);
+                const safeSigW = Math.max(1, sigW);
+                const safeSigH = Math.max(1, sigH);
+                const scale = Math.min(maxWidth / safeSigW, maxHeight / safeSigH);
+                return {
+                    drawWidth: safeSigW * scale,
+                    drawHeight: safeSigH * scale,
+                };
+            }
+
+            function syncUndoButton() {
+                undoSigBtn.disabled = strokes.length === 0;
+                placeholder.classList.toggle('hidden', strokes.length > 0);
+            }
+
+            function redrawStrokes() {
+                const cssW = canvas.offsetWidth;
+                const cssH = canvas.offsetHeight;
+                if (!cssW || !cssH) return;
+                ctx.save();
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.restore();
+
+                for (const stroke of strokes) {
+                    if (!stroke.points.length) continue;
+                    ctx.strokeStyle = stroke.color;
+                    ctx.fillStyle = stroke.color;
+                    ctx.lineJoin = 'round';
+                    ctx.lineCap = 'round';
+                    ctx.lineWidth = stroke.width;
+
+                    if (stroke.points.length === 1) {
+                        const pt = stroke.points[0];
+                        ctx.beginPath();
+                        ctx.arc(pt.nx * cssW, pt.ny * cssH, stroke.width / 2, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        ctx.beginPath();
+                        ctx.moveTo(stroke.points[0].nx * cssW, stroke.points[0].ny * cssH);
+                        for (let i = 1; i < stroke.points.length; i++) {
+                            ctx.lineTo(stroke.points[i].nx * cssW, stroke.points[i].ny * cssH);
+                        }
+                        ctx.stroke();
+                    }
+                }
+                syncUndoButton();
+            }
+
+            function resizeDrawCanvas() {
                 const cssW = canvas.offsetWidth;
                 const cssH = canvas.offsetHeight;
                 if (!cssW || !cssH) return;
                 const ratio = Math.max(window.devicePixelRatio || 1, 1);
                 const nextW = Math.round(cssW * ratio);
                 const nextH = Math.round(cssH * ratio);
-                if (canvas.width === nextW && canvas.height === nextH) return;
-
-                let backup = null;
-                if (hasDrawnInk && canvas.width > 0 && canvas.height > 0) {
-                    backup = document.createElement('canvas');
-                    backup.width = canvas.width;
-                    backup.height = canvas.height;
-                    backup.getContext('2d').drawImage(canvas, 0, 0);
+                if (canvas.width !== nextW || canvas.height !== nextH) {
+                    canvas.width = nextW;
+                    canvas.height = nextH;
                 }
-
-                canvas.width = nextW;
-                canvas.height = nextH;
-                ctx.setTransform(1, 0, 0, 1, 0, 0);
-                if (backup) {
-                    ctx.drawImage(backup, 0, 0, nextW, nextH);
-                    backup.width = 0;
-                    backup.height = 0;
-                }
-                ctx.scale(ratio, ratio);
+                ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+                redrawStrokes();
             }
-            window.addEventListener('resize', resizeCanvas);
 
-            // Drawing Logic
+            window.addEventListener('resize', () => {
+                if (signatureMode === 'draw') resizeDrawCanvas();
+                if (signatureMode === 'type') renderTypedSignature();
+                updateSignatureOverlay();
+            });
+
+            function getNormalizedCoords(e) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches?.[0]?.clientX ?? e.clientX;
+                const clientY = e.touches?.[0]?.clientY ?? e.clientY;
+                return {
+                    nx: clamp((clientX - rect.left) / Math.max(1, rect.width), 0, 1),
+                    ny: clamp((clientY - rect.top) / Math.max(1, rect.height), 0, 1),
+                };
+            }
+
             function startDrawing(e) {
                 isDrawing = true;
-                const { offsetX, offsetY } = getCoordinates(e);
-                [lastX, lastY] = [offsetX, offsetY];
-                ctx.fillStyle = signatureColor;
-                ctx.beginPath();
-                ctx.arc(offsetX, offsetY, 1, 0, Math.PI * 2);
-                ctx.fill();
-                hasDrawnInk = true;
-                placeholder.classList.add('hidden');
+                const pt = getNormalizedCoords(e);
+                activeStroke = {
+                    color: signatureColor,
+                    width: strokeWidth,
+                    points: [pt],
+                };
+                strokes.push(activeStroke);
+                redrawStrokes();
             }
 
             function draw(e) {
-                if (!isDrawing) return;
-                const { offsetX, offsetY } = getCoordinates(e);
-                ctx.strokeStyle = signatureColor;
-                ctx.lineJoin = 'round';
-                ctx.lineCap = 'round';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.moveTo(lastX, lastY);
-                ctx.lineTo(offsetX, offsetY);
-                ctx.stroke();
-                [lastX, lastY] = [offsetX, offsetY];
-                hasDrawnInk = true;
+                if (!isDrawing || !activeStroke) return;
+                const pt = getNormalizedCoords(e);
+                activeStroke.points.push(pt);
+                redrawStrokes();
             }
 
             function stopDrawing() {
+                if (!isDrawing) return;
                 isDrawing = false;
-            }
-
-            function getCoordinates(e) {
-                if (e.touches && e.touches[0]) {
-                    const rect = canvas.getBoundingClientRect();
-                    return {
-                        offsetX: e.touches[0].clientX - rect.left,
-                        offsetY: e.touches[0].clientY - rect.top
-                    };
-                }
-                return { offsetX: e.offsetX, offsetY: e.offsetY };
+                activeStroke = null;
+                refreshActiveSignature();
             }
 
             canvas.addEventListener('mousedown', startDrawing);
             canvas.addEventListener('mousemove', draw);
             canvas.addEventListener('mouseup', stopDrawing);
-            canvas.addEventListener('mouseout', stopDrawing);
+            canvas.addEventListener('mouseleave', stopDrawing);
 
             canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startDrawing(e); }, { passive: false });
             canvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e); }, { passive: false });
             canvas.addEventListener('touchend', (e) => { e.preventDefault(); stopDrawing(); }, { passive: false });
+            canvas.addEventListener('touchcancel', () => { stopDrawing(); });
 
-            clearSigBtn.addEventListener('click', () => {
-                ctx.save();
-                ctx.setTransform(1, 0, 0, 1, 0, 0);
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.restore();
-                hasDrawnInk = false;
-                placeholder.classList.remove('hidden');
+            strokeWidthRange.addEventListener('input', () => {
+                strokeWidth = Number(strokeWidthRange.value);
+                strokeWidthVal.textContent = String(strokeWidth);
             });
 
+            undoSigBtn.addEventListener('click', () => {
+                if (!strokes.length) return;
+                strokes.pop();
+                redrawStrokes();
+                refreshActiveSignature();
+            });
+
+            clearSigBtn.addEventListener('click', () => {
+                strokes = [];
+                redrawStrokes();
+                refreshActiveSignature();
+            });
+
+            // Typed Signature
+            function renderTypedSignature() {
+                const cssW = typedSignatureCanvas.offsetWidth || 320;
+                const cssH = typedSignatureCanvas.offsetHeight || 160;
+                const ratio = Math.max(window.devicePixelRatio || 1, 1);
+                typedSignatureCanvas.width = Math.round(cssW * ratio);
+                typedSignatureCanvas.height = Math.round(cssH * ratio);
+
+                const tCtx = typedSignatureCanvas.getContext('2d');
+                tCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+                tCtx.clearRect(0, 0, cssW, cssH);
+
+                const text = typedSignatureInput.value.trim();
+                if (!text) return;
+
+                const fontSpec = typedFontSelect.value;
+                const isPlayfair = fontSpec.includes('Playfair');
+                let fontSize = Math.min(54, cssH * 0.45);
+                tCtx.fillStyle = signatureColor;
+                tCtx.textAlign = 'center';
+                tCtx.textBaseline = 'middle';
+
+                while (fontSize > 16) {
+                    tCtx.font = isPlayfair ? `italic 600 ${fontSize}px 'Playfair Display', Georgia, serif` : `600 ${fontSize}px ${fontSpec}`;
+                    if (tCtx.measureText(text).width <= cssW - 24) break;
+                    fontSize -= 2;
+                }
+                tCtx.fillText(text, cssW / 2, cssH / 2);
+            }
+
+            typedSignatureInput.addEventListener('input', () => {
+                renderTypedSignature();
+                refreshActiveSignature();
+            });
+
+            typedFontSelect.addEventListener('change', () => {
+                renderTypedSignature();
+                refreshActiveSignature();
+            });
+
+            // Uploaded Signature
+            function buildUploadedSignatureCanvas() {
+                if (!uploadedSigImage) return null;
+                const maxDim = 900;
+                const w = uploadedSigImage.naturalWidth || uploadedSigImage.width;
+                const h = uploadedSigImage.naturalHeight || uploadedSigImage.height;
+                const scale = Math.min(1, maxDim / Math.max(w, h));
+                const outW = Math.max(1, Math.round(w * scale));
+                const outH = Math.max(1, Math.round(h * scale));
+
+                const offscreen = document.createElement('canvas');
+                offscreen.width = outW;
+                offscreen.height = outH;
+                const oCtx = offscreen.getContext('2d');
+                oCtx.drawImage(uploadedSigImage, 0, 0, outW, outH);
+
+                if (removeWhiteBgCheck.checked) {
+                    const imgData = oCtx.getImageData(0, 0, outW, outH);
+                    const d = imgData.data;
+                    for (let i = 0; i < d.length; i += 4) {
+                        const r = d[i];
+                        const g = d[i + 1];
+                        const b = d[i + 2];
+                        if (r > 225 && g > 225 && b > 225) {
+                            d[i + 3] = 0;
+                        }
+                    }
+                    oCtx.putImageData(imgData, 0, 0);
+                }
+                return offscreen;
+            }
+
+            function handleUploadedSigFile(file) {
+                if (!file || !file.type.startsWith('image/')) {
+                    UIManager.showToast('Please select a PNG or JPG image.', 'error');
+                    return;
+                }
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    URL.revokeObjectURL(url);
+                    uploadedSigImage = img;
+                    uploadedSignaturePreview.src = '';
+                    chooseSigUploadBtn.classList.add('hidden');
+                    changeSigUploadBtn.classList.remove('hidden');
+                    uploadedSignaturePreview.classList.remove('hidden');
+                    refreshActiveSignature();
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    UIManager.showToast('Could not load signature image.', 'error');
+                };
+                img.src = url;
+            }
+
+            chooseSigUploadBtn.addEventListener('click', () => signatureUploadInput.click());
+            changeSigUploadBtn.addEventListener('click', () => signatureUploadInput.click());
+            signatureUploadInput.addEventListener('change', () => {
+                if (signatureUploadInput.files?.length) {
+                    const file = signatureUploadInput.files[0];
+                    signatureUploadInput.value = '';
+                    handleUploadedSigFile(file);
+                }
+            });
+            removeWhiteBgCheck.addEventListener('change', refreshActiveSignature);
+
+            // Switch Tabs
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    signatureMode = btn.dataset.mode;
+                    tabBtns.forEach(b => {
+                        const active = b === btn;
+                        b.setAttribute('aria-selected', String(active));
+                        b.classList.toggle('bg-white', active);
+                        b.classList.toggle('text-gray-900', active);
+                        b.classList.toggle('shadow-sm', active);
+                        b.classList.toggle('font-semibold', active);
+                        b.classList.toggle('text-gray-600', !active);
+                        b.classList.toggle('font-medium', !active);
+                    });
+
+                    panelDraw.classList.toggle('hidden', signatureMode !== 'draw');
+                    panelType.classList.toggle('hidden', signatureMode !== 'type');
+                    panelUpload.classList.toggle('hidden', signatureMode !== 'upload');
+
+                    if (signatureMode === 'draw') requestAnimationFrame(resizeDrawCanvas);
+                    if (signatureMode === 'type') {
+                        requestAnimationFrame(() => {
+                            renderTypedSignature();
+                            refreshActiveSignature();
+                        });
+                    } else {
+                        refreshActiveSignature();
+                    }
+                });
+            });
+
+            // Color picker
             colorBtns.forEach(btn => {
                 btn.addEventListener('click', () => {
                     colorBtns.forEach(b => {
@@ -334,17 +694,237 @@
                         b.classList.add('border-transparent');
                     });
 
-                    const color = btn.dataset.color;
-                    signatureColor = color;
-
+                    signatureColor = btn.dataset.color;
                     btn.classList.remove('border-transparent');
-                    if (color === '#000000') btn.classList.add('ring-2', 'ring-offset-2', 'ring-black');
-                    if (color === '#2563eb') btn.classList.add('ring-2', 'ring-offset-2', 'ring-blue-600');
-                    if (color === '#dc2626') btn.classList.add('ring-2', 'ring-offset-2', 'ring-red-600');
+                    if (signatureColor === '#000000') btn.classList.add('ring-2', 'ring-offset-2', 'ring-black');
+                    if (signatureColor === '#2563eb') btn.classList.add('ring-2', 'ring-offset-2', 'ring-blue-600');
+                    if (signatureColor === '#dc2626') btn.classList.add('ring-2', 'ring-offset-2', 'ring-red-600');
+
+                    if (signatureMode === 'type') {
+                        renderTypedSignature();
+                        refreshActiveSignature();
+                    }
                 });
             });
 
-            function handleFile(files) {
+            function refreshActiveSignature() {
+                if (signatureMode === 'draw') {
+                    activeSigExport = strokes.length ? exportCroppedSignaturePng(canvas) : null;
+                } else if (signatureMode === 'type') {
+                    activeSigExport = typedSignatureInput.value.trim() ? exportCroppedSignaturePng(typedSignatureCanvas) : null;
+                } else if (signatureMode === 'upload') {
+                    const offscreen = buildUploadedSignatureCanvas();
+                    if (offscreen) {
+                        activeSigExport = exportCroppedSignaturePng(offscreen);
+                        offscreen.width = 0;
+                        offscreen.height = 0;
+                        if (activeSigExport) {
+                            uploadedSignaturePreview.src = activeSigExport.dataUrl;
+                        }
+                    } else {
+                        activeSigExport = null;
+                    }
+                }
+                updateSignatureOverlay();
+            }
+
+            // Update overlay size & position on PDF preview
+            function updateSignatureOverlay() {
+                if (!activeSigExport || !pdfPreviewCanvas.width) {
+                    signatureOverlay.classList.add('hidden');
+                    return;
+                }
+
+                const { drawWidth, drawHeight } = computeSignatureBox(
+                    pageVisW,
+                    pageVisH,
+                    activeSigExport.width,
+                    activeSigExport.height,
+                    placement.widthPct
+                );
+
+                const wNorm = drawWidth / pageVisW;
+                const hNorm = drawHeight / pageVisH;
+                placement.normX = clamp(placement.normX, 0, Math.max(0, 1 - wNorm));
+                placement.normY = clamp(placement.normY, 0, Math.max(0, 1 - hNorm));
+
+                signatureOverlayImg.src = activeSigExport.dataUrl;
+                signatureOverlay.style.width = `${wNorm * 100}%`;
+                signatureOverlay.style.height = `${hNorm * 100}%`;
+                signatureOverlay.style.left = `${placement.normX * 100}%`;
+                signatureOverlay.style.top = `${placement.normY * 100}%`;
+                signatureOverlay.classList.remove('hidden');
+            }
+
+            function updateScopeUI() {
+                const scope = pageSelect.value;
+                specificPageInput.classList.toggle('hidden', scope !== 'specific');
+                if (scope === 'specific') {
+                    specificPageInput.max = String(totalPages);
+                    specificPageInput.value = String(previewPageNum);
+                }
+
+                let targetLabel = '';
+                if (scope === 'all') targetLabel = `Will apply to all ${totalPages} pages`;
+                else if (scope === 'first') targetLabel = 'Will apply to Page 1';
+                else if (scope === 'last') targetLabel = `Will apply to Page ${totalPages}`;
+                else targetLabel = `Will apply to Page ${previewPageNum}`;
+
+                scopeHint.textContent = `${targetLabel} • Click or drag signature`;
+            }
+
+            async function renderPreviewPage(pageNum) {
+                if (!pdfPreviewDoc) return;
+                previewPageNum = clamp(pageNum, 1, totalPages);
+                pageIndicator.textContent = `Page ${previewPageNum} of ${totalPages}`;
+                prevPageBtn.disabled = previewPageNum <= 1;
+                nextPageBtn.disabled = previewPageNum >= totalPages;
+                updateScopeUI();
+
+                if (renderTask) {
+                    try { renderTask.cancel(); } catch { /* ignore */ }
+                }
+
+                const page = await pdfPreviewDoc.getPage(previewPageNum);
+                const baseViewport = page.getViewport({ scale: 1 });
+                pageVisW = baseViewport.width;
+                pageVisH = baseViewport.height;
+
+                const maxPreviewWidth = Math.min(540, Math.max(260, previewStage.parentElement.clientWidth - 32));
+                const scale = maxPreviewWidth / pageVisW;
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const viewport = page.getViewport({ scale: scale * dpr });
+
+                pdfPreviewCanvas.width = Math.round(viewport.width);
+                pdfPreviewCanvas.height = Math.round(viewport.height);
+                pdfPreviewCanvas.style.width = `${Math.round(pageVisW * scale)}px`;
+                pdfPreviewCanvas.style.height = `${Math.round(pageVisH * scale)}px`;
+
+                const pCtx = pdfPreviewCanvas.getContext('2d');
+                renderTask = page.render({ canvasContext: pCtx, viewport });
+                try {
+                    await renderTask.promise;
+                } catch (err) {
+                    if (err?.name !== 'RenderingCancelledException') throw err;
+                }
+                page.cleanup();
+                updateSignatureOverlay();
+            }
+
+            prevPageBtn.addEventListener('click', () => renderPreviewPage(previewPageNum - 1));
+            nextPageBtn.addEventListener('click', () => renderPreviewPage(previewPageNum + 1));
+
+            pageSelect.addEventListener('change', async () => {
+                const scope = pageSelect.value;
+                if (scope === 'first' && previewPageNum !== 1) await renderPreviewPage(1);
+                else if (scope === 'last' && previewPageNum !== totalPages) await renderPreviewPage(totalPages);
+                else updateScopeUI();
+            });
+
+            specificPageInput.addEventListener('change', () => {
+                const val = parseInt(specificPageInput.value, 10);
+                if (!Number.isFinite(val)) return;
+                renderPreviewPage(clamp(val, 1, totalPages));
+            });
+
+            sigWidthRange.addEventListener('input', () => {
+                placement.widthPct = Number(sigWidthRange.value);
+                sigWidthVal.textContent = String(placement.widthPct);
+                updateSignatureOverlay();
+            });
+
+            snapBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const pos = btn.dataset.snap;
+                    const sigW = activeSigExport?.width || 200;
+                    const sigH = activeSigExport?.height || 100;
+                    const margin = Math.min(28, pageVisW * 0.05, pageVisH * 0.05);
+                    const { drawWidth, drawHeight } = computeSignatureBox(pageVisW, pageVisH, sigW, sigH, placement.widthPct, margin);
+                    const wNorm = drawWidth / pageVisW;
+                    const hNorm = drawHeight / pageVisH;
+                    const mx = margin / pageVisW;
+                    const my = margin / pageVisH;
+
+                    if (pos === 'bottom-left') {
+                        placement.normX = mx;
+                        placement.normY = 1 - hNorm - my;
+                    } else if (pos === 'bottom-center') {
+                        placement.normX = (1 - wNorm) / 2;
+                        placement.normY = 1 - hNorm - my;
+                    } else if (pos === 'bottom-right') {
+                        placement.normX = 1 - wNorm - mx;
+                        placement.normY = 1 - hNorm - my;
+                    } else if (pos === 'center') {
+                        placement.normX = (1 - wNorm) / 2;
+                        placement.normY = (1 - hNorm) / 2;
+                    }
+                    updateSignatureOverlay();
+                });
+            });
+
+            // Click or drag placement directly on previewStage
+            let dragState = null;
+            previewStage.addEventListener('pointerdown', (e) => {
+                if (!activeSigExport) {
+                    UIManager.showToast('Create your signature on the left first.', 'info');
+                    return;
+                }
+                const rect = previewStage.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+
+                const onOverlay = e.target === signatureOverlay || signatureOverlay.contains(e.target);
+                const sigRect = signatureOverlay.getBoundingClientRect();
+                const wNorm = sigRect.width / rect.width;
+                const hNorm = sigRect.height / rect.height;
+
+                if (onOverlay) {
+                    dragState = {
+                        pointerId: e.pointerId,
+                        offsetX: e.clientX - sigRect.left,
+                        offsetY: e.clientY - sigRect.top,
+                        wNorm,
+                        hNorm,
+                    };
+                } else {
+                    const clickXNorm = (e.clientX - rect.left) / rect.width - wNorm / 2;
+                    const clickYNorm = (e.clientY - rect.top) / rect.height - hNorm / 2;
+                    placement.normX = clamp(clickXNorm, 0, Math.max(0, 1 - wNorm));
+                    placement.normY = clamp(clickYNorm, 0, Math.max(0, 1 - hNorm));
+                    updateSignatureOverlay();
+                    dragState = {
+                        pointerId: e.pointerId,
+                        offsetX: sigRect.width / 2,
+                        offsetY: sigRect.height / 2,
+                        wNorm,
+                        hNorm,
+                    };
+                }
+                previewStage.setPointerCapture(e.pointerId);
+            });
+
+            previewStage.addEventListener('pointermove', (e) => {
+                if (!dragState || e.pointerId !== dragState.pointerId) return;
+                const rect = previewStage.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                const nextX = (e.clientX - rect.left - dragState.offsetX) / rect.width;
+                const nextY = (e.clientY - rect.top - dragState.offsetY) / rect.height;
+                placement.normX = clamp(nextX, 0, Math.max(0, 1 - dragState.wNorm));
+                placement.normY = clamp(nextY, 0, Math.max(0, 1 - dragState.hNorm));
+                updateSignatureOverlay();
+            });
+
+            function endDrag(e) {
+                if (dragState && e.pointerId === dragState.pointerId) {
+                    dragState = null;
+                    if (previewStage.hasPointerCapture(e.pointerId)) {
+                        previewStage.releasePointerCapture(e.pointerId);
+                    }
+                }
+            }
+            previewStage.addEventListener('pointerup', endDrag);
+            previewStage.addEventListener('pointercancel', endDrag);
+
+            async function handleFile(files) {
                 if (files.length === 0) return;
 
                 const file = files[0];
@@ -353,34 +933,60 @@
                     return;
                 }
 
-                selectedFile = file;
-                fileNameDisplay.textContent = file.name;
-                updateUI();
-                requestAnimationFrame(resizeCanvas);
-            }
+                try {
+                    UIManager.showLoading('Loading PDF preview...');
+                    const arrayBuffer = await file.arrayBuffer();
+                    if (pdfPreviewDoc) {
+                        await pdfPreviewDoc.destroy().catch(() => {});
+                        pdfPreviewDoc = null;
+                    }
+                    const loadingTask = await PDFGlobals.getDocument({ data: arrayBuffer.slice(0) });
+                    pdfPreviewDoc = await loadingTask.promise;
+                    totalPages = Math.max(1, pdfPreviewDoc.numPages);
 
-            function updateUI() {
-                if (selectedFile) {
+                    selectedFile = file;
+                    fileNameDisplay.textContent = file.name;
                     dropZone.classList.add('hidden');
                     actionArea.classList.remove('hidden');
-                } else {
-                    dropZone.classList.remove('hidden');
-                    actionArea.classList.add('hidden');
+
+                    requestAnimationFrame(() => {
+                        if (signatureMode === 'draw') resizeDrawCanvas();
+                    });
+
+                    const initialPage = pageSelect.value === 'last' ? totalPages : 1;
+                    await renderPreviewPage(initialPage);
+                } catch (error) {
+                    console.error(error);
+                    UIManager.showToast(PDFGlobals.formatPdfError(error, file.name), 'error');
                     selectedFile = null;
+                } finally {
+                    UIManager.hideLoading();
                 }
             }
 
-            clearBtn.addEventListener('click', () => {
+            clearBtn.addEventListener('click', async () => {
                 selectedFile = null;
-                updateUI();
+                if (pdfPreviewDoc) {
+                    await pdfPreviewDoc.destroy().catch(() => {});
+                    pdfPreviewDoc = null;
+                }
+                dropZone.classList.remove('hidden');
+                actionArea.classList.add('hidden');
+            });
+
+            window.addEventListener('pagehide', () => {
+                if (pdfPreviewDoc) {
+                    pdfPreviewDoc.destroy().catch(() => {});
+                    pdfPreviewDoc = null;
+                }
             });
 
             processBtn.addEventListener('click', async () => {
                 if (!selectedFile) return;
 
-                const signatureDataUrl = hasDrawnInk ? exportCroppedSignaturePng(canvas) : null;
-                if (!signatureDataUrl) {
-                    UIManager.showToast('Please draw your signature first.', 'error');
+                refreshActiveSignature();
+                if (!activeSigExport?.dataUrl) {
+                    UIManager.showToast('Please draw, type, or upload your signature first.', 'error');
                     return;
                 }
 
@@ -394,38 +1000,45 @@
                     const arrayBuffer = await selectedFile.arrayBuffer();
                     const pdfDoc = await PDFDocument.load(arrayBuffer);
 
-                    const signatureImageBytes = await fetch(signatureDataUrl).then(res => res.arrayBuffer());
+                    const signatureImageBytes = await fetch(activeSigExport.dataUrl).then(res => res.arrayBuffer());
                     const signatureImage = await pdfDoc.embedPng(signatureImageBytes);
 
-                    const pageSelect = document.getElementById('pageSelect').value;
-                    const positionSelect = document.getElementById('positionSelect').value;
-
+                    const scope = pageSelect.value;
                     const pages = pdfDoc.getPages();
                     if (pages.length === 0) {
                         throw new Error('This PDF has no pages to sign.');
                     }
 
                     let pagesToSign = [];
-                    if (pageSelect === 'all') pagesToSign = pages;
-                    if (pageSelect === 'first') pagesToSign = [pages[0]];
-                    if (pageSelect === 'last') pagesToSign = [pages[pages.length - 1]];
+                    if (scope === 'all') pagesToSign = pages;
+                    else if (scope === 'first') pagesToSign = [pages[0]];
+                    else if (scope === 'last') pagesToSign = [pages[pages.length - 1]];
+                    else {
+                        const idx = clamp(previewPageNum - 1, 0, pages.length - 1);
+                        pagesToSign = [pages[idx]];
+                    }
+
+                    const sigDims = signatureImage.scale(1);
 
                     for (const page of pagesToSign) {
                         const { x: boxX, y: boxY, width, height, rotation } = PDFGlobals.getVisibleBox(page);
                         const visW = rotation === 90 || rotation === 270 ? height : width;
                         const visH = rotation === 90 || rotation === 270 ? width : height;
 
-                        const margin = Math.min(30, visW * 0.05, visH * 0.05);
-                        const drawWidth = Math.min(150, Math.max(40, visW - margin * 2));
-                        const sigDims = signatureImage.scale(1);
-                        const drawHeight = sigDims.width > 0 ? (sigDims.height / sigDims.width) * drawWidth : 50;
+                        const { drawWidth, drawHeight } = computeSignatureBox(
+                            visW,
+                            visH,
+                            sigDims.width,
+                            sigDims.height,
+                            placement.widthPct
+                        );
 
-                        let vx = (visW - drawWidth) / 2;
-                        const vy = margin;
-                        if (positionSelect.includes('right')) vx = visW - drawWidth - margin;
-                        if (positionSelect.includes('left')) vx = margin;
+                        const vx = clamp(placement.normX * visW, 0, Math.max(0, visW - drawWidth));
+                        const vyFromTop = clamp(placement.normY * visH, 0, Math.max(0, visH - drawHeight));
+                        const vy = visH - vyFromTop - drawHeight;
 
-                        let x, y;
+                        let x;
+                        let y;
                         if (rotation === 90) {
                             x = boxX + (width - vy);
                             y = boxY + vx;

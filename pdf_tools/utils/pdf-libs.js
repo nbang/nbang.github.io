@@ -4,12 +4,12 @@
  */
 
 const PDF_LIBS = {
-    pdfLib:     'https://cdn.jsdelivr.net/npm/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js',
-    download:   'https://cdnjs.cloudflare.com/ajax/libs/downloadjs/1.4.8/download.min.js',
-    jszip:      'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
-    fileSaver:  'https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js',
-    pdfjsMain:  'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.5.207/build/pdf.min.mjs',
-    pdfjsWorker:'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.5.207/build/pdf.worker.min.mjs',
+    pdfLib:           'https://cdn.jsdelivr.net/npm/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js',
+    jszip:            'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+    pdfjsMain:        'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.5.207/build/pdf.min.mjs',
+    pdfjsWorker:      'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.5.207/build/pdf.worker.min.mjs',
+    pdfjsCmapUrl:     'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.5.207/cmaps/',
+    pdfjsStdFontsUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@5.5.207/standard_fonts/',
 };
 
 let _pdfjsPromise = null;
@@ -20,11 +20,7 @@ const PDFGlobals = {
 
     loadStandardLib: async () => {
         try {
-            await Promise.all([
-                PDFGlobals.loadScript(PDF_LIBS.pdfLib),
-                PDFGlobals.loadScript(PDF_LIBS.download),
-                PDFGlobals.loadScript(PDF_LIBS.fileSaver),
-            ]);
+            await PDFGlobals.loadScript(PDF_LIBS.pdfLib);
             return true;
         } catch (error) {
             console.error('Failed to load PDF libraries:', error);
@@ -62,6 +58,28 @@ const PDFGlobals = {
             }
         })();
         return _pdfjsPromise;
+    },
+
+    // Convenience wrapper that ensures pdf.js is loaded and configures CMap + standard font URLs
+    getDocument: async (src) => {
+        const loaded = await PDFGlobals.loadPdfJsLib();
+        if (!loaded || !window.pdfjsLib) {
+            throw new Error('PDF.js failed to load.');
+        }
+        let params;
+        if (typeof src === 'string') {
+            params = { url: src };
+        } else if (src instanceof ArrayBuffer || ArrayBuffer.isView(src)) {
+            params = { data: src };
+        } else {
+            params = { ...src };
+        }
+        return window.pdfjsLib.getDocument({
+            cMapUrl: PDF_LIBS.pdfjsCmapUrl,
+            cMapPacked: true,
+            standardFontDataUrl: PDF_LIBS.pdfjsStdFontsUrl,
+            ...params,
+        });
     },
 
     formatBytes: (bytes, decimals = 2) => window.BangUtils.formatBytes(bytes, decimals),

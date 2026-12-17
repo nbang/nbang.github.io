@@ -135,7 +135,8 @@
             const filtered = allTools.filter(tool => {
                 const matchesCategory = activeCategory === 'all' || tool.category === activeCategory;
                 const q = searchQuery.toLowerCase();
-                const matchesSearch = !q || tool.title.toLowerCase().includes(q) || tool.description.toLowerCase().includes(q);
+                const matchesKeywords = Array.isArray(tool.keywords) && tool.keywords.some(k => k.toLowerCase().includes(q));
+                const matchesSearch = !q || tool.title.toLowerCase().includes(q) || tool.description.toLowerCase().includes(q) || matchesKeywords;
                 return matchesCategory && matchesSearch;
             });
 

@@ -18,6 +18,9 @@ const UIManager = {
 
     renderFilePreview: (files, container) =>
         window.BangUtils.UIManager.renderFilePreview(files, container, 'fa-solid fa-file-pdf', 'text-red-500'),
+
+    setupPasteImage: (onFiles) =>
+        window.BangUtils.UIManager.setupPasteImage(onFiles),
 };
 
 window.UIManager = UIManager;

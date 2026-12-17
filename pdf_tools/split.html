@@ -15,7 +15,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Split PDF - Bang's Tools</title>
-    <meta name="description" content="Split specific page ranges or extract every page into a separate PDF document." />
+    <meta name="description" content="Split specific page ranges, extract every page, or split by fixed intervals in your browser." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -33,29 +33,17 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
+<body data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="red" class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
     <!-- Dynamic background matching main site -->
     <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
         <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 blur-[100px]"></div>
         <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 blur-[100px]"></div>
     </div>
 
-    <!-- Navigation -->
-    <nav class="container mx-auto px-4 py-6 flex items-center justify-between">
-        <a href="index.html" class="flex items-center text-gray-600 hover:text-red-600 transition-colors">
-            <i class="fa-solid fa-arrow-left mr-2"></i>
-            <span class="font-medium">All PDF Tools</span>
-        </a>
-        <div class="text-xl font-bold bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent">
-            Split PDF
-        </div>
-        <div class="w-24"></div>
-    </nav>
-
-    <main class="flex-grow container mx-auto px-4 py-8 max-w-4xl flex flex-col items-center justify-center text-center">
-        <h1 class="text-4xl md:text-5xl font-extrabold mb-6 tracking-tight text-gray-900"> Split PDF File </h1>
-        <p class="text-xl text-gray-500 mb-12 max-w-2xl">
-            Separate one page or a whole set for easy conversion into independent PDF files.
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-6xl flex flex-col items-center text-center">
+        <h1 class="text-4xl md:text-5xl font-extrabold mb-4 tracking-tight text-gray-900">Split PDF File</h1>
+        <p class="text-lg md:text-xl text-gray-500 mb-10 max-w-2xl">
+            Extract selected pages, split every page into separate PDFs, or divide by fixed intervals.
         </p>
 
         <!-- Upload Area -->
@@ -65,9 +53,9 @@
                 <div class="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
                     <i class="fa-solid fa-file-pdf text-4xl text-red-600"></i>
                 </div>
-                <h3 class="text-2xl font-bold text-gray-900 mb-2">Select PDF file</h3>
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">Select PDF file</h2>
                 <p class="text-gray-500 mb-8">or drop PDF here</p>
-                <button
+                <button type="button"
                     class="bg-red-600 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center">
                     <i class="fa-solid fa-plus mr-2"></i>
                     Select PDF file
@@ -75,28 +63,118 @@
             </div>
             <input type="file" class="hidden" accept=".pdf" id="fileInput" />
         </div>
-    
-        <!-- Action Area (Hidden by default) -->
-        <div id="actionArea" class="hidden w-full max-w-2xl mt-8 animate-[fadeIn_0.5s_ease-out]">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-xl font-bold text-gray-800">Selected File</h3>
-                <button id="clearBtn" class="text-red-500 hover:text-red-700 font-medium text-sm">Clear</button>
-            </div>
-            <div id="filePreview" class="mb-6 text-left"></div>
 
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-8 text-left">
-                <h4 class="font-bold text-gray-800 mb-4">Split Options</h4>
-                <div class="flex items-center space-x-4">
-                    <div class="flex-1 p-4 border-2 border-red-500 bg-red-50 rounded-xl cursor-pointer">
-                        <div class="font-bold text-red-700 mb-1">Extract All Pages</div>
-                        <p class="text-xs text-gray-600">Save every page as a separate PDF file.</p>
-                    </div>
-                    <!-- Range option could go here in future -->
+        <!-- Action Area (Hidden by default) -->
+        <div id="actionArea" class="hidden w-full mt-4 animate-[fadeIn_0.5s_ease-out] text-left">
+            <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <h2 class="text-xl font-bold text-gray-800">Selected File</h2>
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300">
+                        Total pages: <span id="totalPages">0</span>
+                    </span>
+                    <span id="selectedBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                        Selected: <span id="selectedCount">0</span>
+                    </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="selectAllBtn" type="button"
+                        class="px-3.5 py-2 rounded-xl bg-white border border-gray-200 hover:border-red-300 hover:bg-red-50 text-gray-700 font-medium text-sm transition-colors">
+                        Select All
+                    </button>
+                    <button id="clearSelectionBtn" type="button"
+                        class="px-3.5 py-2 rounded-xl bg-white border border-gray-200 hover:border-red-300 hover:bg-red-50 text-gray-700 font-medium text-sm transition-colors">
+                        Clear Selection
+                    </button>
+                    <button id="clearBtn" type="button"
+                        class="px-3.5 py-2 rounded-xl bg-white border border-gray-200 hover:border-red-300 hover:bg-red-50 text-red-600 font-medium text-sm transition-colors">
+                        Change File
+                    </button>
                 </div>
             </div>
 
-            <button id="splitBtn"
-                class="bg-red-600 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center justify-center">
+            <div id="filePreview" class="mb-6"></div>
+
+            <!-- Split Options -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 mb-6">
+                <h3 class="font-bold text-gray-800 mb-4">Split Mode</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5" role="radiogroup" aria-label="Split mode">
+                    <button type="button" data-mode="range"
+                        class="mode-tab p-4 rounded-xl border-2 text-left transition-all border-red-500 bg-red-50 dark:bg-red-950/30">
+                        <div class="font-bold text-red-700 dark:text-red-400 mb-1 flex items-center gap-2">
+                            <i class="fa-solid fa-object-group"></i>
+                            Extract Selected / Range
+                        </div>
+                        <p class="text-xs text-gray-600 dark:text-gray-400">Pick thumbnails or enter ranges like 1-3, 5.</p>
+                    </button>
+                    <button type="button" data-mode="all"
+                        class="mode-tab p-4 rounded-xl border-2 text-left transition-all border-gray-200 hover:border-red-300">
+                        <div class="font-bold text-gray-800 dark:text-gray-200 mb-1 flex items-center gap-2">
+                            <i class="fa-solid fa-layer-group"></i>
+                            Extract All Pages
+                        </div>
+                        <p class="text-xs text-gray-600 dark:text-gray-400">Save every page as a separate PDF file.</p>
+                    </button>
+                    <button type="button" data-mode="interval"
+                        class="mode-tab p-4 rounded-xl border-2 text-left transition-all border-gray-200 hover:border-red-300">
+                        <div class="font-bold text-gray-800 dark:text-gray-200 mb-1 flex items-center gap-2">
+                            <i class="fa-solid fa-scissors"></i>
+                            Split by Fixed Interval
+                        </div>
+                        <p class="text-xs text-gray-600 dark:text-gray-400">Split into chunks of N pages per PDF.</p>
+                    </button>
+                </div>
+
+                <!-- Mode 1 Panel: Range / Selected -->
+                <div id="rangePanel" class="space-y-4">
+                    <div>
+                        <label for="rangeInput" class="block text-sm font-medium text-gray-700 mb-1.5">
+                            Pages to extract (click thumbnails below or type ranges, Shift+click supported)
+                        </label>
+                        <input type="text" id="rangeInput"
+                            class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-base font-mono focus:border-red-500 focus:ring-0 outline-none transition-colors"
+                            placeholder="e.g. 1-3, 5" />
+                    </div>
+                    <div class="flex flex-wrap items-center gap-6">
+                        <span class="text-sm font-medium text-gray-700">Output as:</span>
+                        <label for="outputCombined" class="inline-flex items-center gap-2 cursor-pointer text-sm text-gray-700">
+                            <input type="radio" id="outputCombined" name="rangeOutputMode" value="combined" checked class="accent-red-600" />
+                            <span>One combined PDF</span>
+                        </label>
+                        <label for="outputSeparate" class="inline-flex items-center gap-2 cursor-pointer text-sm text-gray-700">
+                            <input type="radio" id="outputSeparate" name="rangeOutputMode" value="separate" class="accent-red-600" />
+                            <span>Separate PDFs (ZIP)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Mode 2 Panel: All Pages -->
+                <div id="allPanel" class="hidden text-sm text-gray-600 dark:text-gray-400">
+                    Every page will be exported as an individual PDF. Single-page documents download directly; multi-page documents are bundled into a ZIP archive.
+                </div>
+
+                <!-- Mode 3 Panel: Fixed Interval -->
+                <div id="intervalPanel" class="hidden space-y-3">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <label for="intervalInput" class="text-sm font-medium text-gray-700">
+                            Pages per PDF file:
+                        </label>
+                        <input type="number" id="intervalInput" min="1" value="2"
+                            class="w-28 border-2 border-gray-200 rounded-xl px-3 py-2 text-base font-mono focus:border-red-500 focus:ring-0 outline-none transition-colors" />
+                        <span id="intervalSummary" class="text-sm text-gray-500"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visual Thumbnail Grid -->
+            <div class="bg-white/80 backdrop-blur-xl rounded-2xl shadow-sm border border-gray-200 p-4 mb-6">
+                <p class="text-xs text-gray-500 mb-3">
+                    Click pages to select or deselect. Hold <kbd class="px-1.5 py-0.5 bg-gray-100 rounded border border-gray-300 text-[11px]">Shift</kbd> and click to select a range.
+                </p>
+                <div id="thumbnailGrid"></div>
+            </div>
+
+            <button id="splitBtn" type="button"
+                class="bg-red-600 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center">
                 <span id="btnText">Split PDF</span>
                 <i class="fa-solid fa-scissors ml-3"></i>
             </button>
@@ -104,34 +182,176 @@
     </main>
 
     <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
-        <div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
         <div class="mt-2">
             Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
         </div>
     </footer>
 
     <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
     <script src="utils/pdf-libs.js"></script>
     <script src="utils/ui-manager.js"></script>
+    <script src="utils/thumbnail-grid.js"></script>
     <script>
         let selectedFile = null;
+        let cachedBuffer = null;
+        let pdfJsDoc = null;
+        let pageCount = 0;
+        let activeMode = 'range';
+        let isSyncingSelection = false;
+
+        function parsePageRanges(input, maxPages) {
+            const raw = String(input || '').trim();
+            if (!raw) return { indices: [], error: null };
+
+            const parts = raw.split(',').map(p => p.trim()).filter(Boolean);
+            const seen = new Set();
+            const indices = [];
+
+            for (const part of parts) {
+                const rangeMatch = part.match(/^(\d+)-(\d+)$/);
+                if (rangeMatch) {
+                    const start = parseInt(rangeMatch[1], 10);
+                    const end = parseInt(rangeMatch[2], 10);
+                    if (start < 1 || start > maxPages || end < 1 || end > maxPages) {
+                        return { indices: [], error: `Range "${part}" is outside 1-${maxPages}.` };
+                    }
+                    const lo = Math.min(start, end);
+                    const hi = Math.max(start, end);
+                    for (let p = lo; p <= hi; p++) {
+                        if (!seen.has(p - 1)) {
+                            seen.add(p - 1);
+                            indices.push(p - 1);
+                        }
+                    }
+                } else if (/^\d+$/.test(part)) {
+                    const num = parseInt(part, 10);
+                    if (num < 1 || num > maxPages) {
+                        return { indices: [], error: `Page "${part}" is outside 1-${maxPages}.` };
+                    }
+                    if (!seen.has(num - 1)) {
+                        seen.add(num - 1);
+                        indices.push(num - 1);
+                    }
+                } else {
+                    return { indices: [], error: `Invalid range token "${part}". Use pages or ranges like 1-3, 5.` };
+                }
+            }
+            indices.sort((a, b) => a - b);
+            return { indices, error: null };
+        }
+
+        function formatSelectedRanges(zeroBasedIndices) {
+            if (!zeroBasedIndices.length) return '';
+            const nums = [...zeroBasedIndices].sort((a, b) => a - b).map(i => i + 1);
+            const tokens = [];
+            let start = nums[0];
+            let prev = nums[0];
+            for (let i = 1; i < nums.length; i++) {
+                if (nums[i] === prev + 1) {
+                    prev = nums[i];
+                } else {
+                    tokens.push(start === prev ? `${start}` : `${start}-${prev}`);
+                    start = nums[i];
+                    prev = nums[i];
+                }
+            }
+            tokens.push(start === prev ? `${start}` : `${start}-${prev}`);
+            return tokens.join(', ');
+        }
 
         document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
             const fileInput = document.getElementById('fileInput');
             const actionArea = document.getElementById('actionArea');
             const filePreview = document.getElementById('filePreview');
+            const thumbnailGridEl = document.getElementById('thumbnailGrid');
+            const totalPagesSpan = document.getElementById('totalPages');
+            const selectedCountSpan = document.getElementById('selectedCount');
+            const rangeInput = document.getElementById('rangeInput');
+            const intervalInput = document.getElementById('intervalInput');
+            const intervalSummary = document.getElementById('intervalSummary');
+            const rangePanel = document.getElementById('rangePanel');
+            const allPanel = document.getElementById('allPanel');
+            const intervalPanel = document.getElementById('intervalPanel');
+            const modeTabs = document.querySelectorAll('.mode-tab');
+            const selectAllBtn = document.getElementById('selectAllBtn');
+            const clearSelectionBtn = document.getElementById('clearSelectionBtn');
             const splitBtn = document.getElementById('splitBtn');
             const clearBtn = document.getElementById('clearBtn');
 
-            // Initialize UI immediately
+            function handleGridChange(items) {
+                const selectedIndices = items.filter(it => it.selected).map(it => it.pageIndex);
+                selectedCountSpan.textContent = String(selectedIndices.length);
+                if (!isSyncingSelection) {
+                    rangeInput.value = formatSelectedRanges(selectedIndices);
+                }
+            }
+
+            const grid = PDFThumbnailGrid.create(thumbnailGridEl, {
+                selectable: true,
+                onChange: handleGridChange,
+            });
+
             UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
-            Promise.all([
+            const libPromise = Promise.all([
                 PDFGlobals.loadStandardLib(),
                 PDFGlobals.loadZipLib(),
             ]);
 
-            function handleFile(files) {
+            function updateIntervalSummary() {
+                if (!pageCount) {
+                    intervalSummary.textContent = '';
+                    return;
+                }
+                const n = Math.max(1, parseInt(intervalInput.value, 10) || 1);
+                const chunks = Math.ceil(pageCount / n);
+                intervalSummary.textContent = chunks === 1
+                    ? 'Will create 1 PDF file (direct download).'
+                    : `Will create ${chunks} PDF files (ZIP archive).`;
+            }
+
+            function setMode(mode) {
+                activeMode = mode;
+                modeTabs.forEach(tab => {
+                    const isActive = tab.dataset.mode === mode;
+                    tab.classList.toggle('border-red-500', isActive);
+                    tab.classList.toggle('bg-red-50', isActive);
+                    tab.classList.toggle('dark:bg-red-950/30', isActive);
+                    tab.classList.toggle('border-gray-200', !isActive);
+                    const titleEl = tab.querySelector('div');
+                    if (titleEl) {
+                        titleEl.classList.toggle('text-red-700', isActive);
+                        titleEl.classList.toggle('dark:text-red-400', isActive);
+                        titleEl.classList.toggle('text-gray-800', !isActive);
+                        titleEl.classList.toggle('dark:text-gray-200', !isActive);
+                    }
+                });
+                rangePanel.classList.toggle('hidden', mode !== 'range');
+                allPanel.classList.toggle('hidden', mode !== 'all');
+                intervalPanel.classList.toggle('hidden', mode !== 'interval');
+                if (mode === 'interval') updateIntervalSummary();
+            }
+
+            modeTabs.forEach(tab => {
+                tab.addEventListener('click', () => setMode(tab.dataset.mode));
+            });
+
+            rangeInput.addEventListener('input', () => {
+                if (!pageCount) return;
+                const { indices, error } = parsePageRanges(rangeInput.value, pageCount);
+                if (error) return;
+                isSyncingSelection = true;
+                grid.selectRange(indices);
+                isSyncingSelection = false;
+            });
+
+            intervalInput.addEventListener('input', updateIntervalSummary);
+            selectAllBtn.addEventListener('click', () => grid.selectAll());
+            clearSelectionBtn.addEventListener('click', () => grid.clearSelection());
+
+            async function handleFile(files) {
                 if (files.length === 0) return;
 
                 const file = files[0];
@@ -140,70 +360,236 @@
                     return;
                 }
 
-                selectedFile = file;
-                updateUI();
-            }
+                try {
+                    UIManager.showLoading('Reading PDF...');
+                    await libPromise;
+                    if (!window.PDFLib && !(await PDFGlobals.loadStandardLib())) {
+                        throw new Error('PDF library failed to load.');
+                    }
 
-            function updateUI() {
-                if (selectedFile) {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
+                    const count = pdfDoc.getPageCount();
+                    if (count === 0) {
+                        throw new Error('This PDF has no pages to split.');
+                    }
+
+                    if (pdfJsDoc) {
+                        await pdfJsDoc.destroy();
+                        pdfJsDoc = null;
+                    }
+                    const loadingTask = await PDFGlobals.getDocument(arrayBuffer.slice(0));
+                    pdfJsDoc = await loadingTask.promise;
+
+                    selectedFile = file;
+                    cachedBuffer = arrayBuffer;
+                    pageCount = count;
+
                     dropZone.classList.add('hidden');
                     actionArea.classList.remove('hidden');
                     UIManager.renderFilePreview([selectedFile], filePreview);
-                } else {
-                    dropZone.classList.remove('hidden');
-                    actionArea.classList.add('hidden');
+                    totalPagesSpan.textContent = String(pageCount);
+                    selectedCountSpan.textContent = '0';
+                    rangeInput.value = '';
+                    updateIntervalSummary();
+
+                    grid.clear();
+                    await grid.renderPdf(pdfJsDoc, { sourceIndex: 0, sourceName: file.name });
+                } catch (error) {
+                    console.error(error);
+                    UIManager.showToast(PDFGlobals.formatPdfError(error), 'error');
+                } finally {
+                    UIManager.hideLoading();
                 }
             }
 
-            clearBtn.addEventListener('click', () => {
+            clearBtn.addEventListener('click', async () => {
                 selectedFile = null;
+                cachedBuffer = null;
+                pageCount = 0;
                 fileInput.value = '';
-                updateUI();
+                rangeInput.value = '';
+                totalPagesSpan.textContent = '0';
+                selectedCountSpan.textContent = '0';
+                grid.clear();
+                if (pdfJsDoc) {
+                    await pdfJsDoc.destroy();
+                    pdfJsDoc = null;
+                }
+                dropZone.classList.remove('hidden');
+                actionArea.classList.add('hidden');
             });
 
             splitBtn.addEventListener('click', async () => {
                 if (!selectedFile) return;
 
                 try {
-                    UIManager.showLoading('Splitting PDF...');
                     if (!window.PDFLib && !(await PDFGlobals.loadStandardLib())) {
                         throw new Error('PDF library failed to load.');
                     }
-                    if (!window.JSZip && !(await PDFGlobals.loadZipLib())) {
-                        throw new Error('ZIP library failed to load.');
-                    }
 
                     const { PDFDocument } = PDFLib;
-                    const arrayBuffer = await selectedFile.arrayBuffer();
-                    const sourcePdf = await PDFDocument.load(arrayBuffer);
-                    const pageCount = sourcePdf.getPageCount();
-
-                    if (pageCount === 0) {
-                        throw new Error('This PDF has no pages to split.');
-                    }
-
-                    const pad = String(pageCount).length;
-                    const zip = new JSZip();
-
-                    for (let i = 0; i < pageCount; i++) {
-                        UIManager.showLoading(`Splitting page ${i + 1} of ${pageCount}...`);
-                        if (i % 5 === 0) await new Promise(r => setTimeout(r, 0));
-
-                        const newPdf = await PDFDocument.create();
-                        const [copiedPage] = await newPdf.copyPages(sourcePdf, [i]);
-                        newPdf.addPage(copiedPage);
-
-                        const pdfBytes = await newPdf.save();
-                        const fileName = `page_${String(i + 1).padStart(pad, '0')}.pdf`;
-                        zip.file(fileName, pdfBytes);
-                    }
-
-                    UIManager.showLoading('Creating ZIP archive...');
-                    const zipContent = await zip.generateAsync({ type: 'blob' });
                     const baseName = selectedFile.name.replace(/\.pdf$/i, '');
-                    window.BangUtils.downloadBlob(zipContent, `split_${baseName}.zip`, 'application/zip');
+                    const pad = String(pageCount).length;
 
-                    UIManager.showToast('PDF split successfully!', 'success');
+                    if (activeMode === 'range') {
+                        const rawRange = rangeInput.value.trim();
+                        let targetIndices = [];
+                        if (rawRange) {
+                            const { indices, error } = parsePageRanges(rawRange, pageCount);
+                            if (error) {
+                                UIManager.showToast(error, 'error');
+                                return;
+                            }
+                            targetIndices = indices;
+                        } else {
+                            targetIndices = grid.getSelected().map(it => it.pageIndex);
+                        }
+
+                        if (targetIndices.length === 0) {
+                            UIManager.showToast('Please select at least one page or enter a page range.', 'error');
+                            return;
+                        }
+
+                        UIManager.showLoading('Extracting selected pages...');
+                        const arrayBuffer = cachedBuffer || (await selectedFile.arrayBuffer());
+                        const sourcePdf = await PDFDocument.load(arrayBuffer);
+                        const outputMode = document.querySelector('input[name="rangeOutputMode"]:checked')?.value || 'combined';
+
+                        if (outputMode === 'combined') {
+                            const newPdf = await PDFDocument.create();
+                            for (let i = 0; i < targetIndices.length; i++) {
+                                if (i % 5 === 0) {
+                                    UIManager.showLoading(`Extracting page ${i + 1} of ${targetIndices.length}...`);
+                                    await new Promise(r => setTimeout(r, 0));
+                                }
+                                const [copiedPage] = await newPdf.copyPages(sourcePdf, [targetIndices[i]]);
+                                newPdf.addPage(copiedPage);
+                            }
+                            const pdfBytes = await newPdf.save();
+                            window.BangUtils.downloadBlob(pdfBytes, `extracted_${baseName}.pdf`, 'application/pdf');
+                        } else if (targetIndices.length === 1) {
+                            const newPdf = await PDFDocument.create();
+                            const [copiedPage] = await newPdf.copyPages(sourcePdf, [targetIndices[0]]);
+                            newPdf.addPage(copiedPage);
+                            const pdfBytes = await newPdf.save();
+                            const pageNum = String(targetIndices[0] + 1).padStart(pad, '0');
+                            window.BangUtils.downloadBlob(pdfBytes, `${baseName}_page_${pageNum}.pdf`, 'application/pdf');
+                        } else {
+                            if (!window.JSZip && !(await PDFGlobals.loadZipLib())) {
+                                throw new Error('ZIP library failed to load.');
+                            }
+                            const zip = new JSZip();
+                            for (let i = 0; i < targetIndices.length; i++) {
+                                if (i % 5 === 0) {
+                                    UIManager.showLoading(`Extracting page ${i + 1} of ${targetIndices.length}...`);
+                                    await new Promise(r => setTimeout(r, 0));
+                                }
+                                const idx = targetIndices[i];
+                                const newPdf = await PDFDocument.create();
+                                const [copiedPage] = await newPdf.copyPages(sourcePdf, [idx]);
+                                newPdf.addPage(copiedPage);
+                                const pdfBytes = await newPdf.save();
+                                zip.file(`page_${String(idx + 1).padStart(pad, '0')}.pdf`, pdfBytes);
+                            }
+                            UIManager.showLoading('Creating ZIP archive...');
+                            const zipContent = await zip.generateAsync({ type: 'blob' });
+                            window.BangUtils.downloadBlob(zipContent, `extracted_${baseName}.zip`, 'application/zip');
+                        }
+
+                        UIManager.showToast('Pages extracted successfully!', 'success');
+                        return;
+                    }
+
+                    if (activeMode === 'all') {
+                        UIManager.showLoading('Splitting PDF...');
+                        const arrayBuffer = cachedBuffer || (await selectedFile.arrayBuffer());
+                        const sourcePdf = await PDFDocument.load(arrayBuffer);
+
+                        if (pageCount === 1) {
+                            const newPdf = await PDFDocument.create();
+                            const [copiedPage] = await newPdf.copyPages(sourcePdf, [0]);
+                            newPdf.addPage(copiedPage);
+                            const pdfBytes = await newPdf.save();
+                            window.BangUtils.downloadBlob(pdfBytes, `${baseName}_page_1.pdf`, 'application/pdf');
+                        } else {
+                            if (!window.JSZip && !(await PDFGlobals.loadZipLib())) {
+                                throw new Error('ZIP library failed to load.');
+                            }
+                            const zip = new JSZip();
+                            for (let i = 0; i < pageCount; i++) {
+                                UIManager.showLoading(`Splitting page ${i + 1} of ${pageCount}...`);
+                                if (i % 5 === 0) await new Promise(r => setTimeout(r, 0));
+
+                                const newPdf = await PDFDocument.create();
+                                const [copiedPage] = await newPdf.copyPages(sourcePdf, [i]);
+                                newPdf.addPage(copiedPage);
+
+                                const pdfBytes = await newPdf.save();
+                                const fileName = `page_${String(i + 1).padStart(pad, '0')}.pdf`;
+                                zip.file(fileName, pdfBytes);
+                            }
+
+                            UIManager.showLoading('Creating ZIP archive...');
+                            const zipContent = await zip.generateAsync({ type: 'blob' });
+                            window.BangUtils.downloadBlob(zipContent, `split_${baseName}.zip`, 'application/zip');
+                        }
+
+                        UIManager.showToast('PDF split successfully!', 'success');
+                        return;
+                    }
+
+                    if (activeMode === 'interval') {
+                        const interval = parseInt(intervalInput.value, 10);
+                        if (!Number.isFinite(interval) || interval < 1) {
+                            UIManager.showToast('Please enter a valid interval (1 or more pages).', 'error');
+                            return;
+                        }
+
+                        UIManager.showLoading('Splitting PDF by interval...');
+                        const arrayBuffer = cachedBuffer || (await selectedFile.arrayBuffer());
+                        const sourcePdf = await PDFDocument.load(arrayBuffer);
+
+                        const chunks = [];
+                        for (let start = 0; start < pageCount; start += interval) {
+                            const end = Math.min(start + interval, pageCount);
+                            const indices = [];
+                            for (let p = start; p < end; p++) indices.push(p);
+                            chunks.push({ start, end, indices });
+                        }
+
+                        if (chunks.length === 1) {
+                            const newPdf = await PDFDocument.create();
+                            const copied = await newPdf.copyPages(sourcePdf, chunks[0].indices);
+                            copied.forEach(p => newPdf.addPage(p));
+                            const pdfBytes = await newPdf.save();
+                            window.BangUtils.downloadBlob(pdfBytes, `split_${baseName}.pdf`, 'application/pdf');
+                        } else {
+                            if (!window.JSZip && !(await PDFGlobals.loadZipLib())) {
+                                throw new Error('ZIP library failed to load.');
+                            }
+                            const zip = new JSZip();
+                            const partPad = String(chunks.length).length;
+                            for (let c = 0; c < chunks.length; c++) {
+                                UIManager.showLoading(`Creating part ${c + 1} of ${chunks.length}...`);
+                                if (c % 3 === 0) await new Promise(r => setTimeout(r, 0));
+
+                                const chunk = chunks[c];
+                                const newPdf = await PDFDocument.create();
+                                const copied = await newPdf.copyPages(sourcePdf, chunk.indices);
+                                copied.forEach(p => newPdf.addPage(p));
+                                const pdfBytes = await newPdf.save();
+                                const partName = `part_${String(c + 1).padStart(partPad, '0')}_pages_${chunk.start + 1}-${chunk.end}.pdf`;
+                                zip.file(partName, pdfBytes);
+                            }
+
+                            UIManager.showLoading('Creating ZIP archive...');
+                            const zipContent = await zip.generateAsync({ type: 'blob' });
+                            window.BangUtils.downloadBlob(zipContent, `split_${baseName}.zip`, 'application/zip');
+                        }
+
+                        UIManager.showToast('PDF split successfully!', 'success');
+                    }
                 } catch (error) {
                     console.error(error);
                     UIManager.showToast(PDFGlobals.formatPdfError(error), 'error');

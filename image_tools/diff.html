@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-2QJTEKK89H"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag("js", new Date());
+        gtag("config", "G-2QJTEKK89H");
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Compare two images side-by-side with an interactive split slider, opacity overlay, and pixel-by-pixel difference highlighter locally in your browser." />
+    <title>Image Diff &amp; Compare - Bang's Tools</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body { font-family: "Inter", sans-serif; }
+        h1, h2, h3, h4, h5, h6 { font-family: "Outfit", sans-serif; }
+        .checkerboard-diff {
+            background-color: #f3f4f6;
+            background-image: linear-gradient(45deg, #d1d5db 25%, transparent 25%), linear-gradient(-45deg, #d1d5db 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #d1d5db 75%), linear-gradient(-45deg, transparent 75%, #d1d5db 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+        }
+        .dark .checkerboard-diff {
+            background-color: #1f2937;
+            background-image: linear-gradient(45deg, #374151 25%, transparent 25%), linear-gradient(-45deg, #374151 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #374151 75%), linear-gradient(-45deg, transparent 75%, #374151 75%);
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden" data-nav-back="index.html" data-nav-back-label="Image Tools" data-nav-accent="blue" data-nav-title="Image Diff &amp; Compare">
+
+    <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-45">
+        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-blue-200/40 blur-[100px]"></div>
+        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-cyan-200/40 blur-[100px]"></div>
+    </div>
+
+    <main class="flex-grow container mx-auto px-4 py-10 max-w-6xl">
+        <header class="text-center mb-10">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-100 dark:bg-blue-900/40 rounded-2xl mb-4">
+                <i class="fa-solid fa-code-compare text-3xl text-blue-600 dark:text-blue-400"></i>
+            </div>
+            <h1 class="text-4xl font-extrabold tracking-tight text-gray-900 mb-2">Image Diff &amp; Compare</h1>
+            <p class="text-lg text-gray-500">Compare two images with Split Slider, Opacity Overlay, or Pixel Diff — or press <kbd class="px-2 py-0.5 text-xs font-mono bg-gray-100 border border-gray-200 rounded">Ctrl+V</kbd> to paste into the active slot.</p>
+        </header>
+
+        <!-- Dual Upload Slots -->
+        <section class="bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-6 md:p-8 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div class="flex items-center gap-2 text-xs text-gray-500">
+                    <span>Paste target:</span>
+                    <button type="button" id="target-a-btn" class="px-2.5 py-1 rounded-lg font-semibold bg-blue-600 text-white transition-colors">Image A</button>
+                    <button type="button" id="target-b-btn" class="px-2.5 py-1 rounded-lg font-semibold bg-gray-100 text-gray-600 transition-colors">Image B</button>
+                </div>
+                <button type="button" id="swap-btn" class="px-3.5 py-1.5 text-xs font-semibold rounded-xl border border-gray-200 hover:bg-gray-100 text-gray-600 transition-colors flex items-center gap-1.5">
+                    <i class="fa-solid fa-right-left"></i> Swap A / B
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Slot A -->
+                <div id="drop-zone-a" class="border-2 border-dashed border-blue-300 rounded-2xl p-6 text-center cursor-pointer hover:border-blue-500 hover:bg-blue-50/30 transition-all relative">
+                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 text-xs font-bold mb-2">Image A (Before)</span>
+                    <div id="empty-a">
+                        <i class="fa-solid fa-image text-3xl text-blue-400 mb-2 block"></i>
+                        <p class="text-sm text-gray-600 font-medium mb-3">Drop Image A here, or</p>
+                        <button type="button" class="px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl hover:bg-blue-700 transition-colors">Browse A</button>
+                    </div>
+                    <div id="preview-a-wrap" class="hidden flex items-center gap-3 text-left bg-gray-50 rounded-xl p-3 border border-gray-200">
+                        <img id="thumb-a" alt="Image A thumbnail" class="w-14 h-14 object-cover rounded-lg border border-gray-200 shrink-0" />
+                        <div class="min-w-0 flex-1">
+                            <div id="name-a" class="text-sm font-semibold text-gray-800 truncate"></div>
+                            <div id="meta-a" class="text-xs font-mono text-gray-500"></div>
+                        </div>
+                        <button type="button" class="px-3 py-1.5 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700 shrink-0">Replace</button>
+                    </div>
+                    <input id="file-input-a" type="file" accept="image/*" class="hidden" />
+                </div>
+
+                <!-- Slot B -->
+                <div id="drop-zone-b" class="border-2 border-dashed border-gray-200 rounded-2xl p-6 text-center cursor-pointer hover:border-cyan-500 hover:bg-cyan-50/30 transition-all relative">
+                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-cyan-100 dark:bg-cyan-900/50 text-cyan-700 dark:text-cyan-300 text-xs font-bold mb-2">Image B (After)</span>
+                    <div id="empty-b">
+                        <i class="fa-solid fa-image text-3xl text-cyan-400 mb-2 block"></i>
+                        <p class="text-sm text-gray-600 font-medium mb-3">Drop Image B here, or</p>
+                        <button type="button" class="px-4 py-2 bg-cyan-600 text-white text-xs font-semibold rounded-xl hover:bg-cyan-700 transition-colors">Browse B</button>
+                    </div>
+                    <div id="preview-b-wrap" class="hidden flex items-center gap-3 text-left bg-gray-50 rounded-xl p-3 border border-gray-200">
+                        <img id="thumb-b" alt="Image B thumbnail" class="w-14 h-14 object-cover rounded-lg border border-gray-200 shrink-0" />
+                        <div class="min-w-0 flex-1">
+                            <div id="name-b" class="text-sm font-semibold text-gray-800 truncate"></div>
+                            <div id="meta-b" class="text-xs font-mono text-gray-500"></div>
+                        </div>
+                        <button type="button" class="px-3 py-1.5 bg-cyan-600 text-white text-xs font-semibold rounded-lg hover:bg-cyan-700 shrink-0">Replace</button>
+                    </div>
+                    <input id="file-input-b" type="file" accept="image/*" class="hidden" />
+                </div>
+            </div>
+        </section>
+
+        <!-- Comparison Stage (shown when both images are loaded) -->
+        <section id="compare-panel" class="hidden bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-6 md:p-8">
+            <!-- Mode Tabs & Controls -->
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-6 pb-5 border-b border-gray-100">
+                <div class="inline-flex p-1 rounded-2xl bg-gray-100 border border-gray-200 gap-1">
+                    <button type="button" data-mode="split" class="mode-tab px-4 py-2 rounded-xl text-sm font-semibold bg-white text-blue-600 shadow-xs transition-all">
+                        <i class="fa-solid fa-sliders mr-1.5"></i>Split Slider
+                    </button>
+                    <button type="button" data-mode="overlay" class="mode-tab px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:text-gray-900 transition-all">
+                        <i class="fa-solid fa-layer-group mr-1.5"></i>Overlay
+                    </button>
+                    <button type="button" data-mode="pixel" class="mode-tab px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:text-gray-900 transition-all">
+                        <i class="fa-solid fa-magnifying-glass-chart mr-1.5"></i>Pixel Diff
+                    </button>
+                </div>
+
+                <!-- Mode-Specific Controls -->
+                <div class="flex flex-wrap items-center gap-4">
+                    <div id="overlay-controls" class="hidden flex items-center gap-3">
+                        <label for="opacity-range" class="text-xs font-semibold text-gray-600">B Opacity:</label>
+                        <input id="opacity-range" type="range" min="0" max="100" value="50" class="w-36 accent-blue-600 cursor-pointer" />
+                        <span id="opacity-label" class="text-xs font-mono font-bold text-blue-600 w-10">50%</span>
+                    </div>
+
+                    <div id="pixel-controls" class="hidden flex flex-wrap items-center gap-3">
+                        <label for="threshold-range" class="text-xs font-semibold text-gray-600">Tolerance:</label>
+                        <input id="threshold-range" type="range" min="0" max="150" value="15" class="w-36 accent-pink-600 cursor-pointer" />
+                        <span id="threshold-label" class="text-xs font-mono font-bold text-pink-600 w-8">15</span>
+                        <button type="button" id="download-diff-btn" class="px-3.5 py-2 bg-pink-600 hover:bg-pink-700 text-white text-xs font-semibold rounded-xl transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-download"></i> Download Diff
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Bar -->
+            <div id="diff-stats" class="hidden mb-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="rounded-2xl bg-pink-50 dark:bg-pink-900/20 border border-pink-200 dark:border-pink-700/50 p-3.5">
+                    <div class="text-xs text-pink-600 dark:text-pink-300 font-semibold uppercase tracking-wider">Changed Pixels</div>
+                    <div id="stat-pct" class="text-2xl font-extrabold text-pink-700 dark:text-pink-200 font-mono">0.00%</div>
+                </div>
+                <div class="rounded-2xl bg-gray-50 border border-gray-200 p-3.5">
+                    <div class="text-xs text-gray-500 font-semibold uppercase tracking-wider">Pixel Count</div>
+                    <div id="stat-count" class="text-lg font-bold text-gray-800 font-mono">0 / 0</div>
+                </div>
+                <div class="rounded-2xl bg-gray-50 border border-gray-200 p-3.5">
+                    <div class="text-xs text-gray-500 font-semibold uppercase tracking-wider">Compared Canvas</div>
+                    <div id="stat-dims" class="text-lg font-bold text-gray-800 font-mono">0 × 0</div>
+                </div>
+            </div>
+
+            <div id="size-mismatch-note" class="hidden mb-4 px-4 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/50 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span id="size-mismatch-text"></span>
+            </div>
+
+            <!-- Viewport -->
+            <div class="flex items-center justify-center rounded-2xl border border-gray-200 checkerboard-diff p-3 overflow-hidden">
+                <!-- Split Slider Stage -->
+                <div id="stage-split" class="relative inline-block max-w-full overflow-hidden rounded-xl select-none">
+                    <img id="split-img-b" alt="Image B" class="block max-w-full max-h-[68vh] w-auto h-auto pointer-events-none select-none" />
+                    <img id="split-img-a" alt="Image A" class="absolute inset-0 w-full h-full object-fill pointer-events-none select-none" style="clip-path: inset(0 50% 0 0);" />
+                    <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-600/90 text-white pointer-events-none">A</span>
+                    <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-600/90 text-white pointer-events-none">B</span>
+                    <div id="split-line" class="absolute inset-y-0 w-0.5 bg-white shadow-[0_0_8px_rgba(0,0,0,0.5)] pointer-events-none" style="left: 50%;">
+                        <div class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white text-blue-600 shadow-lg border border-gray-200 flex items-center justify-center">
+                            <i class="fa-solid fa-arrows-left-right text-sm"></i>
+                        </div>
+                    </div>
+                    <input id="split-range" type="range" min="0" max="100" value="50" aria-label="Split comparison slider" class="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-20" />
+                </div>
+
+                <!-- Overlay Stage -->
+                <div id="stage-overlay" class="hidden relative inline-block max-w-full overflow-hidden rounded-xl select-none">
+                    <img id="overlay-img-a" alt="Image A" class="block max-w-full max-h-[68vh] w-auto h-auto pointer-events-none select-none" />
+                    <img id="overlay-img-b" alt="Image B" class="absolute inset-0 w-full h-full object-fill pointer-events-none select-none" style="opacity: 0.5;" />
+                </div>
+
+                <!-- Pixel Diff Stage -->
+                <div id="stage-pixel" class="hidden relative inline-block max-w-full overflow-hidden rounded-xl">
+                    <canvas id="diff-canvas" class="block max-w-full max-h-[68vh] w-auto h-auto rounded-xl"></canvas>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. Your files are processed locally in your browser.</div>
+        <div class="mt-2">
+            Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
+        </div>
+    </footer>
+
+    <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
+    <script>
+        const els = {
+            targetABtn: document.getElementById('target-a-btn'),
+            targetBBtn: document.getElementById('target-b-btn'),
+            swapBtn: document.getElementById('swap-btn'),
+            dropZoneA: document.getElementById('drop-zone-a'),
+            dropZoneB: document.getElementById('drop-zone-b'),
+            emptyA: document.getElementById('empty-a'),
+            emptyB: document.getElementById('empty-b'),
+            previewAWrap: document.getElementById('preview-a-wrap'),
+            previewBWrap: document.getElementById('preview-b-wrap'),
+            thumbA: document.getElementById('thumb-a'),
+            thumbB: document.getElementById('thumb-b'),
+            nameA: document.getElementById('name-a'),
+            nameB: document.getElementById('name-b'),
+            metaA: document.getElementById('meta-a'),
+            metaB: document.getElementById('meta-b'),
+            comparePanel: document.getElementById('compare-panel'),
+            overlayControls: document.getElementById('overlay-controls'),
+            pixelControls: document.getElementById('pixel-controls'),
+            opacityRange: document.getElementById('opacity-range'),
+            opacityLabel: document.getElementById('opacity-label'),
+            thresholdRange: document.getElementById('threshold-range'),
+            thresholdLabel: document.getElementById('threshold-label'),
+            downloadDiffBtn: document.getElementById('download-diff-btn'),
+            diffStats: document.getElementById('diff-stats'),
+            statPct: document.getElementById('stat-pct'),
+            statCount: document.getElementById('stat-count'),
+            statDims: document.getElementById('stat-dims'),
+            sizeMismatchNote: document.getElementById('size-mismatch-note'),
+            sizeMismatchText: document.getElementById('size-mismatch-text'),
+            stageSplit: document.getElementById('stage-split'),
+            stageOverlay: document.getElementById('stage-overlay'),
+            stagePixel: document.getElementById('stage-pixel'),
+            splitImgA: document.getElementById('split-img-a'),
+            splitImgB: document.getElementById('split-img-b'),
+            splitLine: document.getElementById('split-line'),
+            splitRange: document.getElementById('split-range'),
+            overlayImgA: document.getElementById('overlay-img-a'),
+            overlayImgB: document.getElementById('overlay-img-b'),
+            diffCanvas: document.getElementById('diff-canvas'),
+        };
+
+        const state = {
+            slotA: null,
+            slotB: null,
+            pasteTarget: 'a',
+            mode: 'split',
+            dataA: null,
+            dataB: null,
+            matchedW: 0,
+            matchedH: 0,
+        };
+
+        function setPasteTarget(target) {
+            state.pasteTarget = target;
+            const isA = target === 'a';
+            els.targetABtn.className = isA
+                ? 'px-2.5 py-1 rounded-lg font-semibold bg-blue-600 text-white transition-colors'
+                : 'px-2.5 py-1 rounded-lg font-semibold bg-gray-100 text-gray-600 transition-colors';
+            els.targetBBtn.className = !isA
+                ? 'px-2.5 py-1 rounded-lg font-semibold bg-cyan-600 text-white transition-colors'
+                : 'px-2.5 py-1 rounded-lg font-semibold bg-gray-100 text-gray-600 transition-colors';
+            els.dropZoneA.classList.toggle('border-blue-400', isA);
+            els.dropZoneA.classList.toggle('border-gray-200', !isA);
+            els.dropZoneB.classList.toggle('border-cyan-400', !isA);
+            els.dropZoneB.classList.toggle('border-gray-200', isA);
+        }
+
+        function loadImageSlot(file) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => resolve({ file, url, img, width: img.naturalWidth, height: img.naturalHeight });
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    reject(new Error(`Could not decode ${file.name}`));
+                };
+                img.src = url;
+            });
+        }
+
+        function renderSlotUI(slotKey, slotData) {
+            const emptyEl = slotKey === 'a' ? els.emptyA : els.emptyB;
+            const wrapEl = slotKey === 'a' ? els.previewAWrap : els.previewBWrap;
+            const thumbEl = slotKey === 'a' ? els.thumbA : els.thumbB;
+            const nameEl = slotKey === 'a' ? els.nameA : els.nameB;
+            const metaEl = slotKey === 'a' ? els.metaA : els.metaB;
+
+            if (!slotData) {
+                emptyEl.classList.remove('hidden');
+                wrapEl.classList.add('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+            wrapEl.classList.remove('hidden');
+            thumbEl.src = slotData.url;
+            nameEl.textContent = slotData.file.name;
+            metaEl.textContent = `${slotData.width}×${slotData.height} · ${window.BangUtils.formatBytes(slotData.file.size)}`;
+        }
+
+        function prepareMatchedImageData() {
+            const a = state.slotA;
+            const b = state.slotB;
+            if (!a || !b) return;
+
+            const w = Math.max(a.width, b.width);
+            const h = Math.max(a.height, b.height);
+            state.matchedW = w;
+            state.matchedH = h;
+
+            const extract = img => {
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                return ctx.getImageData(0, 0, w, h).data;
+            };
+
+            state.dataA = extract(a.img);
+            state.dataB = extract(b.img);
+
+            const mismatch = a.width !== b.width || a.height !== b.height;
+            els.sizeMismatchNote.classList.toggle('hidden', !mismatch);
+            if (mismatch) {
+                els.sizeMismatchText.textContent = `Dimensions differ (A: ${a.width}×${a.height}, B: ${b.width}×${b.height}). Scaled to ${w}×${h} for comparison.`;
+            }
+        }
+
+        function computePixelDiff() {
+            if (!state.dataA || !state.dataB) return;
+            const w = state.matchedW;
+            const h = state.matchedH;
+            const dA = state.dataA;
+            const dB = state.dataB;
+            const threshold = Number(els.thresholdRange.value);
+
+            els.diffCanvas.width = w;
+            els.diffCanvas.height = h;
+            const ctx = els.diffCanvas.getContext('2d');
+            const outImg = ctx.createImageData(w, h);
+            const out = outImg.data;
+
+            let changed = 0;
+            const total = w * h;
+            for (let i = 0; i < dA.length; i += 4) {
+                const dr = dA[i] - dB[i];
+                const dg = dA[i + 1] - dB[i + 1];
+                const db = dA[i + 2] - dB[i + 2];
+                const da = Math.abs(dA[i + 3] - dB[i + 3]);
+                const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+
+                if (dist > threshold || da > threshold) {
+                    changed++;
+                    out[i] = 255;
+                    out[i + 1] = 0;
+                    out[i + 2] = 128;
+                    out[i + 3] = 255;
+                } else {
+                    const lum = Math.round((dA[i] * 0.299 + dA[i + 1] * 0.587 + dA[i + 2] * 0.114) * 0.35);
+                    out[i] = lum;
+                    out[i + 1] = lum;
+                    out[i + 2] = lum;
+                    out[i + 3] = 255;
+                }
+            }
+
+            ctx.putImageData(outImg, 0, 0);
+            const pct = total > 0 ? ((changed / total) * 100).toFixed(2) : '0.00';
+            els.statPct.textContent = `${pct}%`;
+            els.statCount.textContent = `${changed.toLocaleString()} / ${total.toLocaleString()}`;
+            els.statDims.textContent = `${w} × ${h}`;
+        }
+
+        function updateSplitSlider(val) {
+            const pct = Math.min(100, Math.max(0, Number(val)));
+            els.splitImgA.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+            els.splitLine.style.left = `${pct}%`;
+        }
+
+        function setMode(mode) {
+            state.mode = mode;
+            document.querySelectorAll('.mode-tab').forEach(btn => {
+                const active = btn.dataset.mode === mode;
+                btn.className = active
+                    ? 'mode-tab px-4 py-2 rounded-xl text-sm font-semibold bg-white text-blue-600 shadow-xs transition-all'
+                    : 'mode-tab px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:text-gray-900 transition-all';
+            });
+
+            els.stageSplit.classList.toggle('hidden', mode !== 'split');
+            els.stageOverlay.classList.toggle('hidden', mode !== 'overlay');
+            els.stagePixel.classList.toggle('hidden', mode !== 'pixel');
+
+            els.overlayControls.classList.toggle('hidden', mode !== 'overlay');
+            els.pixelControls.classList.toggle('hidden', mode !== 'pixel');
+            els.diffStats.classList.toggle('hidden', mode !== 'pixel');
+
+            if (mode === 'pixel' && state.slotA && state.slotB) {
+                computePixelDiff();
+            }
+        }
+
+        function refreshComparison() {
+            if (!state.slotA || !state.slotB) {
+                els.comparePanel.classList.add('hidden');
+                return;
+            }
+            els.splitImgA.src = state.slotA.url;
+            els.splitImgB.src = state.slotB.url;
+            els.overlayImgA.src = state.slotA.url;
+            els.overlayImgB.src = state.slotB.url;
+
+            prepareMatchedImageData();
+            els.comparePanel.classList.remove('hidden');
+            updateSplitSlider(els.splitRange.value);
+            if (state.mode === 'pixel') computePixelDiff();
+        }
+
+        async function handleSlotFiles(slotKey, files) {
+            const file = Array.from(files).find(f => f.type.startsWith('image/'));
+            if (!file) {
+                window.BangUtils.UIManager.showToast('Please select a valid image file.', 'warning');
+                return;
+            }
+            try {
+                const loaded = await loadImageSlot(file);
+                if (slotKey === 'a') {
+                    if (state.slotA?.url) URL.revokeObjectURL(state.slotA.url);
+                    state.slotA = loaded;
+                    renderSlotUI('a', loaded);
+                    if (!state.slotB) setPasteTarget('b');
+                } else {
+                    if (state.slotB?.url) URL.revokeObjectURL(state.slotB.url);
+                    state.slotB = loaded;
+                    renderSlotUI('b', loaded);
+                }
+                refreshComparison();
+            } catch (err) {
+                window.BangUtils.UIManager.showToast(err.message, 'error');
+            }
+        }
+
+        function swapSlots() {
+            if (!state.slotA && !state.slotB) return;
+            const prevA = state.slotA;
+            state.slotA = state.slotB;
+            state.slotB = prevA;
+            renderSlotUI('a', state.slotA);
+            renderSlotUI('b', state.slotB);
+            refreshComparison();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const { UIManager, downloadBlob } = window.BangUtils;
+            UIManager.setupDropZone('drop-zone-a', 'file-input-a', files => handleSlotFiles('a', files), 'blue');
+            UIManager.setupDropZone('drop-zone-b', 'file-input-b', files => handleSlotFiles('b', files), 'cyan');
+
+            UIManager.setupPasteImage(files => {
+                if (!state.slotA) handleSlotFiles('a', files);
+                else if (!state.slotB) handleSlotFiles('b', files);
+                else handleSlotFiles(state.pasteTarget, files);
+            });
+
+            els.targetABtn.addEventListener('click', () => setPasteTarget('a'));
+            els.targetBBtn.addEventListener('click', () => setPasteTarget('b'));
+            els.swapBtn.addEventListener('click', swapSlots);
+
+            document.querySelectorAll('.mode-tab').forEach(btn => {
+                btn.addEventListener('click', () => setMode(btn.dataset.mode));
+            });
+
+            els.splitRange.addEventListener('input', e => updateSplitSlider(e.target.value));
+            els.opacityRange.addEventListener('input', () => {
+                const val = Number(els.opacityRange.value);
+                els.opacityLabel.textContent = `${val}%`;
+                els.overlayImgB.style.opacity = String(val / 100);
+            });
+            els.thresholdRange.addEventListener('input', () => {
+                els.thresholdLabel.textContent = els.thresholdRange.value;
+                computePixelDiff();
+            });
+
+            els.downloadDiffBtn.addEventListener('click', () => {
+                els.diffCanvas.toBlob(blob => {
+                    if (blob) downloadBlob(blob, 'image-diff.png', 'image/png');
+                }, 'image/png');
+            });
+
+            setPasteTarget('a');
+        });
+    </script>
+</body>
+
+</html>

@@ -62,18 +62,19 @@ function startServer() {
 // Built from tools-manifest.json, category index pages, and hercules/*.html sub-pages.
 function getPagesToTest() {
     const manifest = JSON.parse(readFileSync(join(ROOT, 'tools-manifest.json'), 'utf8'));
-    const herculesDir = join(ROOT, 'hercules');
-    const herculesPages = existsSync(herculesDir)
-        ? readdirSync(herculesDir)
+    const discoverDir = (dirName, prefix) => {
+        const dirPath = join(ROOT, dirName);
+        if (!existsSync(dirPath)) return [];
+        return readdirSync(dirPath)
             .filter(f => f.endsWith('.html'))
             .sort()
-            .map(f => ({ id: `hercules-${f.replace(/\.html$/, '')}`, url: `/hercules/${f}` }))
-        : [];
+            .map(f => ({ id: `${prefix}-${f.replace(/\.html$/, '')}`, url: `/${dirName}/${f}` }));
+    };
     const pages = [
         { id: 'home', url: '/' },
-        { id: 'pdf-tools-index', url: '/pdf_tools/index.html' },
-        { id: 'image-tools-index', url: '/image_tools/index.html' },
-        ...herculesPages,
+        ...discoverDir('image_tools', 'img'),
+        ...discoverDir('pdf_tools', 'pdf'),
+        ...discoverDir('hercules', 'hercules'),
         ...manifest.map(t => ({ id: t.id, url: `/${t.url}` })),
     ];
     // Deduplicate by URL
@@ -96,10 +97,23 @@ async function runSmokeTests() {
     for (const { id, url } of pages) {
         const page = await browser.newPage();
         const jsErrors = [];
+        const localFailures = [];
 
         page.on('pageerror', err => jsErrors.push(err.message));
         page.on('console', msg => {
             if (msg.type() === 'error') jsErrors.push(`[console.error] ${msg.text()}`);
+        });
+        page.on('requestfailed', req => {
+            const reqUrl = req.url();
+            if (reqUrl.startsWith(base)) {
+                localFailures.push(`Local request failed: ${reqUrl}`);
+            }
+        });
+        page.on('response', res => {
+            const resUrl = res.url();
+            if (resUrl.startsWith(base) && res.status() >= 400) {
+                localFailures.push(`HTTP ${res.status()} for ${resUrl}`);
+            }
         });
 
         try {
@@ -116,8 +130,9 @@ async function runSmokeTests() {
             if (status !== 200)      problems.push(`HTTP ${status}`);
             if (!title?.trim())      problems.push('empty <title>');
             if (!hasHeading)         problems.push('no <h1> or <h2>');
+            if (localFailures.length) problems.push(localFailures[0]);
 
-            // Filter out expected third-party / CDN noise
+            // Filter out expected third-party / CDN noise when running offline
             const realErrors = jsErrors.filter(e =>
                 !e.includes('googletagmanager') &&
                 !e.includes('adsbygoogle') &&

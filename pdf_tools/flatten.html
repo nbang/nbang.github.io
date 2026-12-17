@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-2QJTEKK89H"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() {
+            dataLayer.push(arguments);
+        }
+        gtag("js", new Date());
+        gtag("config", "G-2QJTEKK89H");
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flatten PDF - Bang's Tools</title>
+    <meta name="description"
+        content="Flatten interactive PDF form fields while keeping selectable text, or rasterize all pages to permanently lock annotations, stamps, and layers." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body { font-family: "Inter", sans-serif; }
+        h1, h2, h3, h4, h5, h6 { font-family: "Outfit", sans-serif; }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden"
+    data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="red" data-nav-title="Flatten PDF">
+
+    <!-- Dynamic background -->
+    <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
+        <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 dark:bg-red-900/20 blur-[100px]"></div>
+        <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 dark:bg-orange-900/20 blur-[100px]"></div>
+    </div>
+
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-4xl">
+
+        <!-- Hero -->
+        <header class="text-center mb-10">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-red-100 dark:bg-red-950/60 rounded-2xl mb-4">
+                <i class="fa-solid fa-layer-group text-3xl text-red-600 dark:text-red-400"></i>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900 mb-3">Flatten PDF</h1>
+            <p class="text-lg text-gray-500 max-w-2xl mx-auto">
+                Lock interactive form fields while keeping selectable text, or rasterize pages to permanently bake in annotations, signatures, and layers.
+            </p>
+        </header>
+
+        <!-- Drop Zone -->
+        <section id="uploadSection" class="bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-8 mb-6">
+            <div id="dropZone"
+                class="border-2 border-dashed border-red-300 dark:border-red-800 rounded-2xl p-10 text-center cursor-pointer hover:border-red-500 hover:bg-red-50/30 dark:hover:bg-red-950/20 transition-all group">
+                <div class="w-16 h-16 mx-auto bg-red-50 dark:bg-red-950/50 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-file-pdf text-3xl text-red-600 dark:text-red-400"></i>
+                </div>
+                <h2 class="text-xl font-bold text-gray-900 mb-2">Select a PDF file</h2>
+                <p class="text-gray-500 mb-6">Drag &amp; drop your PDF here, or click to browse</p>
+                <button type="button"
+                    class="px-6 py-3 bg-red-600 text-white font-semibold rounded-xl shadow hover:bg-red-700 transition-colors inline-flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Browse PDF</span>
+                </button>
+                <input id="fileInput" type="file" accept=".pdf,application/pdf" class="hidden" />
+            </div>
+        </section>
+
+        <!-- Options Workspace -->
+        <section id="optionsSection" class="hidden space-y-6 animate-[fadeIn_0.35s_ease-out]">
+
+            <!-- File Card -->
+            <div class="bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-6 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-11 h-11 rounded-xl bg-red-100 dark:bg-red-950/60 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-file-pdf text-xl text-red-600 dark:text-red-400"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 id="fileNameDisplay" class="font-bold text-gray-900 truncate">document.pdf</h2>
+                        <p id="fileMetaDisplay" class="text-xs text-gray-500">Checking document...</p>
+                    </div>
+                </div>
+                <button id="changeFileBtn" type="button"
+                    class="px-4 py-2 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl transition-colors">
+                    <i class="fa-solid fa-arrow-rotate-left mr-1.5"></i>Change File
+                </button>
+            </div>
+
+            <!-- Mode Selector -->
+            <div class="bg-white/80 backdrop-blur-xl rounded-3xl border border-white/50 shadow-sm p-6 md:p-8 space-y-5">
+                <h3 class="text-xl font-bold text-gray-900">Choose Flattening Mode</h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <label id="cardFormMode"
+                        class="flex items-start gap-3.5 p-5 rounded-2xl border-2 border-red-400 bg-red-50/40 dark:bg-red-950/20 cursor-pointer transition-all">
+                        <input type="radio" name="flattenMode" value="form" checked
+                            class="mt-1 w-5 h-5 text-red-600 focus:ring-red-500 shrink-0" />
+                        <div>
+                            <div class="font-bold text-gray-900 flex items-center gap-2">
+                                <span>Flatten Form Fields</span>
+                                <span id="fieldCountBadge"
+                                    class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-red-100 dark:bg-red-900/60 text-red-700 dark:text-red-300">
+                                    0 fields
+                                </span>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1 leading-relaxed">
+                                Converts interactive AcroForm inputs (text boxes, checkboxes, dropdowns) into static page content while keeping all document text selectable and searchable.
+                            </p>
+                        </div>
+                    </label>
+
+                    <label id="cardRasterMode"
+                        class="flex items-start gap-3.5 p-5 rounded-2xl border-2 border-gray-200 hover:border-red-300 cursor-pointer transition-all">
+                        <input type="radio" name="flattenMode" value="rasterize"
+                            class="mt-1 w-5 h-5 text-red-600 focus:ring-red-500 shrink-0" />
+                        <div>
+                            <div class="font-bold text-gray-900">Flatten All Pages (Rasterize)</div>
+                            <p class="text-xs text-gray-500 mt-1 leading-relaxed">
+                                Renders every page into a high-resolution image and rebuilds the PDF. Permanently bakes in comments, highlights, stamps, signatures, and transparent layers.
+                            </p>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Warning when Form mode selected and 0 AcroForm fields exist -->
+                <div id="noFieldsWarning"
+                    class="hidden bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-start gap-3 text-sm text-amber-800 dark:text-amber-200">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-600 dark:text-amber-400 mt-0.5"></i>
+                        <div>
+                            <span class="font-semibold">No interactive AcroForm fields found.</span>
+                            <span>If this PDF contains visual annotations, stamps, or comments you want locked, use <strong>Flatten All Pages (Rasterize)</strong> instead.</span>
+                        </div>
+                    </div>
+                    <button id="switchRasterBtn" type="button"
+                        class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition-colors shrink-0">
+                        Switch to Rasterize Mode
+                    </button>
+                </div>
+
+                <!-- Rasterize DPI Options -->
+                <div id="rasterOptions" class="hidden pt-4 border-t border-gray-100 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="dpiSelect" class="block text-sm font-semibold text-gray-700 mb-1.5">Render Resolution (DPI)</label>
+                            <select id="dpiSelect"
+                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-red-400">
+                                <option value="150">150 DPI &mdash; Compact &amp; Fast</option>
+                                <option value="200" selected>200 DPI &mdash; Balanced Quality (Recommended)</option>
+                                <option value="300">300 DPI &mdash; High Resolution / Print</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="formatSelect" class="block text-sm font-semibold text-gray-700 mb-1.5">Page Image Encoding</label>
+                            <select id="formatSelect"
+                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-red-400">
+                                <option value="jpeg" selected>JPEG (High Quality, Smaller PDF)</option>
+                                <option value="png">PNG (Lossless Sharp Text)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Result Summary -->
+                <div id="resultBox"
+                    class="hidden bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 text-sm text-green-800 dark:text-green-200">
+                        <i class="fa-solid fa-circle-check text-green-600 dark:text-green-400 text-lg"></i>
+                        <span id="resultMessage">PDF flattened successfully!</span>
+                    </div>
+                    <button id="downloadAgainBtn" type="button"
+                        class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-xl transition-colors inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Download Again</span>
+                    </button>
+                </div>
+
+                <button id="flattenBtn" type="button"
+                    class="w-full py-4 px-6 bg-red-600 hover:bg-red-700 text-white font-bold text-lg rounded-xl shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2.5">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <span id="flattenBtnLabel">Flatten PDF</span>
+                </button>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
+        <div class="mt-2">
+            Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 dark:hover:text-gray-200 transition-colors font-medium">bangndd@gmail.com</a>
+        </div>
+    </footer>
+
+    <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
+    <script src="utils/pdf-libs.js"></script>
+    <script src="utils/ui-manager.js"></script>
+
+    <script>
+        let currentFile = null;
+        let currentBuffer = null;
+        let detectedFieldCount = 0;
+        let detectedPageCount = 0;
+        let lastOutputBytes = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            UIManager.setupDropZone('dropZone', 'fileInput', handleFiles);
+            PDFGlobals.loadStandardLib();
+
+            document.getElementById('changeFileBtn').addEventListener('click', resetTool);
+            document.getElementById('switchRasterBtn').addEventListener('click', () => selectMode('rasterize'));
+            document.getElementById('flattenBtn').addEventListener('click', runFlatten);
+            document.getElementById('downloadAgainBtn').addEventListener('click', () => {
+                if (lastOutputBytes && currentFile) {
+                    window.BangUtils.downloadBlob(lastOutputBytes, `flattened_${currentFile.name}`, 'application/pdf');
+                }
+            });
+
+            document.querySelectorAll('input[name="flattenMode"]').forEach(radio => {
+                radio.addEventListener('change', updateModeUI);
+            });
+        });
+
+        function selectMode(mode) {
+            const target = document.querySelector(`input[name="flattenMode"][value="${mode}"]`);
+            if (target) {
+                target.checked = true;
+                updateModeUI();
+            }
+        }
+
+        function updateModeUI() {
+            const mode = document.querySelector('input[name="flattenMode"]:checked')?.value || 'form';
+            const cardForm = document.getElementById('cardFormMode');
+            const cardRaster = document.getElementById('cardRasterMode');
+            const rasterOptions = document.getElementById('rasterOptions');
+            const noFieldsWarning = document.getElementById('noFieldsWarning');
+            const flattenBtnLabel = document.getElementById('flattenBtnLabel');
+
+            if (mode === 'form') {
+                cardForm.className = 'flex items-start gap-3.5 p-5 rounded-2xl border-2 border-red-400 bg-red-50/40 dark:bg-red-950/20 cursor-pointer transition-all';
+                cardRaster.className = 'flex items-start gap-3.5 p-5 rounded-2xl border-2 border-gray-200 hover:border-red-300 cursor-pointer transition-all';
+                rasterOptions.classList.add('hidden');
+                noFieldsWarning.classList.toggle('hidden', detectedFieldCount > 0);
+                flattenBtnLabel.textContent = 'Flatten Form Fields';
+            } else {
+                cardRaster.className = 'flex items-start gap-3.5 p-5 rounded-2xl border-2 border-red-400 bg-red-50/40 dark:bg-red-950/20 cursor-pointer transition-all';
+                cardForm.className = 'flex items-start gap-3.5 p-5 rounded-2xl border-2 border-gray-200 hover:border-red-300 cursor-pointer transition-all';
+                rasterOptions.classList.remove('hidden');
+                noFieldsWarning.classList.add('hidden');
+                flattenBtnLabel.textContent = 'Rasterize & Flatten All Pages';
+            }
+        }
+
+        async function handleFiles(files) {
+            if (!files || files.length === 0) return;
+            const file = files[0];
+            if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                UIManager.showToast('Please select a valid PDF file.', 'error');
+                return;
+            }
+
+            UIManager.showLoading('Inspecting PDF...');
+            try {
+                const ok = await PDFGlobals.loadStandardLib();
+                if (!ok) return;
+
+                const buffer = await file.arrayBuffer();
+                const pdfDoc = await PDFLib.PDFDocument.load(buffer);
+
+                let fields = [];
+                try {
+                    fields = pdfDoc.getForm().getFields();
+                } catch {
+                    fields = [];
+                }
+
+                currentFile = file;
+                currentBuffer = buffer;
+                detectedFieldCount = fields.length;
+                detectedPageCount = pdfDoc.getPageCount();
+                lastOutputBytes = null;
+
+                document.getElementById('fileNameDisplay').textContent = file.name;
+                document.getElementById('fileMetaDisplay').textContent =
+                    `${detectedPageCount} page${detectedPageCount === 1 ? '' : 's'} \u2022 ${PDFGlobals.formatBytes(file.size)} \u2022 ${detectedFieldCount} interactive form field${detectedFieldCount === 1 ? '' : 's'}`;
+                document.getElementById('fieldCountBadge').textContent =
+                    `${detectedFieldCount} field${detectedFieldCount === 1 ? '' : 's'}`;
+                document.getElementById('resultBox').classList.add('hidden');
+
+                document.getElementById('uploadSection').classList.add('hidden');
+                document.getElementById('optionsSection').classList.remove('hidden');
+                selectMode('form');
+            } catch (err) {
+                console.error(err);
+                UIManager.showToast(PDFGlobals.formatPdfError(err, file.name), 'error');
+            } finally {
+                UIManager.hideLoading();
+            }
+        }
+
+        async function runFlatten() {
+            if (!currentBuffer || !currentFile) return;
+            const mode = document.querySelector('input[name="flattenMode"]:checked')?.value || 'form';
+
+            if (mode === 'form') {
+                await flattenFormFields();
+            } else {
+                await rasterizeAllPages();
+            }
+        }
+
+        async function flattenFormFields() {
+            UIManager.showLoading('Flattening form fields...');
+            try {
+                const ok = await PDFGlobals.loadStandardLib();
+                if (!ok) return;
+
+                const pdfDoc = await PDFLib.PDFDocument.load(currentBuffer);
+                const form = pdfDoc.getForm();
+                const fields = form.getFields();
+
+                if (fields.length === 0) {
+                    UIManager.showToast('No interactive form fields found. Try Rasterize mode instead.', 'warning');
+                    document.getElementById('noFieldsWarning').classList.remove('hidden');
+                    return;
+                }
+
+                form.flatten();
+                const outBytes = await pdfDoc.save({ useObjectStreams: true });
+                lastOutputBytes = outBytes;
+
+                window.BangUtils.downloadBlob(outBytes, `flattened_${currentFile.name}`, 'application/pdf');
+                document.getElementById('resultMessage').textContent =
+                    `Flattened ${fields.length} form field${fields.length === 1 ? '' : 's'} (selectable text preserved, ${PDFGlobals.formatBytes(outBytes.byteLength)}).`;
+                document.getElementById('resultBox').classList.remove('hidden');
+                UIManager.showToast(`Flattened ${fields.length} form fields!`, 'success');
+            } catch (err) {
+                console.error(err);
+                UIManager.showToast(PDFGlobals.formatPdfError(err, currentFile.name), 'error');
+            } finally {
+                UIManager.hideLoading();
+            }
+        }
+
+        async function rasterizeAllPages() {
+            const dpi = parseInt(document.getElementById('dpiSelect').value, 10) || 200;
+            const format = document.getElementById('formatSelect').value || 'jpeg';
+            const scale = dpi / 72;
+
+            UIManager.showLoading('Loading renderer...');
+            let pdf = null;
+            try {
+                const ok = await PDFGlobals.loadStandardLib();
+                if (!ok) return;
+
+                const loadingTask = await PDFGlobals.getDocument({ data: currentBuffer.slice(0) });
+                pdf = await loadingTask.promise;
+
+                const outDoc = await PDFLib.PDFDocument.create();
+                const numPages = pdf.numPages;
+
+                for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+                    UIManager.showLoading(`Rasterizing page ${pageNum} of ${numPages} (${dpi} DPI)...`);
+                    const page = await pdf.getPage(pageNum);
+                    try {
+                        const viewport = page.getViewport({ scale });
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.max(1, Math.round(viewport.width));
+                        canvas.height = Math.max(1, Math.round(viewport.height));
+                        const ctx = canvas.getContext('2d');
+
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                        await page.render({ canvasContext: ctx, viewport }).promise;
+
+                        const mime = format === 'png' ? 'image/png' : 'image/jpeg';
+                        const quality = format === 'png' ? undefined : 0.92;
+                        const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, quality));
+                        if (!blob) throw new Error(`Failed to render page ${pageNum}`);
+
+                        const imgBytes = await blob.arrayBuffer();
+                        const embedded = format === 'png'
+                            ? await outDoc.embedPng(imgBytes)
+                            : await outDoc.embedJpg(imgBytes);
+
+                        const ptWidth = viewport.width / scale;
+                        const ptHeight = viewport.height / scale;
+                        const outPage = outDoc.addPage([ptWidth, ptHeight]);
+                        outPage.drawImage(embedded, {
+                            x: 0,
+                            y: 0,
+                            width: ptWidth,
+                            height: ptHeight,
+                        });
+                    } finally {
+                        if (typeof page.cleanup === 'function') page.cleanup();
+                    }
+                }
+
+                UIManager.showLoading('Building flattened PDF...');
+                const outBytes = await outDoc.save({ useObjectStreams: true });
+                lastOutputBytes = outBytes;
+
+                window.BangUtils.downloadBlob(outBytes, `flattened_${currentFile.name}`, 'application/pdf');
+                document.getElementById('resultMessage').textContent =
+                    `Rasterized ${numPages} page${numPages === 1 ? '' : 's'} at ${dpi} DPI (${PDFGlobals.formatBytes(outBytes.byteLength)}).`;
+                document.getElementById('resultBox').classList.remove('hidden');
+                UIManager.showToast('All pages flattened successfully!', 'success');
+            } catch (err) {
+                console.error(err);
+                UIManager.showToast(PDFGlobals.formatPdfError(err, currentFile.name), 'error');
+            } finally {
+                if (pdf && typeof pdf.destroy === 'function') {
+                    pdf.destroy().catch(() => {});
+                }
+                UIManager.hideLoading();
+            }
+        }
+
+        function resetTool() {
+            currentFile = null;
+            currentBuffer = null;
+            detectedFieldCount = 0;
+            detectedPageCount = 0;
+            lastOutputBytes = null;
+            document.getElementById('fileInput').value = '';
+            document.getElementById('resultBox').classList.add('hidden');
+            document.getElementById('optionsSection').classList.add('hidden');
+            document.getElementById('uploadSection').classList.remove('hidden');
+        }
+    </script>
+</body>
+
+</html>

@@ -33,28 +33,17 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
+<body data-nav-back="index.html" data-nav-back-label="PDF Tools" data-nav-accent="red" data-nav-title="Compress PDF"
+    class="bg-gray-50 text-gray-800 min-h-screen flex flex-col relative overflow-x-hidden">
     <!-- Dynamic background matching main site -->
     <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none opacity-50">
         <div class="absolute top-[10%] left-[10%] w-[40%] h-[40%] rounded-full bg-red-200/40 blur-[100px]"></div>
         <div class="absolute bottom-[20%] right-[10%] w-[30%] h-[30%] rounded-full bg-orange-200/40 blur-[100px]"></div>
     </div>
 
-    <!-- Navigation -->
-    <nav class="container mx-auto px-4 py-6 flex items-center justify-between">
-        <a href="index.html" class="flex items-center text-gray-600 hover:text-red-600 transition-colors">
-            <i class="fa-solid fa-arrow-left mr-2"></i>
-            <span class="font-medium">All PDF Tools</span>
-        </a>
-        <div class="text-xl font-bold bg-gradient-to-r from-red-600 to-orange-600 bg-clip-text text-transparent">
-            Compress PDF
-        </div>
-        <div class="w-24"></div>
-    </nav>
-
     <main class="flex-grow container mx-auto px-4 py-8 max-w-4xl flex flex-col items-center justify-center text-center">
-        <h1 class="text-4xl md:text-5xl font-extrabold mb-6 tracking-tight text-gray-900"> Compress PDF File </h1>
-        <p class="text-xl text-gray-500 mb-12 max-w-2xl"> Reduce file size while optimizing for maximal PDF quality. </p>
+        <h1 class="text-4xl md:text-5xl font-extrabold mb-6 tracking-tight text-gray-900">Compress PDF File</h1>
+        <p class="text-xl text-gray-500 mb-12 max-w-2xl">Reduce file size while optimizing for maximal PDF quality.</p>
 
         <!-- Upload Area -->
         <div class="w-full max-w-2xl bg-white/80 backdrop-blur-xl rounded-3xl shadow-lg border-2 border-dashed border-red-300 hover:border-red-500 transition-all p-12 group cursor-pointer"
@@ -65,7 +54,7 @@
                 </div>
                 <h3 class="text-2xl font-bold text-gray-900 mb-2">Select PDF file</h3>
                 <p class="text-gray-500 mb-8">or drop PDF here</p>
-                <button
+                <button type="button"
                     class="bg-red-600 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center">
                     <i class="fa-solid fa-plus mr-2"></i>
                     Select PDF file
@@ -73,12 +62,12 @@
             </div>
             <input type="file" class="hidden" accept=".pdf" id="fileInput" />
         </div>
-    
+
         <!-- Action Area (Hidden by default) -->
         <div id="actionArea" class="hidden w-full max-w-2xl mt-8 animate-[fadeIn_0.5s_ease-out]">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-xl font-bold text-gray-800">Selected File</h3>
-                <button id="clearBtn" class="text-red-500 hover:text-red-700 font-medium text-sm">Clear</button>
+                <button type="button" id="clearBtn" class="text-red-500 hover:text-red-700 font-medium text-sm">Clear</button>
             </div>
             <div id="filePreview" class="mb-6 text-left"></div>
 
@@ -86,28 +75,60 @@
                 <h4 class="font-bold text-gray-800 mb-4">Compression Level</h4>
 
                 <div class="space-y-3">
-                    <label class="flex items-center p-3 border-2 border-red-200 hover:border-red-400 bg-red-50/40 rounded-xl cursor-pointer transition-all">
-                        <input type="radio" name="compression" value="lossless" class="text-red-600 focus:ring-red-500 w-5 h-5 mr-3" checked />
+                    <label id="losslessCard" for="modeLossless"
+                        class="flex items-center p-3 border-2 border-red-500 hover:border-red-400 bg-red-50/40 rounded-xl cursor-pointer transition-all">
+                        <input id="modeLossless" type="radio" name="compression" value="lossless"
+                            class="text-red-600 focus:ring-red-500 w-5 h-5 mr-3" checked />
                         <div>
                             <div class="font-bold text-gray-900">Recommended Optimization (Lossless)</div>
                             <div class="text-xs text-gray-500">Rebuilds document, strips unused objects, and enables object stream compression. Preserves selectable text.</div>
                         </div>
                     </label>
-                    <label class="flex items-center p-3 border-2 border-gray-200 hover:border-red-400 rounded-xl cursor-pointer transition-all">
-                        <input type="radio" name="compression" value="strong" class="text-red-600 focus:ring-red-500 w-5 h-5 mr-3" />
+                    <label id="strongCard" for="modeStrong"
+                        class="flex items-center p-3 border-2 border-gray-200 hover:border-red-400 rounded-xl cursor-pointer transition-all">
+                        <input id="modeStrong" type="radio" name="compression" value="strong"
+                            class="text-red-600 focus:ring-red-500 w-5 h-5 mr-3" />
                         <div>
                             <div class="font-bold text-gray-900">Strong Compression (Rasterize Pages)</div>
                             <div class="text-xs text-gray-500">Re-encodes pages as compressed JPEG images for large scanned PDFs (flattens text).</div>
                         </div>
                     </label>
                 </div>
-                <div id="resultStats" class="hidden mt-4 p-3 rounded-xl bg-gray-50 border border-gray-200 text-sm text-gray-700"></div>
+
+                <div id="strongOptions" class="hidden mt-4 p-4 rounded-xl bg-gray-50 border border-gray-200 space-y-4">
+                    <div>
+                        <label for="strongDpiSelect" class="block text-sm font-medium text-gray-700 mb-1">Render Resolution (DPI)</label>
+                        <select id="strongDpiSelect"
+                            class="w-full border-2 border-gray-200 rounded-xl p-2 outline-none focus:border-red-500 bg-white text-sm">
+                            <option value="72">72 DPI (Smallest size, 1.0x)</option>
+                            <option value="108" selected>108 DPI (Balanced, 1.5x)</option>
+                            <option value="150">150 DPI (Higher clarity, 2.08x)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="strongQualityInput" class="block text-sm font-medium text-gray-700">JPEG Quality</label>
+                            <span id="strongQualityValue" class="text-sm font-semibold text-red-600">0.70 (70%)</span>
+                        </div>
+                        <input type="range" id="strongQualityInput" min="0.4" max="0.95" step="0.05" value="0.7"
+                            class="w-full accent-red-600" />
+                    </div>
+                </div>
+
+                <div id="resultStats" class="hidden mt-4 p-3 rounded-xl bg-gray-50 border border-gray-200 text-sm text-gray-700">
+                    <p id="resultStatsText"></p>
+                    <button type="button" id="downloadAnywayBtn"
+                        class="hidden mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-800 hover:bg-gray-900 text-white text-xs font-semibold transition-colors">
+                        <i class="fa-solid fa-download"></i>
+                        Download anyway
+                    </button>
+                </div>
                 <p class="text-xs text-gray-400 mt-4 text-center">
                     * Note: Text-only PDFs that are already optimized may see best savings only if unreferenced objects exist.
                 </p>
             </div>
 
-            <button id="processBtn"
+            <button type="button" id="processBtn"
                 class="bg-red-600 text-white w-full py-4 rounded-xl font-bold text-xl shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex items-center justify-center">
                 <span id="btnText">Compress PDF</span>
                 <i class="fa-solid fa-compress ml-3"></i>
@@ -116,17 +137,20 @@
     </main>
 
     <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
-        <div>&copy; 2026 Bang's Tools. All rights reserved.</div>
+        <div>&copy; 2026 Bang's Tools. All rights reserved. Your files are processed locally in your browser.</div>
         <div class="mt-2">
             Contact: <a href="mailto:bangndd@gmail.com" class="hover:text-gray-900 transition-colors font-medium">bangndd@gmail.com</a>
         </div>
     </footer>
 
     <script src="/js/utils/common.js"></script>
+    <script src="/js/utils/nav.js"></script>
     <script src="utils/pdf-libs.js"></script>
     <script src="utils/ui-manager.js"></script>
     <script>
         let selectedFile = null;
+        let lastCompressedBytes = null;
+        let lastCompressedName = '';
 
         document.addEventListener('DOMContentLoaded', () => {
             const dropZone = document.getElementById('dropZone');
@@ -135,10 +159,52 @@
             const processBtn = document.getElementById('processBtn');
             const clearBtn = document.getElementById('clearBtn');
             const resultStats = document.getElementById('resultStats');
+            const resultStatsText = document.getElementById('resultStatsText');
+            const downloadAnywayBtn = document.getElementById('downloadAnywayBtn');
+            const losslessCard = document.getElementById('losslessCard');
+            const strongCard = document.getElementById('strongCard');
+            const strongOptions = document.getElementById('strongOptions');
+            const strongDpiSelect = document.getElementById('strongDpiSelect');
+            const strongQualityInput = document.getElementById('strongQualityInput');
+            const strongQualityValue = document.getElementById('strongQualityValue');
 
             // Initialize UI immediately
             UIManager.setupDropZone('dropZone', 'fileInput', handleFile);
             PDFGlobals.loadStandardLib();
+
+            function resetResult() {
+                lastCompressedBytes = null;
+                lastCompressedName = '';
+                resultStats.classList.add('hidden');
+                resultStatsText.textContent = '';
+                downloadAnywayBtn.classList.add('hidden');
+            }
+
+            function updateModeUI() {
+                const mode = document.querySelector('input[name="compression"]:checked')?.value || 'lossless';
+                const isStrong = mode === 'strong';
+
+                losslessCard.classList.toggle('border-red-500', !isStrong);
+                losslessCard.classList.toggle('bg-red-50/40', !isStrong);
+                losslessCard.classList.toggle('border-gray-200', isStrong);
+
+                strongCard.classList.toggle('border-red-500', isStrong);
+                strongCard.classList.toggle('bg-red-50/40', isStrong);
+                strongCard.classList.toggle('border-gray-200', !isStrong);
+
+                strongOptions.classList.toggle('hidden', !isStrong);
+            }
+
+            document.querySelectorAll('input[name="compression"]').forEach(radio => {
+                radio.addEventListener('change', updateModeUI);
+            });
+
+            strongQualityInput.addEventListener('input', () => {
+                const q = parseFloat(strongQualityInput.value) || 0.7;
+                strongQualityValue.textContent = `${q.toFixed(2)} (${Math.round(q * 100)}%)`;
+            });
+
+            updateModeUI();
 
             function handleFile(files) {
                 if (files.length === 0) return;
@@ -150,7 +216,7 @@
                 }
 
                 selectedFile = file;
-                resultStats.classList.add('hidden');
+                resetResult();
                 updateUI();
             }
 
@@ -162,7 +228,7 @@
                 } else {
                     dropZone.classList.remove('hidden');
                     actionArea.classList.add('hidden');
-                    resultStats.classList.add('hidden');
+                    resetResult();
                     selectedFile = null;
                 }
             }
@@ -170,6 +236,11 @@
             clearBtn.addEventListener('click', () => {
                 selectedFile = null;
                 updateUI();
+            });
+
+            downloadAnywayBtn.addEventListener('click', () => {
+                if (!lastCompressedBytes || !lastCompressedName) return;
+                window.BangUtils.downloadBlob(lastCompressedBytes, lastCompressedName, 'application/pdf');
             });
 
             async function compressLossless(arrayBuffer) {
@@ -185,11 +256,14 @@
             }
 
             async function compressStrong(arrayBuffer) {
-                if (!window.pdfjsLib && !(await PDFGlobals.loadPdfJsLib())) {
-                    throw new Error('PDF rendering library failed to load.');
-                }
                 const { PDFDocument } = PDFLib;
-                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                const loadingTask = await PDFGlobals.getDocument({ data: arrayBuffer });
+                const pdf = await loadingTask.promise;
+                const dpi = parseFloat(strongDpiSelect.value) || 108;
+                const targetScale = dpi / 72;
+                const jpgQuality = parseFloat(strongQualityInput.value) || 0.7;
+                const maxCanvasDim = 6000;
+
                 try {
                     const outDoc = await PDFDocument.create();
                     const numPages = pdf.numPages;
@@ -198,7 +272,11 @@
                         UIManager.showLoading(`Compressing page ${i} of ${numPages}...`);
                         const page = await pdf.getPage(i);
                         const baseVp = page.getViewport({ scale: 1 });
-                        const renderVp = page.getViewport({ scale: 1.25 });
+                        const maxBaseSide = Math.max(baseVp.width, baseVp.height);
+                        const safeScale = maxBaseSide * targetScale > maxCanvasDim
+                            ? targetScale * (maxCanvasDim / (maxBaseSide * targetScale))
+                            : targetScale;
+                        const renderVp = page.getViewport({ scale: safeScale });
 
                         const canvas = document.createElement('canvas');
                         canvas.width = Math.max(1, Math.round(renderVp.width));
@@ -208,7 +286,7 @@
                         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
                         await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
-                        const jpgBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.65));
+                        const jpgBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', jpgQuality));
 
                         page.cleanup();
                         canvas.width = 0;
@@ -230,6 +308,7 @@
                 if (!selectedFile) return;
 
                 try {
+                    resetResult();
                     UIManager.showLoading('Optimizing PDF...');
                     if (!window.PDFLib && !(await PDFGlobals.loadStandardLib())) {
                         throw new Error('PDF library failed to load.');
@@ -247,12 +326,15 @@
 
                     resultStats.classList.remove('hidden');
                     if (newSize < origSize) {
-                        resultStats.textContent = `Original: ${PDFGlobals.formatBytes(origSize)} → Compressed: ${PDFGlobals.formatBytes(newSize)} (-${diffPct}%)`;
+                        resultStatsText.textContent = `Original: ${PDFGlobals.formatBytes(origSize)} → Compressed: ${PDFGlobals.formatBytes(newSize)} (-${diffPct}%)`;
                         window.BangUtils.downloadBlob(pdfBytes, `compressed_${selectedFile.name}`, 'application/pdf');
                         UIManager.showToast(`PDF compressed by ${diffPct}%!`, 'success');
                     } else {
                         const hint = mode === 'lossless' ? ' Try Strong Compression for image-heavy PDFs.' : '';
-                        resultStats.textContent = `Original: ${PDFGlobals.formatBytes(origSize)} → Result: ${PDFGlobals.formatBytes(newSize)} (no reduction achieved).`;
+                        lastCompressedBytes = pdfBytes;
+                        lastCompressedName = `compressed_${selectedFile.name}`;
+                        resultStatsText.textContent = `Original: ${PDFGlobals.formatBytes(origSize)} → Result: ${PDFGlobals.formatBytes(newSize)} (no reduction achieved).`;
+                        downloadAnywayBtn.classList.remove('hidden');
                         UIManager.showToast(`File is already optimized — output was not smaller.${hint}`, 'warning');
                     }
                 } catch (error) {
